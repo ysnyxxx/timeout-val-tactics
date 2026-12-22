@@ -641,3 +641,378 @@ kbd {
   color: #241d00;
   box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3);
 }
+
+/* ---------- Blueprint utility graphics ---------- */
+.util-g__rim {
+  animation: util-swirl 26s linear infinite;
+}
+
+.util-g__pulse {
+  animation: util-pulse 2.25s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  opacity: 0;
+}
+
+/* A freshly auto-placed piece snaps in, so the coach sees WHERE it landed. */
+.util-g--placed {
+  animation: util-snap 420ms cubic-bezier(0.22, 1.4, 0.4, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes util-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes util-pulse {
+  0% {
+    transform: scale(0.28);
+    opacity: 0.85;
+  }
+  70% {
+    opacity: 0.12;
+  }
+  100% {
+    transform: scale(1.04);
+    opacity: 0;
+  }
+}
+
+@keyframes util-snap {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .util-g__rim,
+  .util-g__pulse,
+  .util-g--placed {
+    animation: none;
+  }
+  .util-g__pulse {
+    opacity: 0.3;
+  }
+}
+
+/* ---------- Auto-Counter ---------- */
+.cta-auto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  border-color: #38bdf8;
+  color: #04121d;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 9px 14px;
+}
+
+.cta-auto:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5ccbfa, #7c7ff5);
+  border-color: #5ccbfa;
+}
+
+.cta-auto--block {
+  width: 100%;
+}
+
+.panel__hint {
+  margin: 7px 0 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+.canvas-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Wrap onto a second row rather than squeezing the sentence into a
+     one-word-per-line column on a narrow canvas. */
+  flex-wrap: wrap;
+  gap: 8px;
+  background: rgba(11, 18, 32, 0.94);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fg-0);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+  animation: prompt-in 320ms ease-out;
+  max-width: calc(100% - 24px);
+  text-align: center;
+}
+
+.canvas-prompt > span {
+  flex: 1 1 auto;
+  min-width: 150px;
+}
+
+.canvas-prompt > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.canvas-prompt__close,
+.auto-pill__close {
+  border: none;
+  background: transparent;
+  padding: 3px;
+  color: var(--fg-2);
+  line-height: 0;
+}
+
+.canvas-prompt__close:hover,
+.auto-pill__close:hover {
+  background: var(--bg-3);
+  color: var(--fg-0);
+}
+
+@keyframes prompt-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+.auto-pill {
+  position: absolute;
+  left: 12px;
+  bottom: 48px;
+  width: 268px;
+  background: rgba(11, 18, 32, 0.96);
+  border: 1px solid var(--accent);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  padding: 10px 11px;
+  font-size: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  animation: prompt-in 280ms ease-out;
+  z-index: 7;
+}
+
+.auto-pill__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+
+.auto-pill__head .auto-pill__close {
+  margin-left: auto;
+}
+
+.auto-pill__row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.auto-pill__label {
+  color: var(--fg-2);
+  min-width: 68px;
+  font-size: 11px;
+}
+
+.auto-pill__after {
+  font-weight: 700;
+  color: var(--fg-0);
+}
+
+.auto-pill__delta {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--fg-1);
+}
+
+/* "Good for us" is cyan with a solid border; never green. */
+.auto-pill__delta--up {
+  color: var(--sev-calm);
+  border-color: var(--sev-calm);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.auto-pill__verdict {
+  margin: 9px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg-1);
+}
+
+/* ---------- Hero KPI ---------- */
+.hero-kpi {
+  background: linear-gradient(160deg, var(--bg-2), var(--bg-1));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 11px 13px 10px;
+}
+
+.hero-kpi__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--fg-2);
+}
+
+.hero-kpi__value {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--sev-calm);
+  margin-top: 1px;
+}
+
+.hero-kpi__unit {
+  font-size: 20px;
+  margin-left: 2px;
+  color: var(--fg-1);
+}
+
+.hero-kpi__track {
+  height: 7px;
+  background: var(--bg-3);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+}
+
+.hero-kpi__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  border-radius: 999px;
+  transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-kpi__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--fg-2);
+  font-family: var(--mono);
+}
+
+.hero-kpi__foot span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reaction__refusal {
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  color: var(--fg-1);
+  line-height: 1.5;
+}
+
+/* ---------- Methodology drawer ---------- */
+.methodology {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+}
+
+.methodology > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--accent);
+  list-style: none;
+}
+
+.methodology > summary::-webkit-details-marker {
+  display: none;
+}
+
+.methodology > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-family: var(--mono);
+  color: var(--fg-2);
+}
+
+.methodology[open] > summary::after {
+  content: '−';
+}
+
+.methodology__body {
+  padding: 0 11px 11px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--fg-1);
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+
+.methodology__body p {
+  margin: 0 0 8px;
+}
+
+.methodology__evidence {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  color: var(--fg-2);
+}
+
+.methodology__body code {
+  font-family: var(--mono);
+  background: var(--bg-0);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+/* Compact variant for the first-load prompt strip. */
+.cta-auto--sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+}
+
+.canvas-prompt__alt {
+  padding: 5px 10px;
+  font-size: 12px;
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--fg-1);
+}

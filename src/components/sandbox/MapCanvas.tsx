@@ -16,7 +16,15 @@ import type {
   Vec2,
 } from '../../types/tactics.ts'
 import type { SightlineResult } from '../../engine/raycast.ts'
-import { MAP_CALLOUTS, MAP_SIZE, SCHEMATIC_WALLS } from '../../data/sampleData.ts'
+import { MAP_SIZE } from '../../data/sampleData.ts'
+import {
+  BlueprintBackground,
+  BlueprintCallouts,
+  BlueprintDefs,
+  BlueprintRegions,
+  BlueprintWalls,
+  UtilityGraphic,
+} from '../map/BlueprintLayers.tsx'
 import type { Viewport } from '../../hooks/useViewport.ts'
 import { useRafThrottle } from '../../hooks/useRafThrottle.ts'
 import { polygonPoints } from '../../data/utilityAdapter.ts'
@@ -50,6 +58,8 @@ export interface MapCanvasProps {
   readonly onPanEnd: () => void
   readonly onWheel: (event: React.WheelEvent<SVGSVGElement>) => void
   readonly children?: ReactNode
+  /** Ids placed in the last action, animated in by the canvas. */
+  readonly recentIds?: readonly string[]
   readonly onSvgRef: (element: SVGSVGElement | null) => void
 }
 
@@ -59,6 +69,9 @@ type DragTarget =
   | { readonly kind: 'pan' }
   | null
 
+
+/** SVG ids are document-global, so each blueprint namespaces its own. */
+const ID = 'sbx'
 
 export function MapCanvas(props: MapCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null)
@@ -224,6 +237,31 @@ export function MapCanvas(props: MapCanvasProps) {
 
   const cursorClass = props.spaceHeld ? ' canvas-svg--pannable' : ''
 
+  /**
+   * Place the floating toolbar BELOW the selected utility by default.
+   *
+   * Above-placement used to drop it straight onto the Mid / Door region
+   * captions. Below is clear in almost every case; we only flip back up
+   * when the canvas bottom would cut it off, and clamp on every edge.
+   */
+  const toolbarStyle = useMemo<React.CSSProperties>(() => {
+    if (selected === null) return {}
+    const fit = Math.min(box.w, box.h) / MAP_SIZE
+    const screen = toScreen(selected.center)
+    const radiusPx = selected.radius * viewport.scale * fit
+    const TOOLBAR_H = 40
+
+    const below = screen.top + radiusPx + 14
+    const above = screen.top - radiusPx - 10
+    const fitsBelow = below + TOOLBAR_H <= box.h - 6
+
+    return {
+      left: Math.min(Math.max(screen.left, 86), Math.max(86, box.w - 86)),
+      top: fitsBelow ? below : Math.max(TOOLBAR_H, above),
+      transform: fitsBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+    }
+  }, [selected, box.w, box.h, toScreen, viewport.scale])
+
   return (
     <div className="canvas-wrap" ref={measure}>
       <svg
@@ -237,17 +275,10 @@ export function MapCanvas(props: MapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={props.onWheel}
       >
+        <BlueprintDefs idPrefix={ID} />
         <defs>
-          <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
-            <path
-              d="M 50 0 L 0 0 0 50"
-              fill="none"
-              stroke="#1b2535"
-              strokeWidth="1"
-            />
-          </pattern>
           <marker
-            id="aim-arrow"
+            id={`${ID}-aim`}
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
@@ -260,7 +291,8 @@ export function MapCanvas(props: MapCanvasProps) {
         </defs>
 
         <g transform={`translate(${viewport.tx} ${viewport.ty}) scale(${viewport.scale})`}>
-          <rect x="0" y="0" width={MAP_SIZE} height={MAP_SIZE} fill="url(#grid)" />
+          <BlueprintBackground idPrefix={ID} />
+          <BlueprintRegions idPrefix={ID} />
 
           {/* ---- Sightlines ----
             Hold to Compare renders BOTH layers at once: the bright dashed
@@ -282,28 +314,13 @@ export function MapCanvas(props: MapCanvasProps) {
                   <polygon
                     className={`los-live${props.compare ? ' los-live--compare' : ''}`}
                     points={polygonPoints(result.polygon)}
+                    fill={props.compare ? undefined : `url(#${ID}-cone)`}
                   />
                 </g>
               )
             })}
 
-          {/* ---- Walls. Half-height walls are DASHED, full-height SOLID ---- */}
-          {SCHEMATIC_WALLS.map((w) => {
-            const halfHeight = !w.blocks.includes('elevated')
-            return (
-              <line
-                key={w.id}
-                x1={w.a.x}
-                y1={w.a.y}
-                x2={w.b.x}
-                y2={w.b.y}
-                stroke={halfHeight ? 'var(--map-wall-half)' : 'var(--map-wall)'}
-                strokeWidth={props.layers.wallCollision ? 5 : 3}
-                strokeDasharray={halfHeight ? '12 7' : undefined}
-                strokeLinecap="round"
-              />
-            )
-          })}
+          <BlueprintWalls emphasize={props.layers.wallCollision} />
 
           {/* ---- Historical cast origins (REAL recorded data) ---- */}
           {props.layers.castOrigin &&
@@ -363,63 +380,45 @@ export function MapCanvas(props: MapCanvasProps) {
           ))}
 
           {/* ---- Placed utility ---- */}
-          {props.utilities.map((u) => {
-            const isSelected = u.id === props.selectedUtilityId
-            const elevated = u.plane === 'elevated'
-            const stroke =
-              u.kind === 'smoke'
-                ? 'var(--map-smoke)'
-                : u.kind === 'flash'
-                  ? 'var(--map-flash)'
-                  : 'var(--map-recon)'
-            return (
-              <g
-                key={u.id}
-                onPointerDown={(event) => beginUtilityDrag(event, u)}
-                style={{ cursor: u.locked ? 'not-allowed' : 'grab' }}
-              >
-                <circle
-                  cx={u.center.x}
-                  cy={u.center.y}
-                  r={u.radius}
-                  fill={stroke}
-                  fillOpacity={u.kind === 'smoke' ? 0.26 : 0.13}
-                  stroke={stroke}
-                  strokeWidth={isSelected ? 3 : 2}
-                  strokeDasharray={elevated ? '9 6' : u.kind === 'smoke' ? undefined : '4 4'}
-                />
-                <circle cx={u.center.x} cy={u.center.y} r="3.5" fill={stroke} />
-                {elevated && (
-                  <text
-                    x={u.center.x}
-                    y={u.center.y - u.radius - 7}
-                    textAnchor="middle"
-                    fontSize="15"
-                    fontWeight="700"
-                    fill="var(--elevated)"
-                  >
-                    ELEVATED
-                  </text>
-                )}
-                {u.locked && (
-                  <text
-                    x={u.center.x}
-                    y={u.center.y + 20}
-                    textAnchor="middle"
-                    fontSize="15"
-                    fill="var(--fg-1)"
-                  >
-                    LOCKED
-                  </text>
-                )}
-                <title>
-                  {`${u.kind} - ${u.plane}${u.locked ? ' - locked' : ''}${
-                    u.kind === 'smoke' ? '' : ' (visual aid only, does not occlude)'
-                  }`}
-                </title>
-              </g>
-            )
-          })}
+          {props.utilities.map((u) => (
+            <g
+              key={u.id}
+              onPointerDown={(event) => beginUtilityDrag(event, u)}
+              style={{ cursor: u.locked ? 'not-allowed' : 'grab' }}
+            >
+              <UtilityGraphic
+                idPrefix={ID}
+                kind={u.kind}
+                cx={u.center.x}
+                cy={u.center.y}
+                r={u.radius}
+                elevated={u.plane === 'elevated'}
+                selected={u.id === props.selectedUtilityId}
+                justPlaced={props.recentIds?.includes(u.id)}
+              />
+              {u.locked && (
+                <text
+                  x={u.center.x}
+                  y={u.center.y + u.radius + 22}
+                  textAnchor="middle"
+                  fontSize="17"
+                  fontWeight="700"
+                  letterSpacing="0.1em"
+                  fill="var(--fg-1)"
+                  stroke="var(--bp-bg)"
+                  strokeWidth="4"
+                  paintOrder="stroke"
+                >
+                  LOCKED
+                </text>
+              )}
+              <title>
+                {`${u.kind} - ${u.plane}${u.locked ? ' - locked' : ''}${
+                  u.kind === 'smoke' ? '' : ' (coverage aid only - does not occlude)'
+                }`}
+              </title>
+            </g>
+          ))}
 
           {/* ---- Enemy Operator nodes ---- */}
           {props.operators.map((op) => {
@@ -473,23 +472,7 @@ export function MapCanvas(props: MapCanvasProps) {
             )
           })}
 
-          {/* ---- Callout names ---- */}
-          {props.layers.calloutNames &&
-            MAP_CALLOUTS.map((callout) => (
-              <text
-                key={callout.id}
-                x={callout.position.x}
-                y={callout.position.y}
-                textAnchor="middle"
-                fontSize="15"
-                fontWeight="600"
-                fill={callout.plane === 'elevated' ? 'var(--elevated)' : 'var(--fg-2)'}
-                style={{ pointerEvents: 'none', letterSpacing: '0.04em' }}
-              >
-                {callout.name}
-                {callout.plane === 'elevated' ? ' \u2191' : ''}
-              </text>
-            ))}
+          {props.layers.calloutNames && <BlueprintCallouts />}
         </g>
       </svg>
 
@@ -497,10 +480,7 @@ export function MapCanvas(props: MapCanvasProps) {
       {selected !== null && (
         <div
           className="util-toolbar"
-          style={{
-            left: toScreen(selected.center).left,
-            top: toScreen(selected.center).top - selected.radius * viewport.scale * (Math.min(box.w, box.h) / MAP_SIZE) - 8,
-          }}
+          style={toolbarStyle}
           role="toolbar"
           aria-label={`${selected.kind} controls`}
         >

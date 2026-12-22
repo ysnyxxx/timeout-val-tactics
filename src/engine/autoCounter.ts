@@ -44,6 +44,35 @@ export const REFINE_ROUNDS = 2
 /** Rays used while searching. Lower than the UI would be, but still honest. */
 export const SOLVER_RAY_COUNT = 120
 
+/**
+ * Floor on how close a planned smoke may sit to an Operator eye, as a
+ * multiple of the smoke radius.
+ *
+ * See `minStandoffFor` for the rule that actually binds.
+ */
+export const DEFAULT_STANDOFF = 1.2
+
+/**
+ * The closest a smoke may be planned to this Operator.
+ *
+ * A smoke of radius r at distance d subtends asin(r / d) either side of the
+ * eye. Let that exceed the cone half-angle and the smoke is simply pasted
+ * over the lens: the solver scores a perfect block for dropping utility on
+ * the shooter rather than cutting the angle downrange. Technically the model
+ * agrees, but it is not a call a coach can make, and a flat 100% is a number
+ * no one trusts.
+ *
+ * So we require d >= r / sin(halfFov): the smoke may exactly fill the angle,
+ * never blanket it. That still allows a genuine full block when the geometry
+ * earns it - it just has to be thrown at the choke, not at the player.
+ */
+export function minStandoffFor(operator: OperatorNode, radius: number): number {
+  const halfFov = ((operator.fovDeg * Math.PI) / 180) / 2
+  const sin = Math.sin(halfFov)
+  const subtendLimit = sin > 1e-6 ? radius / sin : radius * DEFAULT_STANDOFF
+  return Math.max(radius * DEFAULT_STANDOFF, subtendLimit)
+}
+
 /** A named map landmark, used only to phrase the verdict. */
 export interface Landmark {
   readonly name: string
@@ -70,6 +99,11 @@ export interface AutoCounterInput {
   /** Search bounds; defaults to the operators' reachable area. */
   readonly bounds?: Bounds
   readonly coarseStep?: number
+  /**
+   * Minimum distance between a planned smoke centre and an Operator eye,
+   * as a multiple of the smoke radius. Defaults to `DEFAULT_STANDOFF`.
+   */
+  readonly standoffFactor?: number
 }
 
 export interface Bounds {
@@ -276,6 +310,7 @@ function searchBestSmoke(
   radius: number,
   bounds: Bounds,
   coarseStep: number,
+  minStandoff: (operator: OperatorNode) => number,
   counter: { evaluated: number },
 ): SmokeSearchResult | null {
   if (targets.length === 0) return null
@@ -285,6 +320,16 @@ function searchBestSmoke(
   const evaluate = (center: Vec2) => {
     // Skip anything that cannot touch a single target's cone.
     if (!targets.some((op) => couldMatter(op, center, radius))) return
+    // Never plan a smoke pasted over the shooter - see minStandoffFor.
+    if (
+      targets.some(
+        (op) =>
+          Math.hypot(center.x - op.position.x, center.y - op.position.y) <
+          minStandoff(op),
+      )
+    ) {
+      return
+    }
 
     const candidate: SmokeCircle = {
       id: '__candidate__',
@@ -425,6 +470,11 @@ export function solveAutoCounter(input: AutoCounterInput): AutoCounterResult {
   const coarseStep = Math.max(8, input.coarseStep ?? COARSE_STEP)
   const smokeRadius = input.smokeRadius
   const reconRadius = input.reconRadius ?? smokeRadius * 1.5
+  const standoffFactor = input.standoffFactor
+  const minStandoff = (operator: OperatorNode) =>
+    standoffFactor === undefined
+      ? minStandoffFor(operator, smokeRadius)
+      : smokeRadius * standoffFactor
   const counter = { evaluated: 0 }
 
   const beforeBlocked = meanBlocked(operators, walls, toOccluders(input.existingUtilities))
@@ -440,7 +490,7 @@ export function solveAutoCounter(input: AutoCounterInput): AutoCounterResult {
   // 1. Best ground smoke against the ground-plane angles.
   if (smokeBudget > 0 && groundTargets.length > 0) {
     const found = searchBestSmoke(
-      groundTargets, 'ground', walls, working, smokeRadius, bounds, coarseStep, counter,
+      groundTargets, 'ground', walls, working, smokeRadius, bounds, coarseStep, minStandoff, counter,
     )
     if (found !== null && found.score > 0.5) {
       const placement: SuggestedPlacement = {
@@ -461,7 +511,7 @@ export function solveAutoCounter(input: AutoCounterInput): AutoCounterResult {
   // 2. Elevated angles need a smoke that actually reaches that plane.
   if (smokeBudget > 0 && elevatedTargets.length > 0) {
     const found = searchBestSmoke(
-      elevatedTargets, 'elevated', walls, working, smokeRadius, bounds, coarseStep, counter,
+      elevatedTargets, 'elevated', walls, working, smokeRadius, bounds, coarseStep, minStandoff, counter,
     )
     if (found !== null && found.score > 0.5) {
       const placement: SuggestedPlacement = {

@@ -9,6 +9,7 @@ import {
   Trash2,
   Undo2,
   Waypoints,
+  Zap,
 } from 'lucide-react'
 
 import type { LayerToggles, SandboxPreset, UtilityKind } from '../../types/tactics.ts'
@@ -27,6 +28,8 @@ interface LeftPanelProps {
   readonly onClear: () => void
   readonly hasUtility: boolean
   readonly onPinToTimeout: () => void
+  readonly onAutoCounter: () => void
+  readonly autoCounterBusy: boolean
 }
 
 /** Molt/Delay is deliberately absent - it is cut from MVP scope. */
@@ -51,6 +54,20 @@ export function LeftPanel(props: LeftPanelProps) {
   return (
     <aside className="panel">
       <div className="panel__body">
+        <section className="panel__section">
+          <button
+            className="cta-auto cta-auto--block"
+            onClick={props.onAutoCounter}
+            disabled={props.autoCounterBusy}
+            title="Solve for the utility placement that takes this angle away"
+          >
+            <Zap size={16} /> Auto-Counter OP
+          </button>
+          <p className="panel__hint">
+            Searches real placements with the same raycast the panel uses.
+          </p>
+        </section>
+
         <section className="panel__section">
           <h3 className="panel__title">Utility</h3>
           <div className="stack">

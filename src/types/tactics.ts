@@ -276,4 +276,14 @@ export interface CalloutScript {
   readonly warningMark: Vec2
   /** What the warning X means, in words (never colour alone). */
   readonly warningLabel: string
+  /**
+   * Caption under each numbered circle, e.g. "1 · DART".
+   * Kept to 11 characters or fewer so it can never exceed the crop's
+   * `labelHalfWidth` and clip at the map edge.
+   */
+  readonly utilityLabels: readonly [string, string]
+  /** Short caption under the warning X, e.g. "✕ HEAVEN OP". */
+  readonly warningLabelShort: string
+  /** Badge shown top-left of the Timeout map, e.g. "ASCENT · A SITE". */
+  readonly siteLabel: string
 }

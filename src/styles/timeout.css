@@ -378,3 +378,102 @@
     padding: 6px 14px;
   }
 }
+
+/* ---------- Timeout blueprint map chrome ---------- */
+.to-map {
+  position: relative;
+}
+
+.to-map__badge {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  z-index: 2;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--bp-plant);
+  background: rgba(11, 18, 32, 0.9);
+  border: 1px solid var(--bp-plant);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.to-map__legend {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+
+.to-map__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Legend swatches differ by SHAPE as well as colour. */
+.lg {
+  width: 15px;
+  height: 0;
+  border-top-width: 3px;
+  border-top-style: solid;
+  display: inline-block;
+}
+
+.lg--route {
+  border-top-color: var(--sev-calm);
+  border-top-style: dashed;
+}
+
+.lg--util {
+  border-top-color: var(--fg-0);
+  height: 11px;
+  width: 11px;
+  border: 2px solid var(--fg-0);
+  border-radius: 50%;
+}
+
+.lg--warn {
+  border: none;
+  width: 11px;
+  height: 11px;
+  position: relative;
+  color: var(--sev-critical);
+}
+
+.lg--warn::before {
+  content: '\2715';
+  position: absolute;
+  inset: -4px 0 0 0;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Flowing route arrow. */
+.to-route {
+  animation: route-flow 1.5s linear infinite;
+}
+
+@keyframes route-flow {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .to-route {
+    animation: none;
+  }
+}

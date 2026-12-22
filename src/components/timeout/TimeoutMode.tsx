@@ -14,11 +14,16 @@ import type { Adjustment, LossReason, Side } from '../../types/tactics.ts'
 import {
   ADJUSTMENT_LABELS,
   LOSS_REASON_LABELS,
-  SCHEMATIC_WALLS,
   resolveCallout,
 } from '../../data/sampleData.ts'
 import { TIMEOUT_SECONDS, useTimeoutClock } from '../../hooks/useTimeoutClock.ts'
-import { cropViewBox } from '../../data/timeoutMapCrop.ts'
+import { MARK_GEOMETRY as G, cropViewBox } from '../../data/timeoutMapCrop.ts'
+import {
+  BlueprintBackground,
+  BlueprintDefs,
+  BlueprintRegions,
+  BlueprintWalls,
+} from '../map/BlueprintLayers.tsx'
 
 interface TimeoutModeProps {
   readonly side: Side
@@ -43,6 +48,9 @@ const PHASE_LABEL = {
   critical: 'Final seconds',
   ended: 'Time expired',
 } as const
+
+/** SVG ids are document-global; the Timeout map namespaces its own. */
+const TO_ID = 'to'
 
 export function TimeoutMode(props: TimeoutModeProps) {
   const clock = useTimeoutClock(true)
@@ -147,16 +155,19 @@ export function TimeoutMode(props: TimeoutModeProps) {
 
       <div className="to-output">
         <div className="to-map">
+          <span className="to-map__badge">{script.siteLabel}</span>
+
           <svg
             viewBox={mapViewBox}
             preserveAspectRatio="xMidYMid meet"
             style={{ width: '100%', height: '100%' }}
             role="img"
-            aria-label="Minimal tactical map: one route, two utility marks, one warning"
+            aria-label={`Tactical map for ${script.siteLabel}: one route, two utility marks, one warning`}
           >
+            <BlueprintDefs idPrefix={TO_ID} />
             <defs>
               <marker
-                id="to-route"
+                id={`${TO_ID}-route`}
                 viewBox="0 0 10 10"
                 refX="8"
                 refY="5"
@@ -168,43 +179,45 @@ export function TimeoutMode(props: TimeoutModeProps) {
               </marker>
             </defs>
 
-            {/* Decluttered geometry: full-height shell only. */}
-            {SCHEMATIC_WALLS.filter((w) => w.blocks.includes('elevated')).map((w) => (
-              <line
-                key={w.id}
-                x1={w.a.x}
-                y1={w.a.y}
-                x2={w.b.x}
-                y2={w.b.y}
-                stroke="#33415c"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            ))}
+            <BlueprintBackground idPrefix={TO_ID} />
+            <BlueprintRegions idPrefix={TO_ID} />
+            <BlueprintWalls />
 
-            {/* 1 bold route arrow */}
+            {/* 1 bold route arrow, with a flowing dashed overlay. */}
             <line
               x1={script.routeArrow[0].x}
               y1={script.routeArrow[0].y}
               x2={script.routeArrow[1].x}
               y2={script.routeArrow[1].y}
               stroke="var(--sev-calm)"
-              strokeWidth="11"
+              strokeWidth={G.arrowStroke}
               strokeLinecap="round"
-              markerEnd="url(#to-route)"
+              strokeOpacity="0.4"
+            />
+            <line
+              className="to-route"
+              x1={script.routeArrow[0].x}
+              y1={script.routeArrow[0].y}
+              x2={script.routeArrow[1].x}
+              y2={script.routeArrow[1].y}
+              stroke="var(--sev-calm)"
+              strokeWidth={G.arrowStroke}
+              strokeLinecap="round"
+              strokeDasharray="34 26"
+              markerEnd={`url(#${TO_ID}-route)`}
             />
 
-            {/* Exactly 2 numbered utility circles */}
+            {/* Exactly 2 numbered utility circles, each captioned. */}
             {script.utilityMarks.map((mark, index) => (
               <g key={`util-${index}`}>
                 <circle
                   cx={mark.x}
                   cy={mark.y}
-                  r="46"
+                  r={G.utilityRadius}
                   fill="var(--fg-0)"
-                  fillOpacity="0.17"
+                  fillOpacity="0.14"
                   stroke="var(--fg-0)"
-                  strokeWidth="4"
+                  strokeWidth={G.utilityStroke}
                 />
                 <text
                   x={mark.x}
@@ -216,31 +229,65 @@ export function TimeoutMode(props: TimeoutModeProps) {
                 >
                   {index + 1}
                 </text>
+                <text
+                  x={mark.x}
+                  y={mark.y + G.utilityRadius + G.labelGap + G.labelFontSize * 0.8}
+                  textAnchor="middle"
+                  fontSize={G.labelFontSize}
+                  fontWeight="800"
+                  letterSpacing="0.08em"
+                  fill="var(--fg-0)"
+                  stroke="var(--bp-bg)"
+                  strokeWidth="6"
+                  paintOrder="stroke"
+                >
+                  {script.utilityLabels[index]}
+                </text>
               </g>
             ))}
 
-            {/* 1 warning X - shape-coded, not colour-coded alone */}
+            {/* 1 warning X - shape-coded, captioned, never colour alone. */}
             <g>
               <line
-                x1={script.warningMark.x - 26}
-                y1={script.warningMark.y - 26}
-                x2={script.warningMark.x + 26}
-                y2={script.warningMark.y + 26}
+                x1={script.warningMark.x - G.warningArm}
+                y1={script.warningMark.y - G.warningArm}
+                x2={script.warningMark.x + G.warningArm}
+                y2={script.warningMark.y + G.warningArm}
                 stroke="var(--sev-critical)"
-                strokeWidth="11"
+                strokeWidth={G.warningStroke}
                 strokeLinecap="round"
               />
               <line
-                x1={script.warningMark.x + 26}
-                y1={script.warningMark.y - 26}
-                x2={script.warningMark.x - 26}
-                y2={script.warningMark.y + 26}
+                x1={script.warningMark.x + G.warningArm}
+                y1={script.warningMark.y - G.warningArm}
+                x2={script.warningMark.x - G.warningArm}
+                y2={script.warningMark.y + G.warningArm}
                 stroke="var(--sev-critical)"
-                strokeWidth="11"
+                strokeWidth={G.warningStroke}
                 strokeLinecap="round"
               />
+              <text
+                x={script.warningMark.x}
+                y={script.warningMark.y + G.warningArm + G.labelGap + G.labelFontSize * 0.8}
+                textAnchor="middle"
+                fontSize={G.labelFontSize}
+                fontWeight="800"
+                letterSpacing="0.08em"
+                fill="var(--sev-critical)"
+                stroke="var(--bp-bg)"
+                strokeWidth="6"
+                paintOrder="stroke"
+              >
+                {script.warningLabelShort}
+              </text>
             </g>
           </svg>
+
+          <div className="to-map__legend">
+            <span><i className="lg lg--route" /> Route</span>
+            <span><i className="lg lg--util" /> Utility</span>
+            <span><i className="lg lg--warn" /> Do not</span>
+          </div>
         </div>
 
         <div className="to-callout">

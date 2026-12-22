@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { SOLVER_RAY_COUNT, solveAutoCounter, toPlaced } from '../autoCounter.ts'
+import {
+  SOLVER_RAY_COUNT,
+  minStandoffFor,
+  solveAutoCounter,
+  toPlaced,
+} from '../autoCounter.ts'
 import type { AutoCounterInput, Landmark } from '../autoCounter.ts'
 import { computePlanarSightline, prepareWalls } from '../raycast.ts'
 import type { ReactionSample } from '../reactionModel.ts'
@@ -332,6 +337,53 @@ describe('solveAutoCounter — search behaviour', () => {
     expect(Number.isFinite(result.after.losBlockedPct)).toBe(true)
     expect(result.after.losBlockedPct).toBeGreaterThanOrEqual(0)
     expect(result.after.losBlockedPct).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('solveAutoCounter — standoff', () => {
+  it('never plans a smoke pasted over the shooter', () => {
+    const result = solveAutoCounter(baseInput())
+    const smoke = result.placements.find((p) => p.kind === 'smoke')!
+    const op = groundOp()
+    const distance = Math.hypot(
+      smoke.center.x - op.position.x,
+      smoke.center.y - op.position.y,
+    )
+    expect(distance).toBeGreaterThanOrEqual(minStandoffFor(op, smoke.radius) - 0.001)
+  })
+
+  it('therefore reports a believable block, not a 100% artifact', () => {
+    const result = solveAutoCounter(baseInput())
+    // A single smoke downrange cuts a lot of the cone, but not all of it.
+    expect(result.after.losBlockedPct).toBeGreaterThan(10)
+    expect(result.after.losBlockedPct).toBeLessThan(100)
+  })
+
+  it('honours an explicit standoff override', () => {
+    const result = solveAutoCounter(baseInput({ standoffFactor: 3 }))
+    const smoke = result.placements.find((p) => p.kind === 'smoke')!
+    const op = groundOp()
+    const distance = Math.hypot(
+      smoke.center.x - op.position.x,
+      smoke.center.y - op.position.y,
+    )
+    expect(distance).toBeGreaterThanOrEqual(smoke.radius * 3 - 0.001)
+  })
+
+  it('requires the smoke to fit inside the cone, not blanket it', () => {
+    const op = groundOp()
+    const radius = 78
+    const d = minStandoffFor(op, radius)
+    // At the floor the smoke subtends exactly the cone half-angle.
+    const halfFov = (op.fovDeg * Math.PI) / 180 / 2
+    expect(Math.asin(radius / d)).toBeCloseTo(halfFov, 6)
+  })
+
+  it('scales the floor with a narrower angle', () => {
+    const wide = minStandoffFor({ ...groundOp(), fovDeg: 90 }, 78)
+    const narrow = minStandoffFor({ ...groundOp(), fovDeg: 20 }, 78)
+    // A narrow angle is filled from further away, so the floor is larger.
+    expect(narrow).toBeGreaterThan(wide)
   })
 })
 

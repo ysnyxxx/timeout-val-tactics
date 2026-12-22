@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Eye, Minus, MousePointerClick, Plus, RotateCcw } from 'lucide-react'
+import { Eye, Minus, Plus, RotateCcw, X, Zap } from 'lucide-react'
 
 import type {
   PredictionResult,
@@ -12,8 +12,10 @@ import type {
 import { computePlanarSightline, prepareWalls } from '../../engine/raycast.ts'
 import type { SightlineResult } from '../../engine/raycast.ts'
 import { computeReactionDistribution } from '../../engine/reactionModel.ts'
+import { solveAutoCounter } from '../../engine/autoCounter.ts'
+import type { AutoCounterResult } from '../../engine/autoCounter.ts'
 import { MAP_CALLOUTS, SCHEMATIC_WALLS } from '../../data/sampleData.ts'
-import { useSandboxState } from '../../hooks/useSandboxState.ts'
+import { UTILITY_RADIUS, useSandboxState } from '../../hooks/useSandboxState.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import { MapCanvas } from './MapCanvas.tsx'
 import { toSmokeCircles } from '../../data/utilityAdapter.ts'
@@ -23,6 +25,7 @@ import type { RightTab } from './RightPanel.tsx'
 import { LiveSimTab } from './LiveSimTab.tsx'
 import { OpProfilerTab } from './OpProfilerTab.tsx'
 import { ExportModal } from '../modals/ExportModal.tsx'
+import { AutoCounterPill } from './AutoCounterPill.tsx'
 import { MAP_SIZE } from '../../data/sampleData.ts'
 
 interface SandboxViewProps {
@@ -67,6 +70,10 @@ export function SandboxView(props: SandboxViewProps) {
   const [tab, setTab] = useState<RightTab>('live-sim')
   const [playerId, setPlayerId] = useState(props.team.players[0]!.id)
   const [spotsShown, setSpotsShown] = useState(false)
+  const [autoResult, setAutoResult] = useState<AutoCounterResult | null>(null)
+  const [recentIds, setRecentIds] = useState<readonly string[]>([])
+  const [promptDismissed, setPromptDismissed] = useState(false)
+  const [solving, setSolving] = useState(false)
 
   // Escape cancels an armed utility.
   useEffect(() => {
@@ -271,6 +278,44 @@ export function SandboxView(props: SandboxViewProps) {
     image.src = url
   }, [props])
 
+  /**
+   * Run the solver against the CURRENT board and drop its plan.
+   *
+   * The solver is handed the same walls, operators and samples the panel is
+   * reading, so the delta pill and the Live Sim numbers can never disagree.
+   * `applyAutoCounter` takes one undo snapshot, so Ctrl+Z reverts the whole
+   * plan rather than leaving half of it behind.
+   */
+  const runAutoCounter = useCallback(() => {
+    setSolving(true)
+    const result = solveAutoCounter({
+      operators: sandbox.operators,
+      walls: PREPARED_WALLS,
+      existingUtilities: sandbox.utilities,
+      charges: sandbox.remaining,
+      samples: livePlayer.reactions,
+      smokeRadius: UTILITY_RADIUS.smoke,
+      reconRadius: UTILITY_RADIUS.recon,
+      landmarks: MAP_CALLOUTS.map((c) => ({
+        name: c.name,
+        position: c.position,
+        plane: c.plane,
+      })),
+    })
+
+    const ids = sandbox.applyAutoCounter(result.placements)
+    setAutoResult(result)
+    setRecentIds(ids)
+    setPromptDismissed(true)
+    setSolving(false)
+
+    props.onToast(
+      result.placements.length === 0
+        ? 'No placement improves this angle'
+        : `Auto-Counter placed ${result.placements.length} piece(s)`,
+      result.placements.length === 0 ? 'error' : 'ok',
+    )
+  }, [sandbox, livePlayer, props])
   const handlePlace = useCallback(
     (point: Vec2) => {
       if (armed === null) return
@@ -281,6 +326,8 @@ export function SandboxView(props: SandboxViewProps) {
   )
 
   const highlightSpots = spotsShown ? profiledPlayer.favoriteSpots : []
+  const isEmptyBoard = sandbox.utilities.length === 0
+  const showPrompt = !promptDismissed && isEmptyBoard
   const isEmpty = sandbox.utilities.length === 0
 
   return (
@@ -303,6 +350,8 @@ export function SandboxView(props: SandboxViewProps) {
           props.onToast('Utility cleared — Undo restores it')
         }}
         hasUtility={!isEmpty}
+        onAutoCounter={runAutoCounter}
+        autoCounterBusy={solving}
         onPinToTimeout={() => {
           props.onPinnedSampleCount(livePlayer.reactions.length)
           props.onToast('Setup pinned as the active Timeout recommendation')
@@ -323,6 +372,7 @@ export function SandboxView(props: SandboxViewProps) {
           selectedUtilityId={sandbox.selectedUtilityId}
           selectedOperatorId={sandbox.selectedOperatorId}
           highlightSpots={highlightSpots}
+          recentIds={recentIds}
           armed={armed}
           onPlace={handlePlace}
           onSelectUtility={sandbox.setSelectedUtilityId}
@@ -370,25 +420,39 @@ export function SandboxView(props: SandboxViewProps) {
             </button>
           </div>
 
+          {showPrompt && (
+            <div className="canvas-prompt" role="note">
+              <Zap size={15} aria-hidden />
+              <span>
+                Drag a <strong>Smoke</strong> into the red beam — or hit
+              </span>
+              <button className="cta-auto cta-auto--sm" onClick={runAutoCounter}>
+                <Zap size={13} /> Auto-Counter
+              </button>
+              <button className="canvas-prompt__alt" onClick={sandbox.loadSampleSetup}>
+                Load scenario
+              </button>
+              <button
+                className="canvas-prompt__close"
+                onClick={() => setPromptDismissed(true)}
+                aria-label="Dismiss hint"
+              >
+                <X size={13} />
+              </button>
+            </div>
+          )}
+
+          {autoResult !== null && (
+            <AutoCounterPill result={autoResult} onDismiss={() => setAutoResult(null)} />
+          )}
+
           <div className="canvas-hint">
             {compare
               ? 'COMPARING — magenta ring = blocked by your smoke · cyan area = still visible'
               : 'Space + drag to pan · wheel to zoom · drag utility and the OP node'}
           </div>
 
-          {isEmpty && (
-            <div className="empty">
-              <MousePointerClick size={30} className="empty__icon" />
-              <div className="empty__title">Drag a Smoke onto the map</div>
-              <p className="empty__sub">
-                Arm a utility on the left and click the map, or load a curated
-                scenario to see the Operator sightline clip in real time.
-              </p>
-              <button className="cta-timeout" onClick={sandbox.loadSampleSetup}>
-                Load Sample Setup
-              </button>
-            </div>
-          )}
+
         </MapCanvas>
       </section>
 

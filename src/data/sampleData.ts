@@ -455,6 +455,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 662, y: 188 },
     warningLabel: 'Heaven OP - smoke on the ground does NOT block this angle',
+    utilityLabels: ['1 · SMOKE', '2 · SMOKE'],
+    warningLabelShort: '✕ HEAVEN OP',
+    siteLabel: 'ASCENT · A SITE',
   },
   {
     id: 'co-2',
@@ -480,6 +483,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 600, y: 532 },
     warningLabel: 'Mid OP holds the corridor - clear it before crossing',
+    utilityLabels: ['1 · FLASH', '2 · SMOKE'],
+    warningLabelShort: '✕ MID OP',
+    siteLabel: 'ASCENT · MID',
   },
   {
     id: 'co-3',
@@ -505,6 +511,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 570, y: 455 },
     warningLabel: 'Catwalk is elevated - ground smoke will not cover it',
+    utilityLabels: ['1 · SMOKE', '2 · SMOKE'],
+    warningLabelShort: '✕ CATWALK',
+    siteLabel: 'ASCENT · MID → A',
   },
   {
     id: 'co-4',
@@ -530,6 +539,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 300, y: 795 },
     warningLabel: 'Site anchor holds the entry - dart it before you enter',
+    utilityLabels: ['1 · SMOKE', '2 · DART'],
+    warningLabelShort: '✕ ANCHOR',
+    siteLabel: 'ASCENT · B SITE',
   },
   {
     id: 'co-5',
@@ -555,6 +567,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 440, y: 840 },
     warningLabel: 'Entry angle - do not hold it without a trade partner',
+    utilityLabels: ['1 · SMOKE', '2 · SMOKE'],
+    warningLabelShort: '✕ ENTRY',
+    siteLabel: 'ASCENT · B SITE',
   },
   {
     id: 'co-6',
@@ -580,6 +595,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 570, y: 455 },
     warningLabel: 'Catwalk is elevated - a ground smoke leaves it open',
+    utilityLabels: ['1 · SMOKE', '2 · FLASH'],
+    warningLabelShort: '✕ CATWALK',
+    siteLabel: 'ASCENT · MID',
   },
   {
     id: 'co-7',
@@ -605,6 +623,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 480, y: 820 },
     warningLabel: 'Do not push before the trade is set',
+    utilityLabels: ['1 · DART', '2 · SMOKE'],
+    warningLabelShort: '✕ HOLD UTIL',
+    siteLabel: 'ASCENT · B SITE',
   },
   {
     id: 'co-8',
@@ -630,6 +651,9 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
     ],
     warningMark: { x: 380, y: 880 },
     warningLabel: 'Flank watch - this is where the retake gets broken',
+    utilityLabels: ['1 · SMOKE', '2 · DART'],
+    warningLabelShort: '✕ FLANK',
+    siteLabel: 'ASCENT · B SITE',
   },
 ]
 
@@ -716,3 +740,53 @@ export const ADJUSTMENT_LABELS = {
   'default-bait': 'Default & Bait',
   'mid-split': 'Mid Split',
 } as const
+
+/* ---------------------------------------------------------------------------
+ * Blueprint map regions
+ *
+ * ORIGINAL SCHEMATIC. These are plain axis-aligned rooms that give the map a
+ * readable floor plan instead of bare lines on black. They are hand-authored
+ * blocks in our own 1000x1000 space - not traced from, derived from, or
+ * measured against any Riot map art.
+ * ------------------------------------------------------------------------ */
+
+/** What a region means, which drives how it is painted. */
+export type RegionKind = 'floor' | 'elevated' | 'plant'
+
+export interface MapRegion {
+  readonly id: string
+  readonly name: string
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly h: number
+  readonly kind: RegionKind
+  /** Where the caption sits relative to the block. */
+  readonly labelAt?: 'top' | 'center' | 'bottom'
+}
+
+export const MAP_REGIONS: readonly MapRegion[] = [
+  // --- A side -----------------------------------------------------------
+  { id: 'r-a-site', name: 'A SITE', x: 624, y: 124, w: 232, h: 172, kind: 'floor', labelAt: 'top' },
+  { id: 'r-a-plant', name: 'A', x: 690, y: 170, w: 120, h: 92, kind: 'plant', labelAt: 'center' },
+  { id: 'r-a-main', name: 'A MAIN', x: 706, y: 300, w: 150, h: 166, kind: 'floor', labelAt: 'bottom' },
+  { id: 'r-heaven', name: 'HEAVEN', x: 628, y: 128, w: 112, h: 112, kind: 'elevated', labelAt: 'top' },
+  { id: 'r-tree', name: 'TREE', x: 512, y: 196, w: 76, h: 98, kind: 'floor', labelAt: 'center' },
+
+  // --- Mid ---------------------------------------------------------------
+  { id: 'r-mid', name: 'MID', x: 434, y: 424, w: 182, h: 212, kind: 'floor', labelAt: 'top' },
+  { id: 'r-door', name: 'DOOR', x: 396, y: 500, w: 38, h: 60, kind: 'floor', labelAt: 'center' },
+  { id: 'r-market', name: 'MARKET', x: 254, y: 434, w: 142, h: 122, kind: 'floor', labelAt: 'top' },
+  { id: 'r-catwalk', name: 'CATWALK', x: 540, y: 428, w: 76, h: 44, kind: 'elevated', labelAt: 'center' },
+
+  // --- B side -------------------------------------------------------------
+  { id: 'r-b-site', name: 'B SITE', x: 144, y: 684, w: 232, h: 192, kind: 'floor', labelAt: 'top' },
+  { id: 'r-b-plant', name: 'B', x: 200, y: 740, w: 118, h: 90, kind: 'plant', labelAt: 'center' },
+  { id: 'r-b-main', name: 'B MAIN', x: 380, y: 762, w: 98, h: 136, kind: 'floor', labelAt: 'bottom' },
+
+  // --- Connectors ----------------------------------------------------------
+  { id: 'r-link-a', name: '', x: 616, y: 300, w: 92, h: 48, kind: 'floor' },
+  { id: 'r-link-mid-a', name: '', x: 540, y: 294, w: 48, h: 132, kind: 'floor' },
+  { id: 'r-link-b', name: '', x: 300, y: 556, w: 60, h: 130, kind: 'floor' },
+  { id: 'r-link-mid-b', name: '', x: 376, y: 636, w: 58, h: 126, kind: 'floor' },
+]

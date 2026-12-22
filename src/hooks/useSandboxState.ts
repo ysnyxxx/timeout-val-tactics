@@ -53,13 +53,19 @@ function nextId(kind: string): string {
  */
 export function useSandboxState() {
   const [utilities, setUtilities] = useState<readonly PlacedUtility[]>([])
+  /**
+   * First load shows ONE ground Operator holding A Site.
+   *
+   * A single clean red cone reads instantly and gives Auto-Counter an
+   * immediately satisfying result. The elevated Heaven case - our honesty
+   * showcase - is one click away via the "A Execute vs OP" preset.
+   */
   const [operators, setOperators] = useState<readonly OperatorNode[]>([
-    SAMPLE_OPERATORS[0]!,
-    SAMPLE_OPERATORS[1]!,
+    SAMPLE_OPERATORS.find((o) => o.id === 'op-a-main') ?? SAMPLE_OPERATORS[0]!,
   ])
   const [selectedUtilityId, setSelectedUtilityId] = useState<string | null>(null)
   const [selectedOperatorId, setSelectedOperatorId] = useState<string>(
-    SAMPLE_OPERATORS[0]!.id,
+    SAMPLE_OPERATORS.find((o) => o.id === 'op-a-main')?.id ?? SAMPLE_OPERATORS[0]!.id,
   )
   const [layers, setLayers] = useState<LayerToggles>(DEFAULT_LAYERS)
   const [undoStack, setUndoStack] = useState<readonly Snapshot[]>([])

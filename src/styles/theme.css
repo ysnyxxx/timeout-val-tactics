@@ -34,6 +34,20 @@
   --ok: #38bdf8;
   --bad: #fb4d7d;
 
+  /* Blueprint map surfaces - deep slate tactical plan */
+  --bp-bg: #0b1220;
+  --bp-bg-2: #0f172a;
+  --bp-grid: #13203a;
+  --bp-grid-major: #1b2d4d;
+  --bp-floor: #16213a;
+  --bp-floor-hi: #1b2942;
+  --bp-floor-edge: #2a3c5e;
+  --bp-wall-core: #33456a;
+  --bp-wall-top: #5a7098;
+  --bp-wall-half: #44587d;
+  --bp-label: #8aa0c4;
+  --bp-elevated: #a78bfa;
+  --bp-plant: #38bdf8;
   /* Map layer colours */
   --map-wall: #46587a;
   --map-wall-half: #6b7fa6;
