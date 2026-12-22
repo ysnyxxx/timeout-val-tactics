@@ -14,11 +14,11 @@ import type { Adjustment, LossReason, Side } from '../../types/tactics.ts'
 import {
   ADJUSTMENT_LABELS,
   LOSS_REASON_LABELS,
-  MAP_SIZE,
   SCHEMATIC_WALLS,
   resolveCallout,
 } from '../../data/sampleData.ts'
 import { TIMEOUT_SECONDS, useTimeoutClock } from '../../hooks/useTimeoutClock.ts'
+import { cropViewBox } from '../../data/timeoutMapCrop.ts'
 
 interface TimeoutModeProps {
   readonly side: Side
@@ -55,6 +55,8 @@ export function TimeoutMode(props: TimeoutModeProps) {
     [side, lossReason, adjustment],
   )
   const script = resolved.script
+
+  const mapViewBox = useMemo(() => cropViewBox(script), [script])
 
   const pct = (clock.remaining / TIMEOUT_SECONDS) * 100
   const seconds = Math.ceil(clock.remaining)
@@ -146,7 +148,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
       <div className="to-output">
         <div className="to-map">
           <svg
-            viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`}
+            viewBox={mapViewBox}
             preserveAspectRatio="xMidYMid meet"
             style={{ width: '100%', height: '100%' }}
             role="img"

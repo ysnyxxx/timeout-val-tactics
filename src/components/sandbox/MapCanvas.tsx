@@ -262,40 +262,28 @@ export function MapCanvas(props: MapCanvasProps) {
         <g transform={`translate(${viewport.tx} ${viewport.ty}) scale(${viewport.scale})`}>
           <rect x="0" y="0" width={MAP_SIZE} height={MAP_SIZE} fill="url(#grid)" />
 
-          {/* ---- Baseline sightlines (Hold to Compare reveals these) ---- */}
+          {/* ---- Sightlines ----
+            Hold to Compare renders BOTH layers at once: the bright dashed
+            baseline (what the Operator could see with no utility) with the
+            still-visible area punched out dark on top. The magenta ring
+            between them IS the occlusion the smoke bought you. */}
           {props.layers.opSightlines &&
-            props.compare &&
             props.operators.map((op) => {
               const result = props.sightlines.get(op.id)
               if (result === undefined) return null
               return (
-                <polygon
-                  key={`base-${op.id}`}
-                  points={polygonPoints(result.unblockedPolygon)}
-                  fill="var(--map-sightline)"
-                  fillOpacity="0.3"
-                  stroke="var(--map-sightline)"
-                  strokeWidth="2"
-                  strokeDasharray="8 5"
-                />
-              )
-            })}
-
-          {/* ---- Occluded sightlines (the live state) ---- */}
-          {props.layers.opSightlines &&
-            !props.compare &&
-            props.operators.map((op) => {
-              const result = props.sightlines.get(op.id)
-              if (result === undefined) return null
-              return (
-                <polygon
-                  key={`live-${op.id}`}
-                  points={polygonPoints(result.polygon)}
-                  fill="var(--map-sightline)"
-                  fillOpacity="0.17"
-                  stroke="var(--map-sightline)"
-                  strokeWidth="1.5"
-                />
+                <g key={`los-${op.id}`}>
+                  {props.compare && (
+                    <polygon
+                      className="los-baseline"
+                      points={polygonPoints(result.unblockedPolygon)}
+                    />
+                  )}
+                  <polygon
+                    className={`los-live${props.compare ? ' los-live--compare' : ''}`}
+                    points={polygonPoints(result.polygon)}
+                  />
+                </g>
               )
             })}
 

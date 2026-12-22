@@ -1,75 +1,205 @@
-# React + TypeScript + Vite
+# TIMEOUT
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Pre-match "what-if" tactical sandbox + a one-click 60-second Timeout HUD for VALORANT coaches.**
 
-Currently, two official plugins are available:
+Built for the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** — Category 1:
+VALORANT & Game Changers Tactical Scouting, Utility Placement & Operator Profiler.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+🔗 **Live demo:** `<!-- TODO: paste Vercel URL here before submission -->`
 
-## React Compiler
+📺 **Demo video:** `<!-- TODO: paste YouTube URL here before submission -->`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+🤖 **AI workflow story:** [`AI_SHOWCASE.md`](./AI_SHOWCASE.md)
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## The problem
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+A pro VALORANT coach gets **60 seconds** in a tactical timeout. Not 15 spreadsheet
+tabs. Most scouting tools hand you a static dark-mode chart and leave the thinking
+to you — at the exact moment you have no time to think.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+TIMEOUT is two tools that share one engine.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 1. Pre-Match Sandbox — "what if I smoke here?"
 
+A playable 2D line-of-sight sandbox. Drag a smoke and the enemy Operator's
+sightline re-clips **live**, at one raycast solve per animation frame. Hold
+**Compare** and the unblocked baseline flashes back, so you see exactly what the
+utility bought you.
+
+- Real-time 2D raycast occlusion (150 rays, clamped 120–180)
+- Drag-and-drop Smoke / Flash / Recon Dart, with resize, lock, elevate, delete, undo
+- Historical **Cast Origin + Aim Cone** layer drawn from recorded data
+- Live Sim and OP Profiler panels, every number carrying its sample size
+
+### 2. 60-Second Timeout HUD — match day
+
+One click from the sandbox into a zero-scroll, high-contrast screen built to be
+read at arm's length under pressure. Three clicks (Side → Loss Reason →
+Adjustment) produce a bold route arrow, two numbered utility marks, one warning
+X, and a **10-second spoken IGL script** with one-click copy.
+
+---
+
+## Engineering honesty notes
+
+These are the decisions we are proudest of, and the ones most likely to be probed
+in judging. We would rather be correct than impressive.
+
+### 1. GRID records cast origin — **not** where the ability landed
+
+GRID and Riot data provide, at the moment an ability is cast: where the player
+**stood** (`interpolated.position`), where they **looked** (`interpolated.view`),
+and how they **moved** (`interpolated.velocity`). They do **not** provide the
+ability's landing location.
+
+So TIMEOUT keeps two layers visually and conceptually separate:
+
+| Layer | What it is |
+| --- | --- |
+| **Historical Cast Origin + Aim Cone** | Real recorded data. Where they threw from, and which way they faced. |
+| **Simulated Landing Zone** | *Your* hypothesis, placed by hand in the sandbox. Labelled as a simulation. |
+
+This is enforced in code, not just documented: no `landingPosition` field exists
+in our types, and `validateMatchFile` **rejects any uploaded row** carrying
+`landing`, `landingPosition` or `land_position`. There is a test for it.
+
+### 2. The LOS solver is a 2D planar approximation — and says so
+
+VALORANT is 3D. Ascent has Heaven, Catwalk and a raised Tree platform. Our engine
+is planar, so we model elevation as two discrete planes (`ground` | `elevated`)
+rather than pretending to a continuous Z solve.
+
+The rule that matters: **a ground-level smoke does not block a Heaven angle.**
+
+- A smoke occludes a ray only when `smoke.plane === ray plane`
+- A `ground` smoke reaches `elevated` only when explicitly flagged `blocksElevated`
+- An `elevated` smoke never fills the ground plane beneath it
+- When an elevated observer has smokes that do not reach it, the engine raises
+  `elevatedAngleUnblockedWarning` — the map prints **ANGLE OPEN** and Live Sim
+  explains why, in words
+
+The metric is named **`planarLosBlockedPct`** and is surfaced as
+**"LOS Blocked · 2D approx."**. We never call it exact occlusion, anywhere.
+
+Also: **only Smoke occludes.** Flash and Recon Dart are drawn as coverage aids and
+are excluded from the raycast — counting them would inflate the blocked share.
+
+### 3. Sample sizes are shown, and we refuse to guess
+
+Every percentage in the app ships with its `n`. Thresholds are enforced in
+`src/engine/reactionModel.ts`:
+
+| Condition | Behaviour |
+| --- | --- |
+| always | `sampleCount` (**n=**) is rendered next to the number |
+| `n < 8` | **Low sample** badge — shown, but visibly tagged |
+| `n < 3` | **Insufficient data** — `probability` is `null` and **no bar is drawn** |
+
+A tool that says "not enough rounds" is worth more to a coach than one that always
+produces a confident-looking bar. Sample player **`SMPL-B3` ships with n = 2 on
+purpose** so you can see the refusal state live: *OP Profiler → SMPL-B3*.
+
+The occlusion adjustment (`OCCLUSION_SENSITIVITY`) is a **hand-set prior, not a
+fitted model**, and every Evidence note says so alongside the raw counts.
+
+### 4. Known assumption: `ELEVATED_Z_THRESHOLD = 200`
+
+We map `interpolated.position.z` onto our two planes at a Z of 200. **This is an
+assumption about the dataset's vertical units, not a measured constant.** It must
+be re-checked against real supplement rows before the elevated layer is trusted on
+live GRID data. It is flagged in code and in [`docs/schema-notes.md`](./docs/schema-notes.md).
+
+### 5. Accessibility
+
+Severity runs **cyan → yellow → magenta**, never red/green, so it survives
+deuteranopia and protanopia. Colour is never the only channel: every state also
+carries an icon, a text label, or a dashed/solid stroke change. Half-height walls
+are dashed, elevated utility is dashed, and the warning mark is a shape.
+
+---
+
+## Data & licence compliance
+
+**No GRID dataset file is committed to this repository, ever.** The hackathon data
+is licensed for local analysis only. `.gitignore` blocks
+`stl-hackathon-2026-grid-starter/`, `*.zst`, `*.jsonl`, `*.parquet`, `*.sqlite`
+and `*.duckdb`. Verified clean across the full git history.
+
+All map geometry, icons and sample data here are **original work**:
+
+- The map is a hand-authored minimalist **schematic** of line segments in a
+  normalized 1000×1000 space. It reuses the public callout *vocabulary*
+  (A Site, Heaven, Mid, B Site) the way a coach's whiteboard does. It contains
+  **no Riot map art, no traced geometry and no agent portraits**.
+- Icons are [lucide-react](https://lucide.dev/) (ISC).
+- All in-app match data is **synthetic**, labelled `Sample Team A/B` with `SMPL-*`
+  handles so it cannot be mistaken for real match data.
+
+Licensed **MIT** — see [`LICENSE`](./LICENSE).
+
+---
+
+## Local setup
+
+Requires Node 20+.
+
+```sh
+npm install     # install dependencies
+npm run dev     # dev server at http://localhost:5173
+npm test        # Vitest suite
+npm run lint    # ESLint
+npm run build   # tsc -b && vite build
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Project layout
 
 ```
+src/
+  engine/      pure TypeScript - raycast + reaction model, ZERO React imports
+  data/        GRID schema + validation, original schematic geometry, sample data
+  types/       strict shared domain types
+  hooks/       viewport, sandbox state + undo, 60s clock, rAF throttle, toast
+  components/  TopBar, sandbox/, timeout/, modals/, common/
+  styles/      design tokens, layout, components, timeout HUD
+docs/          schema notes, polish notes
+```
+
+`src/engine/` is deliberately free of React, DOM and I/O, so the maths stays
+unit-testable and could move to a worker unchanged.
+
+---
+
+## JetBrains Tools Disclosure
+
+Per the hackathon rules, here is exactly which JetBrains tools were used, and how.
+
+| Tool | How it was used |
+| --- | --- |
+| **WebStorm** | Primary IDE for the whole build: all TypeScript authoring and refactoring, the integrated terminal for `npm test` / `npm run build`, and Git operations. Memory ceiling raised to 4–6 GB for comfortable indexing. Configuration is committed under `.idea/`. |
+| **JetBrains Air** | The AI-assisted coding surface, connected to our own Claude Code subscription. Air drove the contract-first workflow described in [`AI_SHOWCASE.md`](./AI_SHOWCASE.md): strict type contracts and Vitest edge cases written *before* the implementation, then the engine, then the UI. Air's IDE Browser was used for live smoke-testing against the running dev server. |
+| **Junie** | **Not used.** Our JetBrains AI Ultimate licence remained blocked during the build window. Per the official FAQ (points 9 & 16) this is fully permitted with no penalty, so we used WebStorm + Air with our own AI subscription instead. We disclose this rather than imply coverage we did not have. |
+
+`.idea/` is intentionally **tracked** in this repository as tool evidence.
+
+---
+
+## Intentionally cut from the MVP
+
+Scope discipline was a deliberate strategy: a smaller product that is fully
+working and fully honest beats a larger one with dead buttons. Every visible
+button in TIMEOUT performs its real state change — there are no mock controls.
+
+| Cut | Reason |
+| --- | --- |
+| **Molt / Delay utility** | Smoke + Flash + Recon already demonstrate utility placement. A fourth kind added content cost, not insight. |
+| **Freehand Draw Arrow / Eraser** | Canvas drawing is a deep time sink that no judging criterion rewards. |
+| **Match Insights tab** | A third right-panel tab nobody reaches in a 2-minute demo. Live Sim + OP Profiler carry the story. |
+| **Timeout sound toggle** | Zero judging value; a coach's timer is already audible in the room. |
+| **Auto-Switch Plan B** | Doubles the authored callout content for a marginal gain. |
+| **Export share link** | PNG + text brief already cover handoff. URL state encoding is a rabbit hole. |
+| **Multi-map support** | One map done honestly, with real elevation handling, beats seven done shallowly. |
+
+What we spent that time on instead: the elevation-honesty guard, the sample-size
+refusal states, the GRID schema validator, and 66 unit tests.

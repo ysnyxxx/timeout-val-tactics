@@ -39,21 +39,21 @@ export function LiveSimTab(props: LiveSimTabProps) {
       )}
 
       <div className="kpi-grid">
-        <div className="kpi">
-          <div className="kpi__label">Planar LOS Blocked (2D approx.)</div>
+        <div className="kpi" title="Planar line-of-sight blocked, 2D planar approximation - not exact in-game occlusion">
+          <div className="kpi__label">LOS Blocked</div>
           <div className="kpi__value" style={{ color: 'var(--sev-calm)' }}>
             {blocked.toFixed(1)}%
           </div>
-          <div className="kpi__sub">area-based</div>
+          <div className="kpi__sub">2D approx. · area</div>
         </div>
-        <div className="kpi">
+        <div className="kpi" title={`Most likely reaction, from n=${n} matching rounds`}>
           <div className="kpi__label">Top Reaction</div>
-          <div className="kpi__value" style={{ fontSize: showNumbers ? 19 : 13 }}>
+          <div className={`kpi__value${showNumbers ? '' : ' kpi__value--text'}`}>
             {showNumbers ? REACTION_LABELS[top.reaction] : 'No estimate'}
           </div>
           <div className="kpi__sub">n={n}</div>
         </div>
-        <div className="kpi">
+        <div className="kpi" title="Derived from the blocked share - not a measured timing">
           <div className="kpi__label">Timing Window</div>
           <div className="kpi__value">{timingWindow(blocked)}</div>
           <div className="kpi__sub">derived</div>

@@ -355,7 +355,7 @@ export function SandboxView(props: SandboxViewProps) {
             onKeyUp={() => setCompare(false)}
             title="Hold to reveal the unblocked baseline sightline (click to toggle)"
           >
-            <Eye size={15} /> {compare ? 'Showing: BEFORE' : 'Hold to Compare'}
+            <Eye size={15} /> {compare ? 'BEFORE vs AFTER' : 'Hold to Compare'}
           </button>
 
           <div className="canvas-toolbar">
@@ -372,7 +372,7 @@ export function SandboxView(props: SandboxViewProps) {
 
           <div className="canvas-hint">
             {compare
-              ? 'BEFORE — dashed outline is the unblocked sightline'
+              ? 'COMPARING — magenta ring = blocked by your smoke · cyan area = still visible'
               : 'Space + drag to pan · wheel to zoom · drag utility and the OP node'}
           </div>
 

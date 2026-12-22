@@ -168,10 +168,14 @@
   background: var(--bg-2);
 }
 
-/* ---------- KPI cards ---------- */
+/* ---------- KPI cards ----------
+ * Three cards share a 340px panel (~100px each), so labels are kept to two
+ * short words and the qualifier lives on the sub-line. The full honest wording
+ * stays reachable via the card's title attribute.
+ */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -179,28 +183,60 @@
   background: var(--bg-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 8px;
+  padding: 7px 8px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .kpi__label {
-  font-size: 10px;
+  font-size: 9.5px;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   color: var(--fg-2);
-  line-height: 1.3;
+  line-height: 1.25;
+  /* Reserve two lines so the three cards stay baseline-aligned. */
+  min-height: 2.5em;
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 .kpi__value {
   font-family: var(--mono);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
-  margin-top: 3px;
+  line-height: 1.15;
+  /* Never break a value mid-word ("Re-peek" must stay intact). */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Word values ("No estimate") need to be smaller than numeric ones. */
+.kpi__value--text {
+  font-size: 12px;
+  font-family: var(--font);
+  white-space: normal;
+  line-height: 1.3;
 }
 
 .kpi__sub {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--fg-2);
   font-family: var(--mono);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Narrow right panel: drop to two columns rather than squeezing three. */
+@media (max-width: 1360px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi__label {
+    min-height: 0;
+  }
 }
 
 /* ---------- Reaction bars ---------- */
@@ -541,4 +577,67 @@ kbd {
   color: var(--fg-2);
   max-width: 330px;
   line-height: 1.55;
+}
+
+/* ---------- Sightline layers (Hold to Compare) ----------
+ * The before/after read must survive a compressed demo video, so the two
+ * states differ on FOUR channels at once: fill brightness, stroke colour,
+ * stroke width and dash pattern - not opacity alone.
+ */
+.los-live {
+  fill: var(--map-sightline);
+  fill-opacity: 0.16;
+  stroke: var(--map-sightline);
+  stroke-width: 1.5;
+  transition:
+    fill-opacity 140ms ease,
+    stroke-width 140ms ease;
+}
+
+/* AFTER: the area the Operator can STILL see, punched out dark and outlined
+   in cyan so it reads as "what is left" rather than "what is blocked". */
+.los-live--compare {
+  fill: var(--bg-0);
+  fill-opacity: 0.86;
+  stroke: var(--sev-calm);
+  stroke-width: 3.5;
+}
+
+/* BEFORE: the unoccluded baseline, bright and dashed. */
+.los-baseline {
+  fill: var(--map-sightline);
+  fill-opacity: 0.42;
+  stroke: var(--map-sightline);
+  stroke-width: 4.5;
+  stroke-dasharray: 16 9;
+  stroke-linejoin: round;
+  animation: los-flash 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes los-flash {
+  0% {
+    fill-opacity: 0.78;
+    stroke-width: 9;
+  }
+  100% {
+    fill-opacity: 0.42;
+    stroke-width: 4.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .los-baseline {
+    animation: none;
+  }
+  .los-live {
+    transition: none;
+  }
+}
+
+/* Hold to Compare button, lit while the baseline is showing. */
+.hold-compare[aria-pressed='true'] {
+  background: var(--sev-urgent);
+  border-color: var(--sev-urgent);
+  color: #241d00;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3);
 }
