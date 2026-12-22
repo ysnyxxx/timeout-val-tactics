@@ -24,3 +24,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# ---------------------------------------------------------------------------
+# GRID DATA — LICENSE CRITICAL. NEVER COMMIT ANY GRID DATASET FILE.
+# The hackathon dataset is licensed for local analysis only. Committing any of
+# it (even one .jsonl) is a licence breach and a disqualification risk.
+# ---------------------------------------------------------------------------
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb

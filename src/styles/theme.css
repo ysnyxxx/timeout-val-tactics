@@ -1,0 +1,134 @@
+/*
+ * TIMEOUT - design tokens.
+ *
+ * COLOUR ACCESSIBILITY RULE
+ * The palette deliberately avoids a red/green axis. Severity runs
+ * cyan -> yellow -> magenta, which stays separable under deuteranopia and
+ * protanopia. Colour is NEVER the only channel: every severity state in this
+ * app also carries a text label, an icon, or a dashed/solid stroke change.
+ */
+
+:root {
+  /* Surfaces - dark tactical base */
+  --bg-0: #0a0e14;
+  --bg-1: #111823;
+  --bg-2: #18202e;
+  --bg-3: #212b3d;
+  --line: #2b374c;
+  --line-strong: #3d4c66;
+
+  /* Text */
+  --fg-0: #eef3fa;
+  --fg-1: #aebacd;
+  --fg-2: #74839b;
+
+  /* Severity axis: cyan -> yellow -> magenta (NOT red/green) */
+  --sev-calm: #38bdf8;
+  --sev-urgent: #facc15;
+  --sev-critical: #fb4d7d;
+
+  /* Semantic */
+  --accent: #38bdf8;
+  --accent-ink: #052232;
+  --elevated: #a78bfa;
+  --ok: #38bdf8;
+  --bad: #fb4d7d;
+
+  /* Map layer colours */
+  --map-wall: #46587a;
+  --map-wall-half: #6b7fa6;
+  --map-smoke: #cbd5e1;
+  --map-flash: #facc15;
+  --map-recon: #a78bfa;
+  --map-sightline: #fb4d7d;
+  --map-cast: #38bdf8;
+
+  --radius: 8px;
+  --radius-sm: 5px;
+  --font: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Code', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-0);
+  color: var(--fg-0);
+  font-family: var(--font);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--bg-3);
+  border-color: var(--line-strong);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+select,
+input[type='text'] {
+  font: inherit;
+  color: inherit;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 650;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

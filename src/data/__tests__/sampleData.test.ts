@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  CALLOUT_SCRIPTS,
+  MAP_CALLOUTS,
+  SAMPLE_OPERATORS,
+  SAMPLE_TEAMS,
+  SANDBOX_PRESETS,
+  SCHEMATIC_WALLS,
+  resolveCallout,
+} from '../sampleData.ts'
+import { computeReactionDistribution } from '../../engine/reactionModel.ts'
+import { computePlanarSightline, prepareWalls } from '../../engine/raycast.ts'
+import type { Adjustment, LossReason, Side } from '../../types/tactics.ts'
+import { INSUFFICIENT_DATA_THRESHOLD } from '../../types/tactics.ts'
+
+describe('schematic geometry', () => {
+  it('has both full-height and half-height walls', () => {
+    const full = SCHEMATIC_WALLS.filter((w) => w.blocks.includes('elevated'))
+    const half = SCHEMATIC_WALLS.filter((w) => !w.blocks.includes('elevated'))
+    expect(full.length).toBeGreaterThan(0)
+    // Half-height geometry is what lets a Heaven observer see over cover.
+    expect(half.length).toBeGreaterThan(0)
+  })
+
+  it('has no zero-length wall segments', () => {
+    for (const w of SCHEMATIC_WALLS) {
+      const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y)
+      expect(len).toBeGreaterThan(0)
+    }
+  })
+
+  it('covers every site filter bucket with callouts', () => {
+    for (const site of ['a', 'mid', 'b'] as const) {
+      expect(MAP_CALLOUTS.some((c) => c.site === site)).toBe(true)
+    }
+  })
+
+  it('includes at least one elevated callout and one elevated operator', () => {
+    expect(MAP_CALLOUTS.some((c) => c.plane === 'elevated')).toBe(true)
+    expect(SAMPLE_OPERATORS.some((o) => o.plane === 'elevated')).toBe(true)
+  })
+})
+
+describe('sandbox presets', () => {
+  it('provides exactly the three approved presets', () => {
+    expect(SANDBOX_PRESETS.map((p) => p.name)).toEqual([
+      'A Execute vs OP',
+      'Mid Control',
+      'B Default',
+    ])
+  })
+
+  it('never places a cut utility kind', () => {
+    for (const preset of SANDBOX_PRESETS) {
+      for (const utility of preset.utilities) {
+        expect(['smoke', 'flash', 'recon']).toContain(utility.kind)
+      }
+    }
+  })
+
+  it('gives every preset at least one operator to analyse', () => {
+    for (const preset of SANDBOX_PRESETS) {
+      expect(preset.operators.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('A Execute vs OP demonstrates the open elevated angle', () => {
+    const preset = SANDBOX_PRESETS[0]!
+    const heaven = preset.operators.find((o) => o.plane === 'elevated')
+    expect(heaven).toBeDefined()
+
+    const smokes = preset.utilities
+      .filter((u) => u.kind === 'smoke')
+      .map((u) => ({
+        id: u.id,
+        center: u.center,
+        radius: u.radius,
+        plane: u.plane,
+        locked: u.locked,
+      }))
+
+    const result = computePlanarSightline({
+      operator: heaven!,
+      walls: prepareWalls(SCHEMATIC_WALLS),
+      smokes,
+    })
+
+    // Ground smokes must NOT clip the Heaven angle, and the UI must be told.
+    expect(result.planarLosBlockedPct).toBe(0)
+    expect(result.elevatedAngleUnblockedWarning).toBe(true)
+  })
+})
+
+describe('sample teams', () => {
+  it('labels both teams unmistakably as samples', () => {
+    expect(SAMPLE_TEAMS).toHaveLength(2)
+    for (const team of SAMPLE_TEAMS) {
+      expect(team.name.startsWith('Sample Team')).toBe(true)
+      for (const player of team.players) {
+        expect(player.handle.startsWith('SMPL-')).toBe(true)
+      }
+    }
+  })
+
+  it('never carries a landing position on a cast event', () => {
+    for (const team of SAMPLE_TEAMS) {
+      for (const event of team.castEvents) {
+        expect('landingPosition' in event).toBe(false)
+        expect(event.castPosition).toBeDefined()
+        expect(Number.isFinite(event.viewDirection)).toBe(true)
+      }
+    }
+  })
+
+  it('ships a deliberate n=2 player so the honest refusal state is visible', () => {
+    const sparse = SAMPLE_TEAMS.flatMap((t) => t.players).find(
+      (p) => p.reactions.length === 2,
+    )
+    expect(sparse).toBeDefined()
+    expect(sparse!.handle).toBe('SMPL-B3')
+
+    const results = computeReactionDistribution({
+      samples: sparse!.reactions,
+      planarLosBlockedPct: 70,
+    })
+    for (const result of results) {
+      expect(result.insufficientData).toBe(true)
+      expect(result.probability).toBeNull()
+      expect(result.sampleCount).toBe(2)
+    }
+    expect(sparse!.reactions.length).toBeLessThan(INSUFFICIENT_DATA_THRESHOLD)
+  })
+
+  it('also ships low-sample players (3 <= n < 8) for the tagged state', () => {
+    const lowSample = SAMPLE_TEAMS.flatMap((t) => t.players).filter(
+      (p) => p.reactions.length >= 3 && p.reactions.length < 8,
+    )
+    expect(lowSample.length).toBeGreaterThan(0)
+  })
+})
+
+describe('resolveCallout', () => {
+  const SIDES: readonly Side[] = ['attack', 'defense']
+  const REASONS: readonly LossReason[] = [
+    'picked-by-op',
+    'aggro-push',
+    'utility-stalled',
+    'retake-failed',
+  ]
+  const ADJUSTMENTS: readonly Adjustment[] = [
+    'fast-execute',
+    'default-bait',
+    'mid-split',
+  ]
+
+  it('returns a usable script for ALL 24 trigger combinations (no dead state)', () => {
+    for (const side of SIDES) {
+      for (const reason of REASONS) {
+        for (const adjustment of ADJUSTMENTS) {
+          const resolved = resolveCallout(side, reason, adjustment)
+          expect(resolved.script.script.length).toBeGreaterThan(40)
+          expect(resolved.script.checklist).toHaveLength(3)
+          expect(resolved.script.utilityMarks).toHaveLength(2)
+          expect(resolved.matchNote.length).toBeGreaterThan(0)
+          expect(resolved.quality).not.toBe('fallback')
+        }
+      }
+    }
+  })
+
+  it('reports an exact match when one is authored', () => {
+    const resolved = resolveCallout('attack', 'picked-by-op', 'fast-execute')
+    expect(resolved.quality).toBe('exact')
+  })
+
+  it('degrades honestly to a partial match rather than pretending', () => {
+    const resolved = resolveCallout('attack', 'picked-by-op', 'mid-split')
+    expect(resolved.quality).toBe('partial')
+    expect(resolved.matchNote).toContain('adjustment differs')
+  })
+
+  it('authors 8 scripts, each with exactly one warning mark', () => {
+    expect(CALLOUT_SCRIPTS).toHaveLength(8)
+    for (const script of CALLOUT_SCRIPTS) {
+      expect(script.warningMark).toBeDefined()
+      expect(script.warningLabel.length).toBeGreaterThan(10)
+    }
+  })
+})

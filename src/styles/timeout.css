@@ -1,0 +1,270 @@
+/*
+ * TIMEOUT - 60-second Timeout HUD.
+ *
+ * Zero-scroll single screen, built for a coach reading it at arm's length
+ * under pressure. Severity is cyan -> yellow -> magenta AND always carries a
+ * text label plus an icon, never colour alone.
+ */
+
+.timeout {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-0);
+  z-index: 40;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  animation: timeout-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+@keyframes timeout-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+/* ---------- Timer header ---------- */
+.to-header {
+  padding: 10px 16px 0;
+}
+
+.to-timer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.to-clock {
+  font-family: var(--mono);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  min-width: 112px;
+}
+
+.to-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 2px solid;
+}
+
+.to-phase--calm {
+  color: var(--sev-calm);
+  border-color: var(--sev-calm);
+}
+
+.to-phase--urgent {
+  color: var(--sev-urgent);
+  border-color: var(--sev-urgent);
+  border-style: dashed;
+}
+
+.to-phase--critical {
+  color: var(--sev-critical);
+  border-color: var(--sev-critical);
+  border-style: double;
+  border-width: 4px;
+  animation: pulse 900ms ease-in-out infinite;
+}
+
+.to-phase--ended {
+  color: var(--fg-1);
+  border-color: var(--line-strong);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .to-phase--critical {
+    animation: none;
+  }
+  .timeout {
+    animation: none;
+  }
+}
+
+.to-bar {
+  height: 10px;
+  background: var(--bg-2);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 9px;
+  border: 1px solid var(--line);
+}
+
+.to-bar__fill {
+  height: 100%;
+  transition: width 120ms linear;
+}
+
+.to-bar__fill--calm {
+  background: var(--sev-calm);
+}
+
+.to-bar__fill--urgent {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--sev-urgent) 0 8px,
+    #d9a800 8px 16px
+  );
+}
+
+.to-bar__fill--critical {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--sev-critical) 0 6px,
+    #c22a56 6px 12px
+  );
+}
+
+.to-bar__fill--ended {
+  background: var(--line-strong);
+}
+
+/* ---------- Trigger bar ---------- */
+.to-triggers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.to-trigger__label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--fg-2);
+  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.to-trigger__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.to-trigger__options button {
+  font-size: 12.5px;
+  padding: 7px 10px;
+  font-weight: 600;
+}
+
+.to-trigger__options button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ---------- Output ---------- */
+.to-output {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 12px;
+  padding: 0 16px 14px;
+  min-height: 0;
+}
+
+.to-map {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.to-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.to-script {
+  background: var(--bg-1);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.to-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.to-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.to-checklist__num {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.to-ended {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 9, 14, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  z-index: 10;
+  backdrop-filter: blur(3px);
+}
+
+.to-ended__title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .to-output {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(140px, 1fr) auto;
+  }
+  .to-clock {
+    font-size: 36px;
+  }
+  .to-script {
+    font-size: 16px;
+  }
+}

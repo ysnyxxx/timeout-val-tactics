@@ -1,0 +1,163 @@
+/* TIMEOUT - app shell, top bar, 3-column sandbox layout. */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+
+.topbar__logo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: transparent;
+  border-color: transparent;
+  padding: 4px 6px;
+}
+
+.topbar__logo-mark {
+  color: var(--accent);
+  display: flex;
+}
+
+.topbar__spacer {
+  flex: 1 1 auto;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg-1);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.badge--map {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.segmented button {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 11px;
+  font-size: 13px;
+  color: var(--fg-1);
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--line);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+
+.cta-timeout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--sev-critical);
+  border-color: var(--sev-critical);
+  color: #220710;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 8px 14px;
+}
+
+.cta-timeout:hover:not(:disabled) {
+  background: #ff6b95;
+  border-color: #ff6b95;
+}
+
+/* ---------- Sandbox 3-column ---------- */
+.sandbox {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 340px;
+  gap: 10px;
+  padding: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel__body {
+  padding: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.panel__title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--fg-2);
+  margin: 0 0 7px;
+}
+
+.panel__section + .panel__section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row--wrap {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1280px) {
+  .sandbox {
+    grid-template-columns: 210px minmax(0, 1fr) 300px;
+  }
+}

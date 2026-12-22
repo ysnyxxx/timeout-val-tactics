@@ -1,122 +1,114 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useState } from 'react'
 
-function App() {
-  const [count, setCount] = useState(0)
+import type { Side, SiteFilter } from './types/tactics.ts'
+import type { ValidationResult } from './data/gridSchema.ts'
+import { adaptSupplement } from './data/gridSchema.ts'
+import { SAMPLE_DATA_LABEL, SAMPLE_TEAMS } from './data/sampleData.ts'
+import { TopBar } from './components/TopBar.tsx'
+import { SandboxView } from './components/sandbox/SandboxView.tsx'
+import { TimeoutMode } from './components/timeout/TimeoutMode.tsx'
+import { DataSourceModal } from './components/modals/DataSourceModal.tsx'
+import { HelpModal } from './components/modals/HelpModal.tsx'
+import { Toast } from './components/common/Toast.tsx'
+import { useToast } from './hooks/useToast.ts'
+
+type ModalKind = 'none' | 'data-source' | 'export' | 'help'
+
+export default function App() {
+  const [mode, setMode] = useState<'sandbox' | 'timeout'>('sandbox')
+  const [modal, setModal] = useState<ModalKind>('none')
+  const [teamId, setTeamId] = useState(SAMPLE_TEAMS[0]!.id)
+  const [side, setSide] = useState<Side>('attack')
+  const [site, setSite] = useState<SiteFilter>('all')
+  const [dataLabel, setDataLabel] = useState(SAMPLE_DATA_LABEL)
+  const [pinnedSampleCount, setPinnedSampleCount] = useState(0)
+
+  const { toast, show } = useToast()
+
+  const team = SAMPLE_TEAMS.find((t) => t.id === teamId) ?? SAMPLE_TEAMS[0]!
+
+  const onToast = useCallback(
+    (message: string, tone: 'ok' | 'error' = 'ok') => show(message, tone),
+    [show],
+  )
+
+  const copyCallout = useCallback(
+    (text: string) => {
+      navigator.clipboard.writeText(text).then(
+        () => show('Callout copied to clipboard'),
+        () => show('Clipboard blocked by the browser', 'error'),
+      )
+    },
+    [show],
+  )
+
+  /**
+   * An uploaded file replaces the dataset LABEL and is adapted through the
+   * schema layer. The synthetic sample scenarios stay available so a judge can
+   * always get back to a known-good state.
+   */
+  const useUpload = useCallback(
+    (result: ValidationResult, fileName: string) => {
+      const events = result.accepted.map(adaptSupplement)
+      setDataLabel(`${fileName} · ${events.length} events`)
+      setModal('none')
+    },
+    [],
+  )
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app">
+      <TopBar
+        teams={SAMPLE_TEAMS}
+        teamId={teamId}
+        onTeamChange={setTeamId}
+        side={side}
+        onSideChange={setSide}
+        site={site}
+        onSiteChange={setSite}
+        dataSourceLabel={dataLabel}
+        onOpenDataSource={() => setModal('data-source')}
+        onOpenHelp={() => setModal('help')}
+        onOpenExport={() => setModal('export')}
+        onCallTimeout={() => setMode('timeout')}
+      />
 
-      <div className="ticks"></div>
+      <SandboxView
+        team={team}
+        side={side}
+        site={site}
+        exportOpen={modal === 'export'}
+        onCloseExport={() => setModal('none')}
+        onToast={onToast}
+        onPinnedSampleCount={setPinnedSampleCount}
+      />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      {mode === 'timeout' && (
+        <TimeoutMode
+          side={side}
+          onExit={() => setMode('sandbox')}
+          onCopyCallout={copyCallout}
+          sampleCount={pinnedSampleCount}
+        />
+      )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      {modal === 'data-source' && (
+        <DataSourceModal
+          usingSample={dataLabel === SAMPLE_DATA_LABEL}
+          onUseSample={() => {
+            setDataLabel(SAMPLE_DATA_LABEL)
+            setModal('none')
+            show('Switched to built-in sample data')
+          }}
+          onUseUpload={useUpload}
+          onClose={() => setModal('none')}
+          onToast={show}
+        />
+      )}
+
+      {modal === 'help' && <HelpModal onClose={() => setModal('none')} />}
+
+      <Toast toast={toast} />
+    </div>
   )
 }
-
-export default App
