@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { CROP_PADDING, MIN_CROP, cropBoxFor, cropViewBox } from '../timeoutMapCrop.ts'
+import {
+  CROP_PADDING,
+  MARK_GEOMETRY,
+  MIN_CROP,
+  cropBoxFor,
+  cropViewBox,
+  markExtentsFor,
+} from '../timeoutMapCrop.ts'
 import { CALLOUT_SCRIPTS, MAP_SIZE } from '../sampleData.ts'
 import type { CalloutScript } from '../../types/tactics.ts'
 
@@ -39,16 +46,57 @@ describe('cropBoxFor', () => {
     }
   })
 
-  it('leaves at least the utility-circle radius of margin around the play', () => {
+  it('contains every drawn extent, captions and arrowhead included', () => {
     for (const script of CALLOUT_SCRIPTS) {
       const box = cropBoxFor(script)
-      for (const mark of script.utilityMarks) {
-        // Circles are drawn at r=46; the box must clear that plus padding.
-        expect(mark.x - box.x).toBeGreaterThanOrEqual(46)
-        expect(box.x + box.size - mark.x).toBeGreaterThanOrEqual(46)
-        expect(mark.y - box.y).toBeGreaterThanOrEqual(46)
-        expect(box.y + box.size - mark.y).toBeGreaterThanOrEqual(46)
+      for (const extent of markExtentsFor(script)) {
+        expect(extent.x - extent.left).toBeGreaterThanOrEqual(box.x)
+        expect(extent.y - extent.top).toBeGreaterThanOrEqual(box.y)
+        expect(extent.x + extent.right).toBeLessThanOrEqual(box.x + box.size)
+        expect(extent.y + extent.bottom).toBeLessThanOrEqual(box.y + box.size)
       }
+    }
+  })
+
+  it('never clips the arrowhead, which overhangs the end point', () => {
+    for (const script of CALLOUT_SCRIPTS) {
+      const box = cropBoxFor(script)
+      const tip = script.routeArrow[1]
+      const head = MARK_GEOMETRY.arrowHead
+      // The head reaches `arrowHead` units past the tip in every direction.
+      expect(tip.x - head).toBeGreaterThanOrEqual(box.x)
+      expect(tip.y - head).toBeGreaterThanOrEqual(box.y)
+      expect(tip.x + head).toBeLessThanOrEqual(box.x + box.size)
+      expect(tip.y + head).toBeLessThanOrEqual(box.y + box.size)
+    }
+  })
+
+  it('never clips a caption hanging below a numbered circle', () => {
+    const g = MARK_GEOMETRY
+    const labelBottom = g.utilityRadius + g.utilityStroke / 2 + g.labelGap + g.labelFontSize
+    for (const script of CALLOUT_SCRIPTS) {
+      const box = cropBoxFor(script)
+      for (const mark of [...script.utilityMarks, script.warningMark]) {
+        expect(mark.y + labelBottom).toBeLessThanOrEqual(box.y + box.size)
+        expect(mark.x - g.labelHalfWidth).toBeGreaterThanOrEqual(box.x)
+        expect(mark.x + g.labelHalfWidth).toBeLessThanOrEqual(box.x + box.size)
+      }
+    }
+  })
+
+  it('keeps at least CROP_PADDING of clear space on every side', () => {
+    for (const script of CALLOUT_SCRIPTS) {
+      const box = cropBoxFor(script)
+      const extents = markExtentsFor(script)
+      const left = Math.min(...extents.map((e) => e.x - e.left))
+      const right = Math.max(...extents.map((e) => e.x + e.right))
+      const top = Math.min(...extents.map((e) => e.y - e.top))
+      const bottom = Math.max(...extents.map((e) => e.y + e.bottom))
+      // Squaring only ever adds margin, so every side clears the padding.
+      expect(left - box.x).toBeGreaterThanOrEqual(CROP_PADDING - 0.001)
+      expect(box.x + box.size - right).toBeGreaterThanOrEqual(CROP_PADDING - 0.001)
+      expect(top - box.y).toBeGreaterThanOrEqual(CROP_PADDING - 0.001)
+      expect(box.y + box.size - bottom).toBeGreaterThanOrEqual(CROP_PADDING - 0.001)
     }
   })
 

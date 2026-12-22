@@ -9,6 +9,8 @@ import type {
   Vec2,
 } from '../types/tactics.ts'
 import { SAMPLE_OPERATORS, SANDBOX_PRESETS } from '../data/sampleData.ts'
+import type { SuggestedPlacement } from '../engine/autoCounter.ts'
+import { toPlaced } from '../engine/autoCounter.ts'
 
 /** Default radius per utility kind, in map units. */
 export const UTILITY_RADIUS: Readonly<Record<UtilityKind, number>> = {
@@ -186,6 +188,30 @@ export function useSandboxState() {
     loadPreset(SANDBOX_PRESETS[0]!)
   }, [loadPreset])
 
+  /**
+   * Drop the solver's suggested utility onto the board.
+   *
+   * Takes ONE undo snapshot for the whole plan, so a single Ctrl+Z reverts
+   * every auto-placed piece together - a half-undone plan would be worse than
+   * no undo at all. The new ids are marked `auto-` so the canvas can animate
+   * them in.
+   */
+  const applyAutoCounter = useCallback(
+    (placements: readonly SuggestedPlacement[]): readonly string[] => {
+      if (placements.length === 0) return []
+      pushUndo(snapshotNow())
+
+      const placed = placements.map((placement) =>
+        toPlaced(placement, nextId(`auto-${placement.kind}`)),
+      )
+      setUtilities((prev) => [...prev, ...placed])
+      setSelectedUtilityId(null)
+      setActivePresetId(null)
+      return placed.map((p) => p.id)
+    },
+    [pushUndo, snapshotNow],
+  )
+
   const undo = useCallback(() => {
     setUndoStack((prev) => {
       const last = prev[prev.length - 1]
@@ -266,6 +292,7 @@ export function useSandboxState() {
     clearUtility,
     loadPreset,
     loadSampleSetup,
+    applyAutoCounter,
     undo,
     beginDrag,
     toggleLayer,
