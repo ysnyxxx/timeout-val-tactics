@@ -15,7 +15,9 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-.idea
+# JetBrains tool evidence (REQUIRED by hackathon submission rules):
+# .idea and .air MUST stay tracked - do NOT add them here.
+# .idea/.gitignore already excludes local-only files (workspace.xml, shelf/).
 .DS_Store
 *.suo
 *.ntvs*
