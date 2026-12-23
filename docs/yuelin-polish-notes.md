@@ -33,16 +33,14 @@ All colour lives in `:root`. Change a token and every layer follows.
 ### Map surfaces
 | Token | Default | Used for |
 | --- | --- | --- |
-| `--bp-bg` | `#101c2e` | Map backdrop and text halos |
-| `--bp-bg-2` | `#14243a` | Centre of the backdrop |
-| `--bp-grid` | `#172840` | Fine grid |
-| `--bp-grid-major` | `#1b2d4d` | Heavy grid |
-| `--bp-floor` | `#6b5646` | Floor |
-| `--bp-edge` | `#33261d` | Lower edge of the floor |
-| `--bp-wall-top` | `#f3dcc2` | Wall lines |
-| `--bp-label` | `#f4efe8` | Callout names |
-| `--bp-elevated` | `#d3c4ff` | Raised places and ELEV tags |
-| `--bp-plant` | `#ffffff` | Plant sites |
+| `--bp-bg` | `#17181b` | Map backdrop and text halos |
+| `--bp-floor` | `#7c7d80` | Floor |
+| `--bp-wall-top` | `#ffffff` | Wall lines |
+| `--bp-label` | `#ece8e1` | Place name tags and spawn names |
+| `--bp-label-text` | `#3d3e42` | Text on the tags |
+| `--bp-marker` | `#ff4d57` | Site pins and place markers |
+| `--bp-elevated` | `#d3c4ff` | HIGH tags |
+| `--bp-plant` | `#e6d23c` | Plant areas, at half strength over the floor |
 
 ### Team tokens
 | Token | Default | Used for |
@@ -66,12 +64,15 @@ Shared by the Sandbox canvas and the Timeout map. Each caller passes an
 ### `BlueprintLayers.tsx`
 | Component | Renders |
 | --- | --- |
-| `BlueprintDefs` | All gradients/patterns: `-bg`, `-grid`, `-grid-major`, `-smoke`, `-flash`, `-cone`, `-glow` |
-| `BlueprintBackground` | Base gradient + both grid layers |
-| `BlueprintRegions` | Playable floor and plant sites |
+| `BlueprintDefs` | All gradients: `-smoke`, `-flash`, `-cone`, `-glow` |
 | `BlueprintWalls` | The drawn lines. `emphasize` marks the ones that block sight, dashed when only at ground level |
-| `BlueprintCallouts` | Callout names from `MAP_CALLOUTS`, with `paintOrder="stroke"` halos |
 | `UtilityGraphic` | Smoke (swirl + rotating dashed rim), Recon (sonar pulse rings), Flash (burst + spokes) |
+
+### `MapBase.tsx`
+| Component | Renders |
+| --- | --- |
+| `MapBase` | Dark background, grey floor, yellow plant areas. First layer on every screen |
+| `MapLabels` | Site pins, spawn names and place tags. `labelLayout.ts` picks the side of each tag so names don't overlap |
 
 Map geometry is data, not markup: `src/data/maps/ascentGeometry.ts`, generated
 by `scripts/build_map_geometry.py`. Callouts are `MAP_CALLOUTS` in
@@ -118,7 +119,7 @@ The palette is built to be safe but has not been **verified** under simulation.
 ~30 minutes with Chrome DevTools → Rendering → Emulate vision deficiencies.
 Check: Timeout timer phases, the three ranked reaction bars (they also differ
 by stripe pattern — confirm it's visible at panel width), the magenta cone over
-the slate floor, and the `--bp-elevated` callouts.
+the grey floor, and yellow combo rings on the yellow plant areas.
 
 ### b. Icon stroke weights
 `lucide-react` renders at `strokeWidth={2}` and sits slightly light against the

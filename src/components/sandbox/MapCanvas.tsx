@@ -16,16 +16,13 @@ import type {
   Vec2,
 } from '../../types/tactics.ts'
 import type { SightlineResult } from '../../engine/raycast.ts'
-import { MAP_SIZE } from '../../data/sampleData.ts'
+import { MAP_CALLOUTS, MAP_SIZE } from '../../data/sampleData.ts'
 import {
-  BlueprintBackground,
-  BlueprintCallouts,
   BlueprintDefs,
-  BlueprintRegions,
   BlueprintWalls,
-  SiteTints,
   UtilityGraphic,
 } from '../map/BlueprintLayers.tsx'
+import { MapBase, MapLabels } from '../map/MapBase.tsx'
 import { PlayerTokens } from '../map/PlayerTokens.tsx'
 import type { PlayerSnapshot } from '../../data/roster.ts'
 import type { Viewport } from '../../hooks/useViewport.ts'
@@ -300,9 +297,7 @@ export function MapCanvas(props: MapCanvasProps) {
         </defs>
 
         <g transform={`translate(${viewport.tx} ${viewport.ty}) scale(${viewport.scale})`}>
-          <BlueprintBackground idPrefix={ID} />
-          <BlueprintRegions />
-          <SiteTints idPrefix={ID} opacity={0.6} />
+          <MapBase idPrefix={ID} />
 
           {/* ---- Sightlines ----
             Hold to Compare renders BOTH layers at once: the bright dashed
@@ -331,6 +326,7 @@ export function MapCanvas(props: MapCanvasProps) {
             })}
 
           <BlueprintWalls emphasize={props.layers.wallCollision} />
+          {props.layers.calloutNames && <MapLabels places={MAP_CALLOUTS} />}
 
           {/* ---- Historical cast origins (REAL recorded data) ---- */}
           {props.layers.castOrigin &&
@@ -489,8 +485,6 @@ export function MapCanvas(props: MapCanvasProps) {
               </g>
             )
           })}
-
-          {props.layers.calloutNames && <BlueprintCallouts />}
         </g>
       </svg>
 

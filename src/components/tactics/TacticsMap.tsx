@@ -13,7 +13,8 @@ import type { PlanItem } from './plan.ts'
 import { planAngle } from './plan.ts'
 import { PlanMarker } from './PlanMarker.tsx'
 import { FlashLayer, ReachArea } from './ReachLayer.tsx'
-import { ColorMap } from './ColorMap.tsx'
+import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
+import { MapBase, MapLabels } from '../map/MapBase.tsx'
 
 function AimArrow({ from, aim, length, color }: {
   readonly from: Vec2
@@ -198,7 +199,9 @@ export function TacticsMap(props: TacticsMapProps) {
           </clipPath>
         </defs>
         <g ref={layerRef} transform={`translate(${view.viewport.tx} ${view.viewport.ty}) scale(${view.viewport.scale})`}>
-          <ColorMap map={map} />
+          <MapBase idPrefix="tac" geometry={map.geometry} />
+          <BlueprintWalls geometry={map.geometry} />
+          <MapLabels places={map.places} />
           {origin !== null && selected !== null && (
             <ReachArea map={props.reach} ability={selected.ability} from={origin} angle={aimAngle(selected)} />
           )}

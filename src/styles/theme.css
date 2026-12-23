@@ -34,17 +34,15 @@
   --ok: #38bdf8;
   --bad: #fb4d7d;
 
-  /* Blueprint map surfaces - deep slate tactical plan */
-  --bp-bg: #101c2e;
-  --bp-bg-2: #14243a;
-  --bp-grid: #172840;
-  --bp-grid-major: #1b2d4d;
-  --bp-floor: #6b5646;
-  --bp-edge: #33261d;
-  --bp-wall-top: #f3dcc2;
-  --bp-label: #f4efe8;
+  /* Map surfaces - plain grey plan on a dark background */
+  --bp-bg: #17181b;
+  --bp-floor: #7c7d80;
+  --bp-wall-top: #ffffff;
+  --bp-label: #ece8e1;
+  --bp-label-text: #3d3e42;
+  --bp-marker: #ff4d57;
   --bp-elevated: #d3c4ff;
-  --bp-plant: #ffffff;
+  --bp-plant: #e6d23c;
 
   /* Team tokens */
   --team-atk: #2dd4bf;

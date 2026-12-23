@@ -8,8 +8,7 @@
  */
 
 import type { MapGeometry } from '../../data/maps/types.ts'
-import type { MapCallout, Vec2 } from '../../types/tactics.ts'
-import { MAP_CALLOUTS, MAP_GEOMETRY, MAP_SIZE, MAP_WALLS } from '../../data/sampleData.ts'
+import { MAP_GEOMETRY, MAP_WALLS } from '../../data/sampleData.ts'
 
 /** Source drawing units -> map space. */
 const placeOf = ({ offset, scale }: MapGeometry) => `translate(${offset.x} ${offset.y}) scale(${scale})`
@@ -23,19 +22,6 @@ const placeOf = ({ offset, scale }: MapGeometry) => `translate(${offset.x} ${off
 export function BlueprintDefs({ idPrefix }: { readonly idPrefix: string }) {
   return (
     <defs>
-      <radialGradient id={`${idPrefix}-bg`} cx="50%" cy="42%" r="78%">
-        <stop offset="0%" stopColor="var(--bp-bg-2)" />
-        <stop offset="100%" stopColor="var(--bp-bg)" />
-      </radialGradient>
-
-      {/* Fine tactical grid, with a heavier line every 5th cell. */}
-      <pattern id={`${idPrefix}-grid`} width="40" height="40" patternUnits="userSpaceOnUse">
-        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="var(--bp-grid)" strokeWidth="1" />
-      </pattern>
-      <pattern id={`${idPrefix}-grid-major`} width="200" height="200" patternUnits="userSpaceOnUse">
-        <path d="M 200 0 L 0 0 0 200" fill="none" stroke="var(--bp-grid-major)" strokeWidth="1.5" />
-      </pattern>
-
       {/* Smoke body: dense core fading to a soft edge. */}
       <radialGradient id={`${idPrefix}-smoke`} cx="42%" cy="40%" r="62%">
         <stop offset="0%" stopColor="#e8eef8" stopOpacity="0.62" />
@@ -73,68 +59,6 @@ export function BlueprintDefs({ idPrefix }: { readonly idPrefix: string }) {
   )
 }
 
-/** Deep slate base plus the tactical grid. */
-export function BlueprintBackground({ idPrefix }: { readonly idPrefix: string }) {
-  return (
-    <g>
-      <rect x="0" y="0" width={MAP_SIZE} height={MAP_SIZE} fill={`url(#${idPrefix}-bg)`} />
-      <rect x="0" y="0" width={MAP_SIZE} height={MAP_SIZE} fill={`url(#${idPrefix}-grid)`} />
-      <rect x="0" y="0" width={MAP_SIZE} height={MAP_SIZE} fill={`url(#${idPrefix}-grid-major)`} />
-    </g>
-  )
-}
-
-/** One colour per site on every map, so A, B and C always look the same. */
-const SITE_COLORS = { a: '#e8761e', b: '#1f8fa8', c: '#8b4fd0' } as const
-
-/** Site colours, fading out from each named place and clipped to the floor. */
-export function SiteTints({ idPrefix, opacity = 1, geometry = MAP_GEOMETRY, places = MAP_CALLOUTS }: {
-  readonly idPrefix: string
-  /** Fainter where markers and sightlines have to stand out. */
-  readonly opacity?: number
-  readonly geometry?: MapGeometry
-  readonly places?: readonly { readonly id: string; readonly position: Vec2; readonly site: string }[]
-}) {
-  return (
-    <g>
-      <defs>
-        <clipPath id={`${idPrefix}-floor`}>
-          <path d={geometry.floor} transform={placeOf(geometry)} clipRule="evenodd" />
-        </clipPath>
-        {Object.entries(SITE_COLORS).map(([site, color]) => (
-          <radialGradient key={site} id={`${idPrefix}-tint-${site}`}>
-            <stop offset="0%" stopColor={color} stopOpacity="0.62" />
-            <stop offset="55%" stopColor={color} stopOpacity="0.34" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
-          </radialGradient>
-        ))}
-      </defs>
-      <g clipPath={`url(#${idPrefix}-floor)`} opacity={opacity}>
-        {places.map((p) =>
-          p.site in SITE_COLORS ? (
-            <circle
-              key={p.id} cx={p.position.x} cy={p.position.y} r="115" fill={`url(#${idPrefix}-tint-${p.site})`}
-            />
-          ) : null,
-        )}
-      </g>
-    </g>
-  )
-}
-
-/** Playable floor and plant sites. */
-export function BlueprintRegions({ geometry = MAP_GEOMETRY }: { readonly geometry?: MapGeometry }) {
-  return (
-    <g transform={placeOf(geometry)}>
-      <path d={geometry.floor} transform="translate(0 4)" fill="var(--bp-edge)" fillRule="evenodd" />
-      <path d={geometry.floor} fill="var(--bp-floor)" fillRule="evenodd" />
-      {geometry.sites.map((d) => (
-        <path key={d} d={d} fill="var(--bp-plant)" fillOpacity="0.16" fillRule="evenodd" />
-      ))}
-    </g>
-  )
-}
-
 /** The drawn lines. `emphasize` marks the ones that block sight. */
 export function BlueprintWalls({ emphasize, geometry = MAP_GEOMETRY }: {
   /** Mark the lines that block sight. Ascent only. */
@@ -167,39 +91,6 @@ export function BlueprintWalls({ emphasize, geometry = MAP_GEOMETRY }: {
             />
           )
         })}
-    </g>
-  )
-}
-
-/** Callout names. `paintOrder: stroke` keeps them readable over anything. */
-export function BlueprintCallouts({ fontSize = 14, callouts = MAP_CALLOUTS }: {
-  readonly fontSize?: number
-  readonly callouts?: readonly Pick<MapCallout, 'id' | 'name' | 'position' | 'plane'>[]
-}) {
-  return (
-    <g style={{ pointerEvents: 'none' }}>
-      {callouts.map((place) => {
-        const elevated = place.plane === 'elevated'
-        const plant = /^[ABC] Site$/.test(place.name)
-        return (
-          <text
-            key={place.id}
-            x={place.position.x}
-            y={place.position.y + fontSize / 3}
-            textAnchor="middle"
-            fontSize={plant ? fontSize * 1.3 : fontSize}
-            fontWeight={plant ? 800 : 650}
-            letterSpacing="0.06em"
-            fill={elevated ? 'var(--bp-elevated)' : plant ? 'var(--bp-plant)' : 'var(--bp-label)'}
-            stroke="var(--bp-bg)"
-            strokeWidth={fontSize / 3}
-            paintOrder="stroke"
-          >
-            {place.name.toUpperCase()}
-            {elevated ? ' \u2191' : ''}
-          </text>
-        )
-      })}
     </g>
   )
 }

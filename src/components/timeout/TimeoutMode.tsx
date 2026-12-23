@@ -20,12 +20,10 @@ import {
 import { TIMEOUT_SECONDS, useTimeoutClock } from '../../hooks/useTimeoutClock.ts'
 import { MARK_GEOMETRY as G, cropViewBox } from '../../data/timeoutMapCrop.ts'
 import {
-  BlueprintBackground,
   BlueprintDefs,
-  BlueprintRegions,
   BlueprintWalls,
-  SiteTints,
 } from '../map/BlueprintLayers.tsx'
+import { MapBase } from '../map/MapBase.tsx'
 
 interface TimeoutModeProps {
   readonly side: Side
@@ -181,9 +179,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
               </marker>
             </defs>
 
-            <BlueprintBackground idPrefix={TO_ID} />
-            <BlueprintRegions />
-            <SiteTints idPrefix={TO_ID} opacity={0.6} />
+            <MapBase idPrefix={TO_ID} />
             <BlueprintWalls />
 
             {/* 1 bold route arrow, with a flowing dashed overlay. */}
