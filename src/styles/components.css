@@ -1016,3 +1016,213 @@ kbd {
   border-color: var(--line-strong);
   color: var(--fg-1);
 }
+
+/* ---------- Player tokens ---------- */
+.token {
+  transition: opacity 160ms ease;
+}
+
+.token--dim {
+  opacity: 0.32;
+}
+
+.token__halo {
+  animation: token-halo 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes token-halo {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token__halo {
+    animation: none;
+  }
+}
+
+/* ---------- Score / phase chip ---------- */
+.scorechip {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: rgba(11, 13, 16, 0.82);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--fg-1);
+  backdrop-filter: blur(4px);
+  white-space: nowrap;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.scorechip__team {
+  font-weight: 800;
+}
+
+.scorechip__team--atk {
+  color: var(--team-atk);
+}
+
+.scorechip__team--def {
+  color: var(--team-def);
+}
+
+.scorechip__score {
+  font-weight: 800;
+  color: var(--fg-0);
+  font-size: 13px;
+}
+
+.scorechip__sep {
+  width: 1px;
+  height: 13px;
+  background: var(--line-strong);
+}
+
+.scorechip__clock {
+  color: var(--fg-0);
+  font-weight: 700;
+}
+
+.scorechip__phase {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------- Round scrubber ---------- */
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  background: rgba(11, 13, 16, 0.92);
+  border-top: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.scrub__play {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  padding: 0;
+}
+
+.scrub__play:hover:not(:disabled) {
+  background: #5ccbfa;
+  border-color: #5ccbfa;
+}
+
+.scrub__clock {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-0);
+  flex: 0 0 auto;
+  min-width: 74px;
+}
+
+.scrub__total {
+  color: var(--fg-2);
+  font-weight: 400;
+}
+
+.scrub__track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.scrub__segments {
+  position: absolute;
+  inset: 7px 0;
+  display: flex;
+  gap: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.scrub__seg {
+  height: 100%;
+  opacity: 0.55;
+}
+
+/* Four beats, four distinct fills — ordered cool -> warm, never red/green. */
+.scrub__seg--setup { background: #3f4b5f; }
+.scrub__seg--dart { background: var(--map-recon); }
+.scrub__seg--smoke { background: #9aa6b8; }
+.scrub__seg--execute { background: var(--sev-urgent); }
+
+.scrub__tick {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  background: var(--fg-2);
+  opacity: 0.5;
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+
+.scrub__tick--passed {
+  background: var(--fg-0);
+  opacity: 0.85;
+}
+
+.scrub__head {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 3px;
+  background: var(--fg-0);
+  border-radius: 2px;
+  transform: translateX(-1.5px);
+  pointer-events: none;
+  box-shadow: 0 0 7px rgba(255, 255, 255, 0.55);
+}
+
+/* Invisible but real: keyboard, drag and screen readers all work. */
+.scrub__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.scrub__phase {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  flex: 0 0 auto;
+  min-width: 58px;
+  text-align: right;
+}
+
+.scrub__speed {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}

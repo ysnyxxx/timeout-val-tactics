@@ -11,6 +11,7 @@ import {
 } from '../sampleData.ts'
 import { computeReactionDistribution } from '../../engine/reactionModel.ts'
 import { computePlanarSightline, prepareWalls } from '../../engine/raycast.ts'
+import { FLOORPLAN_WALLS, isWalkable } from '../floorplan.ts'
 import type { Adjustment, LossReason, Side } from '../../types/tactics.ts'
 import { INSUFFICIENT_DATA_THRESHOLD } from '../../types/tactics.ts'
 
@@ -186,5 +187,59 @@ describe('resolveCallout', () => {
       expect(script.warningMark).toBeDefined()
       expect(script.warningLabel.length).toBeGreaterThan(10)
     }
+  })
+})
+
+describe('everything sits on the walkable floorplan', () => {
+  it('places every sample Operator on walkable floor', () => {
+    for (const op of SAMPLE_OPERATORS) {
+      expect(isWalkable(op.position), `${op.id} is off the floorplan`).toBe(true)
+    }
+  })
+
+  it('places every preset utility on walkable floor', () => {
+    for (const preset of SANDBOX_PRESETS) {
+      for (const u of preset.utilities) {
+        expect(isWalkable(u.center), `${preset.id}/${u.id} is off the floorplan`).toBe(
+          true,
+        )
+      }
+    }
+  })
+
+  it('places every historical cast origin on walkable floor', () => {
+    for (const team of SAMPLE_TEAMS) {
+      for (const event of team.castEvents) {
+        expect(
+          isWalkable(event.castPosition),
+          `${event.id} is off the floorplan`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('places every profiled favourite spot on walkable floor', () => {
+    for (const team of SAMPLE_TEAMS) {
+      for (const player of team.players) {
+        for (const spot of player.favoriteSpots) {
+          expect(isWalkable(spot), `${player.handle} spot is off the floorplan`).toBe(
+            true,
+          )
+        }
+      }
+    }
+  })
+
+  it('keeps every Timeout callout mark on walkable floor', () => {
+    for (const script of CALLOUT_SCRIPTS) {
+      const points = [...script.routeArrow, ...script.utilityMarks, script.warningMark]
+      for (const point of points) {
+        expect(isWalkable(point), `${script.id} mark is off the floorplan`).toBe(true)
+      }
+    }
+  })
+
+  it('still derives walls from the floorplan, not a second hand-written list', () => {
+    expect(SCHEMATIC_WALLS).toBe(FLOORPLAN_WALLS)
   })
 })

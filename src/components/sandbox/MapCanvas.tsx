@@ -18,13 +18,17 @@ import type {
 import type { SightlineResult } from '../../engine/raycast.ts'
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import {
-  BlueprintBackground,
-  BlueprintCallouts,
-  BlueprintDefs,
-  BlueprintRegions,
-  BlueprintWalls,
+  FloorplanCover,
+  FloorplanDefs,
+  FloorplanLabels,
+  FloorplanSurface,
+  FloorplanVoid,
+  FloorplanZones,
   UtilityGraphic,
-} from '../map/BlueprintLayers.tsx'
+} from '../map/Floorplan.tsx'
+import { PlayerTokens } from '../map/PlayerTokens.tsx'
+import { SCHEMATIC_WALLS } from '../../data/sampleData.ts'
+import type { PlayerSnapshot } from '../../data/roster.ts'
 import type { Viewport } from '../../hooks/useViewport.ts'
 import { useRafThrottle } from '../../hooks/useRafThrottle.ts'
 import { polygonPoints } from '../../data/utilityAdapter.ts'
@@ -60,6 +64,12 @@ export interface MapCanvasProps {
   readonly children?: ReactNode
   /** Ids placed in the last action, animated in by the canvas. */
   readonly recentIds?: readonly string[]
+  /** The 10-player roster sampled at the current scrub position. */
+  readonly players: readonly PlayerSnapshot[]
+  /** Which player token is the active Operator duel. */
+  readonly focusPlayerId: string
+  /** Dim the nine non-Operator tokens so the duel reads at a glance. */
+  readonly dimOthers: boolean
   readonly onSvgRef: (element: SVGSVGElement | null) => void
 }
 
@@ -275,7 +285,7 @@ export function MapCanvas(props: MapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={props.onWheel}
       >
-        <BlueprintDefs idPrefix={ID} />
+        <FloorplanDefs idPrefix={ID} />
         <defs>
           <marker
             id={`${ID}-aim`}
@@ -291,8 +301,10 @@ export function MapCanvas(props: MapCanvasProps) {
         </defs>
 
         <g transform={`translate(${viewport.tx} ${viewport.ty}) scale(${viewport.scale})`}>
-          <BlueprintBackground idPrefix={ID} />
-          <BlueprintRegions idPrefix={ID} />
+          <FloorplanVoid />
+          <FloorplanSurface />
+          <FloorplanZones idPrefix={ID} />
+          <FloorplanCover />
 
           {/* ---- Sightlines ----
             Hold to Compare renders BOTH layers at once: the bright dashed
@@ -320,7 +332,24 @@ export function MapCanvas(props: MapCanvasProps) {
               )
             })}
 
-          <BlueprintWalls emphasize={props.layers.wallCollision} />
+          {/* The floor edge IS the wall. This layer just makes the
+              segments the raycast actually uses visible. */}
+          {props.layers.wallCollision && (
+            <g className="wall-debug">
+              {SCHEMATIC_WALLS.map((w) => (
+                <line
+                  key={w.id}
+                  x1={w.a.x}
+                  y1={w.a.y}
+                  x2={w.b.x}
+                  y2={w.b.y}
+                  stroke={w.blocks.includes('elevated') ? '#f5a524' : '#a78bfa'}
+                  strokeWidth="2.5"
+                  strokeDasharray={w.blocks.includes('elevated') ? undefined : '7 4'}
+                />
+              ))}
+            </g>
+          )}
 
           {/* ---- Historical cast origins (REAL recorded data) ---- */}
           {props.layers.castOrigin &&
@@ -420,6 +449,14 @@ export function MapCanvas(props: MapCanvasProps) {
             </g>
           ))}
 
+          {/* ---- 5v5 roster tokens ---- */}
+          <PlayerTokens
+            idPrefix={ID}
+            players={props.players}
+            focusId={props.focusPlayerId}
+            dimOthers={props.dimOthers}
+          />
+
           {/* ---- Enemy Operator nodes ---- */}
           {props.operators.map((op) => {
             const result = props.sightlines.get(op.id)
@@ -472,7 +509,7 @@ export function MapCanvas(props: MapCanvasProps) {
             )
           })}
 
-          {props.layers.calloutNames && <BlueprintCallouts />}
+          {props.layers.calloutNames && <FloorplanLabels />}
         </g>
       </svg>
 

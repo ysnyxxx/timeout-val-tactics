@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Eye, Minus, Plus, RotateCcw, X, Zap } from 'lucide-react'
+import { Eye, Minus, Plus, RotateCcw, Users, X, Zap } from 'lucide-react'
 
 import type {
   PredictionResult,
@@ -16,6 +16,10 @@ import { solveAutoCounter } from '../../engine/autoCounter.ts'
 import type { AutoCounterResult } from '../../engine/autoCounter.ts'
 import { MAP_CALLOUTS, SCHEMATIC_WALLS } from '../../data/sampleData.ts'
 import { UTILITY_RADIUS, useSandboxState } from '../../hooks/useSandboxState.ts'
+import { useRoundTimeline } from '../../hooks/useRoundTimeline.ts'
+import { ENEMY_OP_ID } from '../../data/roster.ts'
+import { RoundScrubber } from './RoundScrubber.tsx'
+import { ScoreChip } from './ScoreChip.tsx'
 import { useViewport } from '../../hooks/useViewport.ts'
 import { MapCanvas } from './MapCanvas.tsx'
 import { toSmokeCircles } from '../../data/utilityAdapter.ts'
@@ -74,6 +78,8 @@ export function SandboxView(props: SandboxViewProps) {
   const [recentIds, setRecentIds] = useState<readonly string[]>([])
   const [promptDismissed, setPromptDismissed] = useState(false)
   const [solving, setSolving] = useState(false)
+  const [dimOthers, setDimOthers] = useState(true)
+  const timeline = useRoundTimeline()
 
   // Escape cancels an armed utility.
   useEffect(() => {
@@ -101,23 +107,46 @@ export function SandboxView(props: SandboxViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.site])
 
+  /**
+   * The enemy Operator token on the timeline drives the raycast Operator,
+   * so scrubbing moves the angle. Dragging the OP pins it (the user's
+   * intent wins) until the next seek releases it.
+   */
+  const opToken = timeline.players.find((p) => p.id === ENEMY_OP_ID)!
+  const operators = useMemo(() => {
+    if (sandbox.operatorPinned) return sandbox.operators
+    return sandbox.operators.map((op, i) =>
+      i === 0
+        ? { ...op, position: opToken.at, aimAngle: opToken.facing }
+        : op,
+    )
+  }, [sandbox.operators, sandbox.operatorPinned, opToken])
+
+  const seek = useCallback(
+    (next: number) => {
+      timeline.setT(next)
+      sandbox.releaseOperator()
+    },
+    [timeline, sandbox],
+  )
+
   const smokes = useMemo(() => toSmokeCircles(sandbox.utilities), [sandbox.utilities])
 
   /** One sightline solve per operator, recomputed only when inputs change. */
   const sightlines = useMemo(() => {
     const map = new Map<string, SightlineResult>()
-    for (const operator of sandbox.operators) {
+    for (const operator of operators) {
       map.set(
         operator.id,
         computePlanarSightline({ operator, walls: PREPARED_WALLS, smokes }),
       )
     }
     return map
-  }, [sandbox.operators, smokes])
+  }, [operators, smokes])
 
   const selectedOperator = useMemo(
-    () => sandbox.operators.find((o) => o.id === sandbox.selectedOperatorId) ?? null,
-    [sandbox.operators, sandbox.selectedOperatorId],
+    () => operators.find((o) => o.id === sandbox.selectedOperatorId) ?? null,
+    [operators, sandbox.selectedOperatorId],
   )
   const selectedSightline =
     selectedOperator === null ? null : (sightlines.get(selectedOperator.id) ?? null)
@@ -289,7 +318,7 @@ export function SandboxView(props: SandboxViewProps) {
   const runAutoCounter = useCallback(() => {
     setSolving(true)
     const result = solveAutoCounter({
-      operators: sandbox.operators,
+      operators,
       walls: PREPARED_WALLS,
       existingUtilities: sandbox.utilities,
       charges: sandbox.remaining,
@@ -315,7 +344,7 @@ export function SandboxView(props: SandboxViewProps) {
         : `Auto-Counter placed ${result.placements.length} piece(s)`,
       result.placements.length === 0 ? 'error' : 'ok',
     )
-  }, [sandbox, livePlayer, props])
+  }, [sandbox, operators, livePlayer, props])
   const handlePlace = useCallback(
     (point: Vec2) => {
       if (armed === null) return
@@ -362,7 +391,7 @@ export function SandboxView(props: SandboxViewProps) {
         <MapCanvas
           onSvgRef={(element) => { svgRef.current = element }}
           utilities={sandbox.utilities}
-          operators={sandbox.operators}
+          operators={operators}
           sightlines={sightlines}
           castEvents={sandbox.layers.castOrigin ? props.team.castEvents : []}
           layers={sandbox.layers}
@@ -373,6 +402,9 @@ export function SandboxView(props: SandboxViewProps) {
           selectedOperatorId={sandbox.selectedOperatorId}
           highlightSpots={highlightSpots}
           recentIds={recentIds}
+          players={timeline.players}
+          focusPlayerId={ENEMY_OP_ID}
+          dimOthers={dimOthers}
           armed={armed}
           onPlace={handlePlace}
           onSelectUtility={sandbox.setSelectedUtilityId}
@@ -408,7 +440,26 @@ export function SandboxView(props: SandboxViewProps) {
             <Eye size={15} /> {compare ? 'BEFORE vs AFTER' : 'Hold to Compare'}
           </button>
 
+          <ScoreChip
+            t={timeline.t}
+            phase={timeline.phase}
+            attackScore={3}
+            defenseScore={1}
+          />
+
           <div className="canvas-toolbar">
+            <button
+              onClick={() => setDimOthers((prev) => !prev)}
+              aria-pressed={dimOthers}
+              title={
+                dimOthers
+                  ? 'Showing all ten players dimmed except the Operator'
+                  : 'Showing all ten players at full strength'
+              }
+              aria-label="Toggle focus on the Operator duel"
+            >
+              <Users size={14} />
+            </button>
             <button onClick={view.zoomIn} aria-label="Zoom in" title="Zoom in">
               <Plus size={14} />
             </button>
@@ -454,6 +505,16 @@ export function SandboxView(props: SandboxViewProps) {
 
 
         </MapCanvas>
+
+        <RoundScrubber
+          t={timeline.t}
+          onSeek={seek}
+          playing={timeline.playing}
+          onTogglePlay={timeline.togglePlay}
+          speed={timeline.speed}
+          onCycleSpeed={timeline.cycleSpeed}
+          phase={timeline.phase}
+        />
       </section>
 
       <RightPanel tab={tab} onTabChange={setTab}>

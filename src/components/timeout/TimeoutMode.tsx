@@ -19,11 +19,12 @@ import {
 import { TIMEOUT_SECONDS, useTimeoutClock } from '../../hooks/useTimeoutClock.ts'
 import { MARK_GEOMETRY as G, cropViewBox } from '../../data/timeoutMapCrop.ts'
 import {
-  BlueprintBackground,
-  BlueprintDefs,
-  BlueprintRegions,
-  BlueprintWalls,
-} from '../map/BlueprintLayers.tsx'
+  FloorplanCover,
+  FloorplanDefs,
+  FloorplanSurface,
+  FloorplanVoid,
+  FloorplanZones,
+} from '../map/Floorplan.tsx'
 
 interface TimeoutModeProps {
   readonly side: Side
@@ -164,7 +165,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
             role="img"
             aria-label={`Tactical map for ${script.siteLabel}: one route, two utility marks, one warning`}
           >
-            <BlueprintDefs idPrefix={TO_ID} />
+            <FloorplanDefs idPrefix={TO_ID} />
             <defs>
               <marker
                 id={`${TO_ID}-route`}
@@ -179,9 +180,10 @@ export function TimeoutMode(props: TimeoutModeProps) {
               </marker>
             </defs>
 
-            <BlueprintBackground idPrefix={TO_ID} />
-            <BlueprintRegions idPrefix={TO_ID} />
-            <BlueprintWalls />
+            <FloorplanVoid />
+            <FloorplanSurface />
+            <FloorplanZones idPrefix={TO_ID} />
+            <FloorplanCover />
 
             {/* 1 bold route arrow, with a flowing dashed overlay. */}
             <line

@@ -23,6 +23,7 @@ import type {
   WallSegment,
 } from '../types/tactics.ts'
 import { degToRad } from '../types/tactics.ts'
+import { FLOORPLAN_WALLS, FLOOR_LABELS } from './floorplan.ts'
 
 /** The schematic is authored in a square 1000x1000 space. */
 export const MAP_SIZE = 1000
@@ -30,87 +31,40 @@ export const MAP_SIZE = 1000
 /** Display label for the map badge. Original schematic, not Riot art. */
 export const MAP_LABEL = 'Ascent'
 
-function wall(
-  id: string,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  blocks: WallSegment['blocks'],
-  callout?: string,
-): WallSegment {
-  return { id, a: { x: ax, y: ay }, b: { x: bx, y: by }, blocks, callout }
+/**
+ * Map occluders.
+ *
+ * Derived from the floorplan silhouette rather than hand-listed, so a wall
+ * exists exactly where the drawn floor ends. See `src/data/floorplan.ts`.
+ */
+export const SCHEMATIC_WALLS: readonly WallSegment[] = FLOORPLAN_WALLS
+/** Which site each callout belongs to, for the top-bar site filter. */
+const CALLOUT_SITES: Readonly<Record<string, 'a' | 'mid' | 'b'>> = {
+  'DEF SPAWN': 'mid',
+  HEAVEN: 'a',
+  'A SITE': 'a',
+  'A MAIN': 'a',
+  CATWALK: 'mid',
+  MID: 'mid',
+  MARKET: 'mid',
+  'B SITE': 'b',
+  'B MAIN': 'b',
+  'ATK SPAWN': 'b',
 }
 
-const BOTH: WallSegment['blocks'] = ['ground', 'elevated']
-const GROUND_ONLY: WallSegment['blocks'] = ['ground']
-
 /**
- * Original schematic wall segments.
+ * Named regions for the callout layer, the site filter and the solver.
  *
- * `BOTH` = full-height geometry (outer shell, solid buildings).
- * `GROUND_ONLY` = boxes / half-walls a raised observer can see over. This
- * distinction is what makes the Heaven case behave honestly.
+ * Positions reuse the authored FLOOR_LABELS, so a landmark named in an
+ * Auto-Counter verdict is exactly where the caption is drawn.
  */
-export const SCHEMATIC_WALLS: readonly WallSegment[] = [
-  // --- Outer shell -------------------------------------------------------
-  wall('shell-n', 60, 60, 940, 60, BOTH),
-  wall('shell-e', 940, 60, 940, 940, BOTH),
-  wall('shell-s', 940, 940, 60, 940, BOTH),
-  wall('shell-w', 60, 940, 60, 60, BOTH),
-
-  // --- A Site (north-east) ----------------------------------------------
-  wall('a-site-w', 620, 120, 620, 300, BOTH, 'A Site'),
-  wall('a-site-s', 620, 300, 860, 300, BOTH, 'A Site'),
-  wall('a-box-1', 700, 160, 760, 160, GROUND_ONLY, 'A Site boxes'),
-  wall('a-box-2', 760, 160, 760, 220, GROUND_ONLY, 'A Site boxes'),
-
-  // --- A Main (east approach) -------------------------------------------
-  wall('a-main-n', 860, 300, 860, 470, BOTH, 'A Main'),
-  wall('a-main-s', 700, 470, 860, 470, BOTH, 'A Main'),
-
-  // --- Heaven (raised platform overlooking A) ---------------------------
-  // Authored GROUND_ONLY so a Heaven observer sees over it - the whole point.
-  wall('heaven-lip-w', 640, 130, 640, 240, GROUND_ONLY, 'Heaven'),
-  wall('heaven-lip-s', 640, 240, 740, 240, GROUND_ONLY, 'Heaven'),
-
-  // --- Tree (cover between A and Mid) -----------------------------------
-  wall('tree-w', 520, 200, 520, 290, GROUND_ONLY, 'Tree'),
-  wall('tree-e', 580, 200, 580, 290, GROUND_ONLY, 'Tree'),
-
-  // --- Door / Market (mid connectors) -----------------------------------
-  wall('door-n', 430, 420, 430, 500, BOTH, 'Door'),
-  wall('door-s', 430, 560, 430, 640, BOTH, 'Door'),
-  wall('market-w', 250, 430, 250, 560, BOTH, 'Market'),
-
-  // --- Mid (central corridor) -------------------------------------------
-  wall('mid-n', 430, 420, 620, 420, BOTH, 'Mid'),
-  wall('mid-s', 430, 640, 620, 640, BOTH, 'Mid'),
-  wall('catwalk-1', 540, 470, 600, 470, GROUND_ONLY, 'Catwalk'),
-
-  // --- B Site (south-west) ----------------------------------------------
-  wall('b-site-n', 140, 680, 380, 680, BOTH, 'B Site'),
-  wall('b-site-e', 380, 680, 380, 880, BOTH, 'B Site'),
-  wall('b-box-1', 220, 760, 280, 760, GROUND_ONLY, 'B Site boxes'),
-  wall('b-box-2', 280, 760, 280, 820, GROUND_ONLY, 'B Site boxes'),
-
-  // --- B Main (south approach) ------------------------------------------
-  wall('b-main-e', 480, 760, 480, 900, BOTH, 'B Main'),
-]
-
-/** Named regions for the callout-names layer and the site filter. */
-export const MAP_CALLOUTS: readonly MapCallout[] = [
-  { id: 'c-a-site', name: 'A Site', position: { x: 740, y: 210 }, plane: 'ground', site: 'a' },
-  { id: 'c-heaven', name: 'Heaven', position: { x: 596, y: 150 }, plane: 'elevated', site: 'a' },
-  { id: 'c-a-main', name: 'A Main', position: { x: 800, y: 400 }, plane: 'ground', site: 'a' },
-  { id: 'c-tree', name: 'Tree', position: { x: 550, y: 245 }, plane: 'ground', site: 'a' },
-  { id: 'c-mid', name: 'Mid', position: { x: 520, y: 530 }, plane: 'ground', site: 'mid' },
-  { id: 'c-door', name: 'Door', position: { x: 408, y: 530 }, plane: 'ground', site: 'mid' },
-  { id: 'c-market', name: 'Market', position: { x: 300, y: 495 }, plane: 'ground', site: 'mid' },
-  { id: 'c-catwalk', name: 'Catwalk', position: { x: 570, y: 455 }, plane: 'elevated', site: 'mid' },
-  { id: 'c-b-site', name: 'B Site', position: { x: 250, y: 790 }, plane: 'ground', site: 'b' },
-  { id: 'c-b-main', name: 'B Main', position: { x: 440, y: 840 }, plane: 'ground', site: 'b' },
-]
+export const MAP_CALLOUTS: readonly MapCallout[] = FLOOR_LABELS.map((label) => ({
+  id: label.id,
+  name: label.text,
+  position: label.at,
+  plane: label.tone === 'elevated' ? 'elevated' : 'ground',
+  site: CALLOUT_SITES[label.text] ?? 'mid',
+}))
 
 /* ---------------------------------------------------------------------------
  * Enemy Operator nodes
@@ -125,36 +79,36 @@ export const SAMPLE_OPERATORS: readonly OperatorNode[] = [
   {
     id: 'op-heaven',
     label: 'Heaven OP (elevated)',
-    position: { x: 662, y: 188 },
+    position: { x: 652, y: 200 },
     plane: 'elevated',
-    aimAngle: degToRad(62),
+    aimAngle: degToRad(130),
     fovDeg: 55,
     range: 430,
   },
   {
     id: 'op-a-main',
     label: 'A Main OP',
-    position: { x: 800, y: 438 },
+    position: { x: 812, y: 500 },
     plane: 'ground',
-    aimAngle: degToRad(218),
+    aimAngle: degToRad(190),
     fovDeg: 50,
     range: 400,
   },
   {
     id: 'op-mid',
     label: 'Mid OP',
-    position: { x: 600, y: 532 },
+    position: { x: 490, y: 460 },
     plane: 'ground',
-    aimAngle: degToRad(180),
+    aimAngle: degToRad(95),
     fovDeg: 45,
     range: 400,
   },
   {
     id: 'op-b-site',
     label: 'B Site Anchor',
-    position: { x: 300, y: 795 },
+    position: { x: 250, y: 762 },
     plane: 'ground',
-    aimAngle: degToRad(5),
+    aimAngle: degToRad(20),
     fovDeg: 52,
     range: 380,
   },
@@ -184,7 +138,7 @@ export const SANDBOX_PRESETS: readonly SandboxPreset[] = [
       {
         id: 'u-a-smoke-1',
         kind: 'smoke',
-        center: { x: 742, y: 330 },
+        center: { x: 762, y: 520 },
         radius: 78,
         plane: 'ground',
         locked: false,
@@ -192,7 +146,7 @@ export const SANDBOX_PRESETS: readonly SandboxPreset[] = [
       {
         id: 'u-a-smoke-2',
         kind: 'smoke',
-        center: { x: 640, y: 300 },
+        center: { x: 706, y: 300 },
         radius: 72,
         plane: 'ground',
         locked: false,
@@ -200,7 +154,7 @@ export const SANDBOX_PRESETS: readonly SandboxPreset[] = [
       {
         id: 'u-a-recon',
         kind: 'recon',
-        center: { x: 700, y: 390 },
+        center: { x: 700, y: 510 },
         radius: 120,
         plane: 'ground',
         locked: false,
@@ -220,7 +174,7 @@ export const SANDBOX_PRESETS: readonly SandboxPreset[] = [
       {
         id: 'u-mid-smoke-1',
         kind: 'smoke',
-        center: { x: 528, y: 530 },
+        center: { x: 500, y: 520 },
         radius: 80,
         plane: 'ground',
         locked: false,
@@ -228,7 +182,7 @@ export const SANDBOX_PRESETS: readonly SandboxPreset[] = [
       {
         id: 'u-mid-flash',
         kind: 'flash',
-        center: { x: 470, y: 480 },
+        center: { x: 462, y: 420 },
         radius: 95,
         plane: 'ground',
         locked: false,
@@ -248,7 +202,7 @@ export const SANDBOX_PRESETS: readonly SandboxPreset[] = [
       {
         id: 'u-b-smoke-1',
         kind: 'smoke',
-        center: { x: 452, y: 800 },
+        center: { x: 440, y: 800 },
         radius: 82,
         plane: 'ground',
         locked: false,
@@ -256,7 +210,7 @@ export const SANDBOX_PRESETS: readonly SandboxPreset[] = [
       {
         id: 'u-b-recon',
         kind: 'recon',
-        center: { x: 360, y: 760 },
+        center: { x: 330, y: 742 },
         radius: 115,
         plane: 'ground',
         locked: false,
@@ -328,9 +282,9 @@ export const SAMPLE_TEAM_A: SampleTeam = {
       opBuyRate: 0.78,
       opBuyRounds: 41,
       favoriteSpots: [
-        { x: 662, y: 188 },
-        { x: 800, y: 438 },
-        { x: 600, y: 532 },
+        { x: 812, y: 500 },
+        { x: 790, y: 470 },
+        { x: 652, y: 200 },
       ],
       reactions: reactions('a1', 3, 3, 8),
     },
@@ -341,8 +295,8 @@ export const SAMPLE_TEAM_A: SampleTeam = {
       opBuyRate: 0.12,
       opBuyRounds: 33,
       favoriteSpots: [
-        { x: 742, y: 330 },
-        { x: 550, y: 245 },
+        { x: 762, y: 520 },
+        { x: 706, y: 300 },
       ],
       reactions: reactions('a2', 3, 4, 2),
     },
@@ -352,16 +306,16 @@ export const SAMPLE_TEAM_A: SampleTeam = {
       role: 'Controller',
       opBuyRate: 0.05,
       opBuyRounds: 28,
-      favoriteSpots: [{ x: 520, y: 530 }],
+      favoriteSpots: [{ x: 500, y: 520 }],
       // n = 5 -> estimate shown, but tagged "Low sample".
       reactions: reactions('a3', 2, 2, 1),
     },
   ],
   castEvents: [
-    cast('a-evt-1', 'a-r0', 'smoke', 700, 360, 300, 0, 'ground', 'smpl-a1'),
+    cast('a-evt-1', 'a-r0', 'smoke', 760, 520, 300, 0, 'ground', 'smpl-a1'),
     cast('a-evt-2', 'a-r1', 'smoke', 648, 332, 285, 120, 'ground', 'smpl-a2'),
-    cast('a-evt-3', 'a-r2', 'flash', 612, 420, 20, 180, 'ground', 'smpl-a2'),
-    cast('a-evt-4', 'a-r3', 'recon', 690, 400, 330, 0, 'ground', 'smpl-a1'),
+    cast('a-evt-3', 'a-r2', 'flash', 620, 500, 20, 180, 'ground', 'smpl-a2'),
+    cast('a-evt-4', 'a-r3', 'recon', 700, 510, 330, 0, 'ground', 'smpl-a1'),
     cast('a-evt-5', 'a-r4', 'smoke', 660, 196, 70, 0, 'elevated', 'smpl-a1'),
     cast('a-evt-6', 'a-r5', 'flash', 540, 500, 190, 150, 'ground', 'smpl-a3'),
   ],
@@ -381,9 +335,9 @@ export const SAMPLE_TEAM_B: SampleTeam = {
       opBuyRate: 0.64,
       opBuyRounds: 37,
       favoriteSpots: [
-        { x: 300, y: 795 },
-        { x: 452, y: 800 },
-        { x: 360, y: 760 },
+        { x: 250, y: 762 },
+        { x: 440, y: 800 },
+        { x: 330, y: 742 },
       ],
       reactions: reactions('b1', 7, 3, 1),
     },
@@ -393,7 +347,7 @@ export const SAMPLE_TEAM_B: SampleTeam = {
       role: 'Sentinel',
       opBuyRate: 0.08,
       opBuyRounds: 31,
-      favoriteSpots: [{ x: 250, y: 790 }],
+      favoriteSpots: [{ x: 252, y: 700 }],
       // n = 4 -> estimate shown, tagged "Low sample".
       reactions: reactions('b2', 2, 1, 1),
     },
@@ -403,7 +357,7 @@ export const SAMPLE_TEAM_B: SampleTeam = {
       role: 'Flex (sub)',
       opBuyRate: 0.21,
       opBuyRounds: 12,
-      favoriteSpots: [{ x: 440, y: 840 }],
+      favoriteSpots: [{ x: 470, y: 800 }],
       // ===================================================================
       // n = 2 -> DELIBERATE SPARSE CASE. Below INSUFFICIENT_DATA_THRESHOLD,
       // so the UI must render "Insufficient data" and NO probability bars.
@@ -446,14 +400,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Entry goes on "three" - no early peeks',
     ],
     routeArrow: [
-      { x: 820, y: 520 },
-      { x: 720, y: 250 },
+      { x: 600, y: 760 },
+      { x: 790, y: 420 },
     ],
     utilityMarks: [
-      { x: 742, y: 330 },
-      { x: 640, y: 300 },
+      { x: 762, y: 520 },
+      { x: 706, y: 300 },
     ],
-    warningMark: { x: 662, y: 188 },
+    warningMark: { x: 812, y: 500 },
     warningLabel: 'Heaven OP - smoke on the ground does NOT block this angle',
     utilityLabels: ['1 · SMOKE', '2 · SMOKE'],
     warningLabelShort: '✕ HEAVEN OP',
@@ -474,14 +428,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Call the rotate the moment we get a pick',
     ],
     routeArrow: [
-      { x: 300, y: 520 },
-      { x: 560, y: 530 },
+      { x: 490, y: 580 },
+      { x: 500, y: 380 },
     ],
     utilityMarks: [
-      { x: 470, y: 480 },
-      { x: 528, y: 530 },
+      { x: 462, y: 420 },
+      { x: 500, y: 520 },
     ],
-    warningMark: { x: 600, y: 532 },
+    warningMark: { x: 490, y: 460 },
     warningLabel: 'Mid OP holds the corridor - clear it before crossing',
     utilityLabels: ['1 · FLASH', '2 · SMOKE'],
     warningLabelShort: '✕ MID OP',
@@ -502,14 +456,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Both groups hit on the same count',
     ],
     routeArrow: [
-      { x: 300, y: 495 },
-      { x: 620, y: 300 },
+      { x: 300, y: 480 },
+      { x: 700, y: 300 },
     ],
     utilityMarks: [
-      { x: 528, y: 530 },
-      { x: 640, y: 300 },
+      { x: 500, y: 520 },
+      { x: 706, y: 300 },
     ],
-    warningMark: { x: 570, y: 455 },
+    warningMark: { x: 585, y: 294 },
     warningLabel: 'Catwalk is elevated - ground smoke will not cover it',
     utilityLabels: ['1 · SMOKE', '2 · SMOKE'],
     warningLabelShort: '✕ CATWALK',
@@ -530,14 +484,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Default plant, then hold from the boxes',
     ],
     routeArrow: [
-      { x: 470, y: 900 },
-      { x: 260, y: 780 },
+      { x: 500, y: 830 },
+      { x: 250, y: 780 },
     ],
     utilityMarks: [
-      { x: 452, y: 800 },
-      { x: 360, y: 760 },
+      { x: 440, y: 800 },
+      { x: 330, y: 742 },
     ],
-    warningMark: { x: 300, y: 795 },
+    warningMark: { x: 250, y: 762 },
     warningLabel: 'Site anchor holds the entry - dart it before you enter',
     utilityLabels: ['1 · SMOKE', '2 · DART'],
     warningLabelShort: '✕ ANCHOR',
@@ -558,14 +512,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Retake on the call, not on instinct',
     ],
     routeArrow: [
-      { x: 260, y: 700 },
-      { x: 250, y: 820 },
+      { x: 300, y: 700 },
+      { x: 220, y: 800 },
     ],
     utilityMarks: [
-      { x: 452, y: 800 },
-      { x: 300, y: 720 },
+      { x: 440, y: 800 },
+      { x: 330, y: 742 },
     ],
-    warningMark: { x: 440, y: 840 },
+    warningMark: { x: 470, y: 800 },
     warningLabel: 'Entry angle - do not hold it without a trade partner',
     utilityLabels: ['1 · SMOKE', '2 · SMOKE'],
     warningLabelShort: '✕ ENTRY',
@@ -586,14 +540,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Call the split direction loudly',
     ],
     routeArrow: [
-      { x: 560, y: 530 },
-      { x: 408, y: 530 },
+      { x: 500, y: 520 },
+      { x: 490, y: 380 },
     ],
     utilityMarks: [
-      { x: 528, y: 530 },
-      { x: 470, y: 480 },
+      { x: 500, y: 520 },
+      { x: 462, y: 420 },
     ],
-    warningMark: { x: 570, y: 455 },
+    warningMark: { x: 585, y: 294 },
     warningLabel: 'Catwalk is elevated - a ground smoke leaves it open',
     utilityLabels: ['1 · SMOKE', '2 · FLASH'],
     warningLabelShort: '✕ CATWALK',
@@ -614,14 +568,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Push out together or not at all',
     ],
     routeArrow: [
-      { x: 250, y: 790 },
-      { x: 420, y: 800 },
+      { x: 250, y: 720 },
+      { x: 380, y: 800 },
     ],
     utilityMarks: [
-      { x: 360, y: 760 },
-      { x: 452, y: 800 },
+      { x: 330, y: 742 },
+      { x: 440, y: 800 },
     ],
-    warningMark: { x: 480, y: 820 },
+    warningMark: { x: 500, y: 800 },
     warningLabel: 'Do not push before the trade is set',
     utilityLabels: ['1 · DART', '2 · SMOKE'],
     warningLabelShort: '✕ HOLD UTIL',
@@ -642,14 +596,14 @@ export const CALLOUT_SCRIPTS: readonly CalloutScript[] = [
       'Lurk holds flank, does not join',
     ],
     routeArrow: [
-      { x: 380, y: 700 },
-      { x: 250, y: 800 },
+      { x: 300, y: 670 },
+      { x: 240, y: 790 },
     ],
     utilityMarks: [
-      { x: 300, y: 720 },
-      { x: 360, y: 760 },
+      { x: 330, y: 742 },
+      { x: 280, y: 760 },
     ],
-    warningMark: { x: 380, y: 880 },
+    warningMark: { x: 400, y: 840 },
     warningLabel: 'Flank watch - this is where the retake gets broken',
     utilityLabels: ['1 · SMOKE', '2 · DART'],
     warningLabelShort: '✕ FLANK',

@@ -30,57 +30,79 @@ stroke pattern). The palette is cyan → yellow → magenta with no red/green ax
 
 All colour lives in `:root`. Change a token and every layer follows.
 
-### Blueprint map surfaces
+### Floorplan surfaces
 | Token | Default | Used for |
 | --- | --- | --- |
-| `--bp-bg` | `#0b1220` | Deepest map base, text halos |
-| `--bp-bg-2` | `#0f172a` | Centre of the radial base gradient |
-| `--bp-grid` | `#13203a` | 40-unit fine tactical grid |
-| `--bp-grid-major` | `#1b2d4d` | 200-unit major grid |
-| `--bp-floor` | `#16213a` | Playable floor fill |
-| `--bp-floor-hi` | `#1b2942` | Hatch backing on elevated zones |
-| `--bp-floor-edge` | `#2a3c5e` | Floor outline |
-| `--bp-wall-core` | `#33456a` | Thick wall body (bevel underside) |
-| `--bp-wall-top` | `#5a7098` | Wall cap (bevel highlight) |
-| `--bp-wall-half` | `#44587d` | Half-height wall cap |
-| `--bp-label` | `#8aa0c4` | Region captions |
-| `--bp-elevated` | `#a78bfa` | HEAVEN / CATWALK hatch + ELEV tags |
-| `--bp-plant` | `#38bdf8` | A/B plant box glow + site badge |
+| `--fp-void` | `#0b0d10` | Matte void behind the map, and text halos |
+| `--fp-floor` | `#4a4f55` | The walkable silhouette fill |
+| `--fp-floor-hi` | `#555b62` | Reserved for a lighter floor tier |
+| `--fp-edge` | `#c8ced6` | The 1.5-unit perimeter stroke |
+| `--fp-cover` | `#6b727b` | Cover-crate outlines |
+| `--fp-cover-fill` | `rgba(200,206,214,.08)` | Cover-crate fill |
+| `--fp-plant` | `#7f8f6a` | A/B plant-zone dashed outline (muted olive) |
+| `--fp-plant-fill` | `rgba(146,163,118,.17)` | Plant-zone fill |
+| `--fp-spawn-fill` | `rgba(94,128,132,.15)` | Spawn tint (muted teal) |
+| `--fp-elevated` | `#8c9bb5` | HEAVEN / CATWALK hatch + outline |
+| `--fp-label` | `#aab3bf` | Area captions |
+| `--fp-label-dim` | `#7d858f` | Spawn captions |
+
+### Team tokens
+| Token | Default | Used for |
+| --- | --- | --- |
+| `--team-atk` | `#2dd4bf` | Attacker rings, cones, score chip |
+| `--team-def` | `#fb7185` | Defender rings, cones, score chip |
+
+Team is **also** encoded by ring style — attackers solid, defenders dashed —
+so the two sides stay separable without colour. Keep that if you retint.
 
 ### Severity (deuteranopia-safe — do not introduce green)
 `--sev-calm` `#38bdf8` · `--sev-urgent` `#facc15` · `--sev-critical` `#fb4d7d`
 
-### Utility marks
-`--map-smoke` · `--map-flash` · `--map-recon` · `--map-sightline` · `--map-cast`
-
 ---
 
-## 2. SVG layer names — `src/components/map/BlueprintLayers.tsx`
+## 2. SVG layers — `src/components/map/`
 
-Shared by **both** the Sandbox canvas and the Timeout map, so a change lands in
-both places. Each caller passes an `idPrefix` (`"sbx"` / `"to"`) because SVG
-ids are document-global.
+Shared by the Sandbox canvas and the Timeout map. Each caller passes an
+`idPrefix` (`"sbx"` / `"to"`) because SVG ids are document-global.
 
+### `Floorplan.tsx`
 | Component | Renders |
 | --- | --- |
-| `BlueprintDefs` | All gradients/patterns: `-bg`, `-grid`, `-grid-major`, `-hatch`, `-smoke`, `-flash`, `-cone`, `-glow` |
-| `BlueprintBackground` | Base gradient + both grid layers |
-| `BlueprintRegions` | Floor blocks, hatched elevated zones, glowing dashed plant boxes |
-| `BlueprintWalls` | Two-pass bevel: `--bp-wall-core` body + `--bp-wall-top` cap. `emphasize` thickens caps for the Wall Collision layer |
-| `BlueprintCallouts` | Region captions, anchored by each block's `labelAt` (`top`/`center`/`bottom`), with `paintOrder="stroke"` halos |
-| `UtilityGraphic` | Smoke (swirl + rotating dashed rim), Recon (sonar pulse rings), Flash (burst + spokes) |
+| `FloorplanDefs` | Gradients and patterns: `-elev` hatch, `-smoke`, `-flash`, `-cone`, `-atk-cone`, `-def-cone` |
+| `FloorplanVoid` | The matte backdrop |
+| `FloorplanSurface` | **The unified silhouette.** Painted in two passes — stroke+fill underneath, floor fill on top — so only the outer ~1.5 units of stroke survive. That is what produces one continuous perimeter with no seams across doorways. Do not add a per-rect stroke; it will draw seams. |
+| `FloorplanZones` | Plant sites, spawns, hatched elevated shelves |
+| `FloorplanCover` | Thin dashed crate outlines |
+| `FloorplanLabels` | Callout captions with `paintOrder="stroke"` halos |
+| `UtilityGraphic` | Smoke swirl, Recon sonar, Flash burst |
 
-Map geometry is data, not markup: `MAP_REGIONS` and `SCHEMATIC_WALLS` in
-`src/data/sampleData.ts`.
+### `PlayerTokens.tsx`
+`TOKEN_R` (15) sets token size. Classes: `.token`, `.token--dim` (the nine
+non-Operator players when focus mode is on), `.token--focus`, `.token__halo`
+(pulsing ring on the active Operator).
 
-### Animation classes — `src/styles/components.css`
-`.util-g__rim` (26s swirl) · `.util-g__pulse` (2.25s sonar) ·
-`.util-g--placed` (420ms snap-in for Auto-Counter) · `.los-baseline` /
-`.los-live--compare` (Hold to Compare) · `.to-route` (1.5s flowing arrow).
-All are disabled under `prefers-reduced-motion`.
+### Map data lives in `src/data/floorplan.ts`
+`WALKABLE` (rooms), `COVER`, `ZONES`, `FLOOR_LABELS`. **Walls are computed
+from `WALKABLE` by `buildFloorplanWalls()`** — there is no second wall list to
+keep in sync, and `floorplan.test.ts` asserts no sightline escapes the floor.
+
+> ⚠️ Two rules the tests enforce, so edits fail loudly rather than silently:
+> rooms must **overlap** (a shared edge is read as a wall and seals a
+> doorway), and captions must not collide.
+
+### Scrubber — `src/components/sandbox/RoundScrubber.tsx`
+Classes: `.scrub`, `.scrub__play`, `.scrub__track`, `.scrub__segments`,
+`.scrub__seg--setup|dart|smoke|execute`, `.scrub__tick`, `.scrub__head`,
+`.scrub__phase`, `.scrub__speed`. The real control is a visually-hidden
+`<input type="range">` so keyboard and screen readers work — keep it.
+Track geometry comes from `phaseSegments()` / `scrubPct()` in `roster.ts`
+(unit-tested to tile the bar exactly).
+
+### Score chip — `src/components/sandbox/ScoreChip.tsx`
+Classes `.scorechip*`. It is `pointer-events: none`; keep that or it will
+swallow clicks on the canvas beneath it.
 
 ---
-
 ## 3. Components you can restyle freely
 
 | Component | File |
@@ -127,17 +149,17 @@ the big callout script.
 
 ---
 
-## Fixed in Sprint 4 (previously on this list)
+## Fixed in Sprint 5
 
-- ✅ Blueprint map: slate base, grid, floor blocks, bevelled walls, hatched
-  HEAVEN, glowing plant boxes — replaces bare lines on black
-- ✅ Region captions anchored to blocks with halos — no more labels on circles
-- ✅ Utility graphics upgraded (swirl / sonar / burst)
-- ✅ Floating toolbar now prefers **below** the utility and clamps to the
-  canvas, so it no longer lands on the Mid / Door captions
-- ✅ Right panel decluttered: hero KPI + progress bar, bars carry `n=` only,
-  prose moved into the Methodology drawer
-- ✅ Timeout map: blueprint layers, `1 · DART` / `2 · SMOKE` / `✕ HEAVEN OP`
-  captions, site badge, legend, animated arrow
-- ✅ Arrow clipping fixed — the crop now fits the arrowhead overhang and every
-  caption via shared `MARK_GEOMETRY`
+- ✅ Disconnected boxes and the square outer frame are gone — one unified,
+  connected silhouette with a crisp 1.5-unit perimeter
+- ✅ Thick rounded pipe walls removed; occluders are now the floor edge
+  itself, computed from the silhouette (1:1 with what you can see)
+- ✅ HEAVEN/A SITE and MID/CATWALK label collisions fixed, and a test now
+  fails if any two captions overlap
+- ✅ Full 5v5: ten original circular role tokens with radar view cones,
+  plus a focus toggle that dims the nine non-Operator players
+- ✅ Round scrubber with play/pause, 0.5×/1× speed, four phase segments and
+  tick markers; player positions interpolate deterministically from it
+- ✅ Top-centre score / phase chip
+- ✅ Timeout map uses the same floorplan, crop and markers

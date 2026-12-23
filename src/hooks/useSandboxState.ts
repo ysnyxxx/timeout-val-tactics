@@ -70,6 +70,14 @@ export function useSandboxState() {
   const [layers, setLayers] = useState<LayerToggles>(DEFAULT_LAYERS)
   const [undoStack, setUndoStack] = useState<readonly Snapshot[]>([])
   const [activePresetId, setActivePresetId] = useState<string | null>(null)
+  /**
+   * True once the coach has dragged the Operator by hand.
+   *
+   * While pinned, the round scrubber stops driving the Operator - a manual
+   * drag is an explicit intent and should not be silently overwritten by
+   * playback. Seeking the scrubber releases the pin again.
+   */
+  const [operatorPinned, setOperatorPinned] = useState(false)
 
   const pushUndo = useCallback(
     (snapshot: Snapshot) => {
@@ -166,10 +174,14 @@ export function useSandboxState() {
   )
 
   const moveOperator = useCallback((id: string, position: Vec2) => {
+    setOperatorPinned(true)
     setOperators((prev) =>
       prev.map((o) => (o.id === id ? { ...o, position } : o)),
     )
   }, [])
+
+  /** Hand the Operator back to the round timeline. */
+  const releaseOperator = useCallback(() => setOperatorPinned(false), [])
 
   const clearUtility = useCallback(() => {
     pushUndo(snapshotNow())
@@ -186,6 +198,7 @@ export function useSandboxState() {
       setSelectedUtilityId(null)
       setSelectedOperatorId(preset.operators[0]?.id ?? SAMPLE_OPERATORS[0]!.id)
       setActivePresetId(preset.id)
+      setOperatorPinned(true)
     },
     [pushUndo, snapshotNow],
   )
@@ -299,6 +312,8 @@ export function useSandboxState() {
     loadPreset,
     loadSampleSetup,
     applyAutoCounter,
+    operatorPinned,
+    releaseOperator,
     undo,
     beginDrag,
     toggleLayer,
