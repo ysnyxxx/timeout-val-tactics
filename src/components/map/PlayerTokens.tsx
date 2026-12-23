@@ -90,7 +90,7 @@ export function PlayerTokens(props: PlayerTokensProps) {
               cx={player.at.x}
               cy={player.at.y}
               r={TOKEN_R}
-              fill="var(--fp-void)"
+              fill="var(--bp-bg)"
               fillOpacity="0.9"
               stroke={colour}
               strokeWidth={isFocus ? 4 : 2.4}

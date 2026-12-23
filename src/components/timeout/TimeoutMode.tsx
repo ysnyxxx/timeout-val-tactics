@@ -10,6 +10,7 @@ import {
   Timer,
 } from 'lucide-react'
 
+import { GameIcon } from '../common/GameIcons.tsx'
 import type { Adjustment, LossReason, Side } from '../../types/tactics.ts'
 import {
   ADJUSTMENT_LABELS,
@@ -19,12 +20,12 @@ import {
 import { TIMEOUT_SECONDS, useTimeoutClock } from '../../hooks/useTimeoutClock.ts'
 import { MARK_GEOMETRY as G, cropViewBox } from '../../data/timeoutMapCrop.ts'
 import {
-  FloorplanCover,
-  FloorplanDefs,
-  FloorplanSurface,
-  FloorplanVoid,
-  FloorplanZones,
-} from '../map/Floorplan.tsx'
+  BlueprintBackground,
+  BlueprintDefs,
+  BlueprintRegions,
+  BlueprintWalls,
+  SiteTints,
+} from '../map/BlueprintLayers.tsx'
 
 interface TimeoutModeProps {
   readonly side: Side
@@ -44,10 +45,10 @@ const LOSS_REASONS: readonly LossReason[] = [
 const ADJUSTMENTS: readonly Adjustment[] = ['fast-execute', 'default-bait', 'mid-split']
 
 const PHASE_LABEL = {
-  calm: 'On the board',
+  calm: 'Talk now',
   urgent: 'Wrap it up',
   critical: 'Final seconds',
-  ended: 'Time expired',
+  ended: 'Time is up',
 } as const
 
 /** SVG ids are document-global; the Timeout map namespaces its own. */
@@ -86,14 +87,14 @@ export function TimeoutMode(props: TimeoutModeProps) {
 
           <span style={{ flex: '1 1 auto' }} />
 
-          <button onClick={clock.togglePause} title="Pause or resume (Spacebar)">
+          <button onClick={clock.togglePause} title="Pause (Space)">
             {clock.paused ? <Play size={14} /> : <Pause size={14} />}
             {clock.paused ? 'Resume' : 'Pause'}
           </button>
-          <button onClick={clock.reset} title="Reset the countdown to 60 seconds">
+          <button onClick={clock.reset} title="Restart the timer">
             <RotateCcw size={14} /> Reset 60s
           </button>
-          <button onClick={props.onExit} title="Return to the Pre-Match Sandbox">
+          <button onClick={props.onExit} title="Back to sandbox">
             <LogOut size={14} /> Exit Timeout
           </button>
         </div>
@@ -119,13 +120,13 @@ export function TimeoutMode(props: TimeoutModeProps) {
           <div className="to-trigger__options">
             {(['attack', 'defense'] as const).map((s) => (
               <button key={s} aria-pressed={side === s} onClick={() => setSide(s)}>
-                {s === 'attack' ? 'Attack' : 'Defense'}
+                <GameIcon name={s} /> {s === 'attack' ? 'Attack' : 'Defense'}
               </button>
             ))}
           </div>
         </div>
         <div>
-          <div className="to-trigger__label">2 · Last Round Loss Reason</div>
+          <div className="to-trigger__label">2 · Why we lost</div>
           <div className="to-trigger__options">
             {LOSS_REASONS.map((reason) => (
               <button
@@ -139,7 +140,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
           </div>
         </div>
         <div>
-          <div className="to-trigger__label">3 · Target Adjustment</div>
+          <div className="to-trigger__label">3 · Next plan</div>
           <div className="to-trigger__options">
             {ADJUSTMENTS.map((adj) => (
               <button
@@ -165,7 +166,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
             role="img"
             aria-label={`Tactical map for ${script.siteLabel}: one route, two utility marks, one warning`}
           >
-            <FloorplanDefs idPrefix={TO_ID} />
+            <BlueprintDefs idPrefix={TO_ID} />
             <defs>
               <marker
                 id={`${TO_ID}-route`}
@@ -180,10 +181,10 @@ export function TimeoutMode(props: TimeoutModeProps) {
               </marker>
             </defs>
 
-            <FloorplanVoid />
-            <FloorplanSurface />
-            <FloorplanZones idPrefix={TO_ID} />
-            <FloorplanCover />
+            <BlueprintBackground idPrefix={TO_ID} />
+            <BlueprintRegions />
+            <SiteTints idPrefix={TO_ID} opacity={0.6} />
+            <BlueprintWalls />
 
             {/* 1 bold route arrow, with a flowing dashed overlay. */}
             <line
@@ -223,9 +224,9 @@ export function TimeoutMode(props: TimeoutModeProps) {
                 />
                 <text
                   x={mark.x}
-                  y={mark.y + 13}
+                  y={mark.y + 9}
                   textAnchor="middle"
-                  fontSize="38"
+                  fontSize="26"
                   fontWeight="800"
                   fill="var(--fg-0)"
                 >
@@ -287,8 +288,8 @@ export function TimeoutMode(props: TimeoutModeProps) {
 
           <div className="to-map__legend">
             <span><i className="lg lg--route" /> Route</span>
-            <span><i className="lg lg--util" /> Utility</span>
-            <span><i className="lg lg--warn" /> Do not</span>
+            <span><i className="lg lg--util" /> Skill</span>
+            <span><i className="lg lg--warn" /> Danger</span>
           </div>
         </div>
 
@@ -300,23 +301,25 @@ export function TimeoutMode(props: TimeoutModeProps) {
               }`}
               title={resolved.matchNote}
             >
-              {resolved.quality === 'exact' ? 'Exact match' : 'Closest match'}
+              {resolved.quality === 'exact' ? 'Made for this' : 'Closest plan'}
             </span>
-            <span className="reaction__n">n={props.sampleCount}</span>
+            <span className="reaction__n">{props.sampleCount} rounds</span>
             {props.sampleCount < 8 && (
               <span className="pill pill--low">
-                <AlertTriangle size={11} aria-hidden /> Low sample
+                <AlertTriangle size={11} aria-hidden /> Few rounds
               </span>
             )}
             <span style={{ flex: '1 1 auto' }} />
             <button onClick={() => props.onCopyCallout(script.script)}>
-              <Copy size={14} /> Copy Callout
+              <Copy size={14} /> Copy
             </button>
           </div>
 
-          <p style={{ margin: 0, fontSize: 11.5, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-            {resolved.matchNote}
-          </p>
+          {resolved.quality !== 'exact' && (
+            <p style={{ margin: 0, fontSize: 11.5, color: 'var(--fg-2)', lineHeight: 1.5 }}>
+              {resolved.matchNote}
+            </p>
+          )}
 
           <div className="to-script">{script.script}</div>
 
@@ -332,7 +335,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
           <div className="notice notice--warn">
             <ShieldAlert size={15} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} />
             <span>
-              <strong>Warning X:</strong> {script.warningLabel}
+              <strong>Danger:</strong> {script.warningLabel}
             </span>
           </div>
         </div>
@@ -340,13 +343,13 @@ export function TimeoutMode(props: TimeoutModeProps) {
 
       {clock.ended && (
         <div className="to-ended" role="alertdialog" aria-label="Timeout ended">
-          <div className="to-ended__title">Timeout Ended — Back to Live</div>
+          <div className="to-ended__title">Time is up. Back to the game</div>
           <div className="row" style={{ gap: 9 }}>
             <button onClick={clock.reset} className="cta-timeout">
               <RotateCcw size={15} /> Restart 60s
             </button>
             <button onClick={props.onExit}>
-              <LogOut size={15} /> Back to Sandbox
+              <LogOut size={15} /> Back
             </button>
           </div>
         </div>

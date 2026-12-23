@@ -25,11 +25,11 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
         <select
           value={player.id}
           onChange={(event) => props.onSelectPlayer(event.target.value)}
-          aria-label="Profiled player"
+          aria-label="Player"
         >
           {props.team.players.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.handle} — {p.role} (n={p.reactions.length})
+              {p.handle} — {p.role} ({p.reactions.length} rounds)
             </option>
           ))}
         </select>
@@ -37,14 +37,14 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
 
       <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
         <div className="kpi">
-          <div className="kpi__label">OP Buy Rate</div>
+          <div className="kpi__label">Buys OP</div>
           <div className="kpi__value">{(player.opBuyRate * 100).toFixed(0)}%</div>
-          <div className="kpi__sub">n={player.opBuyRounds} rounds</div>
+          <div className="kpi__sub">{player.opBuyRounds} rounds</div>
         </div>
         <div className="kpi">
-          <div className="kpi__label">Reaction Samples</div>
+          <div className="kpi__label">Rounds seen</div>
           <div className="kpi__value">{player.reactions.length}</div>
-          <div className="kpi__sub">matching rounds</div>
+          <div className="kpi__sub">in this spot</div>
         </div>
       </div>
 
@@ -53,7 +53,7 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
       </p>
 
       <section>
-        <h3 className="panel__title">Reaction Distribution</h3>
+        <h3 className="panel__title">What they do when smoked</h3>
         {props.predictions.map((result, index) => (
           <div className="reaction" key={result.reaction}>
             <div className="reaction__head">
@@ -75,8 +75,7 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
                   lineHeight: 1.5,
                 }}
               >
-                Only {result.sampleCount} matching round(s) on record for{' '}
-                {player.handle}. We will not draw a bar from that.
+                Not enough data ({result.sampleCount} rounds).
               </p>
             ) : (
               <div className="bar">
@@ -89,7 +88,7 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
               </div>
             )}
             <details className="evidence">
-              <summary>Evidence</summary>
+              <summary>Why</summary>
               <div className="evidence__body">{result.evidenceNote}</div>
             </details>
           </div>
@@ -103,7 +102,7 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
         disabled={player.favoriteSpots.length === 0}
       >
         <MapPin size={15} />
-        {props.spotsShown ? 'Hide Favourite Spots' : 'Highlight Favourite Spots'}
+        {props.spotsShown ? 'Hide best spots' : 'Show best spots'}
         <span className="util-btn__count">{player.favoriteSpots.length}</span>
       </button>
     </div>

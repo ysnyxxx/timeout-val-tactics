@@ -18,16 +18,15 @@ import type {
 import type { SightlineResult } from '../../engine/raycast.ts'
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import {
-  FloorplanCover,
-  FloorplanDefs,
-  FloorplanLabels,
-  FloorplanSurface,
-  FloorplanVoid,
-  FloorplanZones,
+  BlueprintBackground,
+  BlueprintCallouts,
+  BlueprintDefs,
+  BlueprintRegions,
+  BlueprintWalls,
+  SiteTints,
   UtilityGraphic,
-} from '../map/Floorplan.tsx'
+} from '../map/BlueprintLayers.tsx'
 import { PlayerTokens } from '../map/PlayerTokens.tsx'
-import { SCHEMATIC_WALLS } from '../../data/sampleData.ts'
 import type { PlayerSnapshot } from '../../data/roster.ts'
 import type { Viewport } from '../../hooks/useViewport.ts'
 import { useRafThrottle } from '../../hooks/useRafThrottle.ts'
@@ -285,7 +284,7 @@ export function MapCanvas(props: MapCanvasProps) {
         onPointerCancel={handlePointerUp}
         onWheel={props.onWheel}
       >
-        <FloorplanDefs idPrefix={ID} />
+        <BlueprintDefs idPrefix={ID} />
         <defs>
           <marker
             id={`${ID}-aim`}
@@ -301,10 +300,9 @@ export function MapCanvas(props: MapCanvasProps) {
         </defs>
 
         <g transform={`translate(${viewport.tx} ${viewport.ty}) scale(${viewport.scale})`}>
-          <FloorplanVoid />
-          <FloorplanSurface />
-          <FloorplanZones idPrefix={ID} />
-          <FloorplanCover />
+          <BlueprintBackground idPrefix={ID} />
+          <BlueprintRegions />
+          <SiteTints idPrefix={ID} opacity={0.6} />
 
           {/* ---- Sightlines ----
             Hold to Compare renders BOTH layers at once: the bright dashed
@@ -332,24 +330,7 @@ export function MapCanvas(props: MapCanvasProps) {
               )
             })}
 
-          {/* The floor edge IS the wall. This layer just makes the
-              segments the raycast actually uses visible. */}
-          {props.layers.wallCollision && (
-            <g className="wall-debug">
-              {SCHEMATIC_WALLS.map((w) => (
-                <line
-                  key={w.id}
-                  x1={w.a.x}
-                  y1={w.a.y}
-                  x2={w.b.x}
-                  y2={w.b.y}
-                  stroke={w.blocks.includes('elevated') ? '#f5a524' : '#a78bfa'}
-                  strokeWidth="2.5"
-                  strokeDasharray={w.blocks.includes('elevated') ? undefined : '7 4'}
-                />
-              ))}
-            </g>
-          )}
+          <BlueprintWalls emphasize={props.layers.wallCollision} />
 
           {/* ---- Historical cast origins (REAL recorded data) ---- */}
           {props.layers.castOrigin &&
@@ -502,14 +483,14 @@ export function MapCanvas(props: MapCanvasProps) {
                     fontWeight="800"
                     fill="var(--sev-critical)"
                   >
-                    ANGLE OPEN
+                    CAN SEE YOU
                   </text>
                 )}
               </g>
             )
           })}
 
-          {props.layers.calloutNames && <FloorplanLabels />}
+          {props.layers.calloutNames && <BlueprintCallouts />}
         </g>
       </svg>
 
@@ -521,22 +502,22 @@ export function MapCanvas(props: MapCanvasProps) {
           role="toolbar"
           aria-label={`${selected.kind} controls`}
         >
-          <button onClick={() => props.onResize(selected.id, 12)} title="Grow radius">
+          <button onClick={() => props.onResize(selected.id, 4)} title="Bigger">
             <Maximize2 size={13} />
           </button>
-          <button onClick={() => props.onResize(selected.id, -12)} title="Shrink radius">
+          <button onClick={() => props.onResize(selected.id, -4)} title="Smaller">
             <Minimize2 size={13} />
           </button>
           <button
             onClick={() => props.onTogglePlane(selected.id)}
             title={
               selected.plane === 'ground'
-                ? 'Mark as elevated (only if it truly reaches that height)'
-                : 'Mark as ground level'
+                ? 'Raise (only if it can reach)'
+                : 'Lower to ground'
             }
             aria-pressed={selected.plane === 'elevated'}
           >
-            <ArrowUpFromLine size={13} /> {selected.plane === 'ground' ? 'Ground' : 'Elevated'}
+            <ArrowUpFromLine size={13} /> {selected.plane === 'ground' ? 'Low' : 'High'}
           </button>
           <button
             onClick={() => props.onToggleLock(selected.id)}
@@ -562,18 +543,18 @@ export function MapCanvas(props: MapCanvasProps) {
         >
           <strong>{hoveredOperator.label ?? 'Operator'}</strong>
           <br />
-          Planar LOS Blocked % (2D approx.):{' '}
+          View blocked:{' '}
           <strong className="mono">
             {(props.sightlines.get(hoveredOperator.id)?.planarLosBlockedPct ?? 0).toFixed(1)}%
           </strong>
           {hoveredOperator.plane === 'elevated' && (
             <>
               <br />
-              <span style={{ color: 'var(--elevated)' }}>Elevated plane</span>
+              <span style={{ color: 'var(--elevated)' }}>Up high</span>
             </>
           )}
           <br />
-          <span style={{ color: 'var(--fg-2)' }}>Drag to test angles · click for profiler</span>
+          <span style={{ color: 'var(--fg-2)' }}>Drag to move · Click for info</span>
         </div>
       )}
 

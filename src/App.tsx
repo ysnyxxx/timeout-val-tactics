@@ -6,6 +6,7 @@ import { adaptSupplement } from './data/gridSchema.ts'
 import { SAMPLE_DATA_LABEL, SAMPLE_TEAMS } from './data/sampleData.ts'
 import { TopBar } from './components/TopBar.tsx'
 import { SandboxView } from './components/sandbox/SandboxView.tsx'
+import { TacticsView } from './components/tactics/TacticsView.tsx'
 import { TimeoutMode } from './components/timeout/TimeoutMode.tsx'
 import { DataSourceModal } from './components/modals/DataSourceModal.tsx'
 import { HelpModal } from './components/modals/HelpModal.tsx'
@@ -16,6 +17,9 @@ type ModalKind = 'none' | 'data-source' | 'export' | 'help'
 
 export default function App() {
   const [mode, setMode] = useState<'sandbox' | 'timeout'>('sandbox')
+  const [workspace, setWorkspace] = useState<'sandbox' | 'tactics'>(() =>
+    window.location.hash === '#tactics' ? 'tactics' : 'sandbox',
+  )
   const [modal, setModal] = useState<ModalKind>('none')
   const [teamId, setTeamId] = useState(SAMPLE_TEAMS[0]!.id)
   const [side, setSide] = useState<Side>('attack')
@@ -35,8 +39,8 @@ export default function App() {
   const copyCallout = useCallback(
     (text: string) => {
       navigator.clipboard.writeText(text).then(
-        () => show('Callout copied to clipboard'),
-        () => show('Clipboard blocked by the browser', 'error'),
+        () => show('Copied'),
+        () => show('Your browser blocked copy', 'error'),
       )
     },
     [show],
@@ -59,6 +63,8 @@ export default function App() {
   return (
     <div className="app">
       <TopBar
+        workspace={workspace}
+        onWorkspaceChange={setWorkspace}
         teams={SAMPLE_TEAMS}
         teamId={teamId}
         onTeamChange={setTeamId}
@@ -73,15 +79,19 @@ export default function App() {
         onCallTimeout={() => setMode('timeout')}
       />
 
-      <SandboxView
-        team={team}
-        side={side}
-        site={site}
-        exportOpen={modal === 'export'}
-        onCloseExport={() => setModal('none')}
-        onToast={onToast}
-        onPinnedSampleCount={setPinnedSampleCount}
-      />
+      {/* Kept mounted so switching to tactics doesn't clear the board. */}
+      <div style={{ display: workspace === 'sandbox' ? 'contents' : 'none' }}>
+        <SandboxView
+          team={team}
+          side={side}
+          site={site}
+          exportOpen={modal === 'export'}
+          onCloseExport={() => setModal('none')}
+          onToast={onToast}
+          onPinnedSampleCount={setPinnedSampleCount}
+        />
+      </div>
+      {workspace === 'tactics' && <TacticsView side={side} />}
 
       {mode === 'timeout' && (
         <TimeoutMode
@@ -98,7 +108,7 @@ export default function App() {
           onUseSample={() => {
             setDataLabel(SAMPLE_DATA_LABEL)
             setModal('none')
-            show('Switched to built-in sample data')
+            show('Using example data')
           }}
           onUseUpload={useUpload}
           onClose={() => setModal('none')}

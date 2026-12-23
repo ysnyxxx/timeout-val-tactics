@@ -75,7 +75,7 @@ export function smokeOccludesPlane(
 export function raySegmentIntersect(
   origin: Vec2,
   dir: Vec2,
-  seg: WallSegment,
+  seg: Pick<WallSegment, 'a' | 'b'>,
 ): number | null {
   const len = Math.hypot(dir.x, dir.y)
   if (len < EPSILON) return null

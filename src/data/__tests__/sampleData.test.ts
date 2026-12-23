@@ -6,26 +6,26 @@ import {
   SAMPLE_OPERATORS,
   SAMPLE_TEAMS,
   SANDBOX_PRESETS,
-  SCHEMATIC_WALLS,
+  MAP_WALLS,
+  isWalkable,
   resolveCallout,
 } from '../sampleData.ts'
 import { computeReactionDistribution } from '../../engine/reactionModel.ts'
 import { computePlanarSightline, prepareWalls } from '../../engine/raycast.ts'
-import { FLOORPLAN_WALLS, isWalkable } from '../floorplan.ts'
 import type { Adjustment, LossReason, Side } from '../../types/tactics.ts'
-import { INSUFFICIENT_DATA_THRESHOLD } from '../../types/tactics.ts'
+import { INSUFFICIENT_DATA_THRESHOLD, degToRad } from '../../types/tactics.ts'
 
-describe('schematic geometry', () => {
+describe('map geometry', () => {
   it('has both full-height and half-height walls', () => {
-    const full = SCHEMATIC_WALLS.filter((w) => w.blocks.includes('elevated'))
-    const half = SCHEMATIC_WALLS.filter((w) => !w.blocks.includes('elevated'))
+    const full = MAP_WALLS.filter((w) => w.blocks.includes('elevated'))
+    const half = MAP_WALLS.filter((w) => !w.blocks.includes('elevated'))
     expect(full.length).toBeGreaterThan(0)
     // Half-height geometry is what lets a Heaven observer see over cover.
     expect(half.length).toBeGreaterThan(0)
   })
 
   it('has no zero-length wall segments', () => {
-    for (const w of SCHEMATIC_WALLS) {
+    for (const w of MAP_WALLS) {
       const len = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y)
       expect(len).toBeGreaterThan(0)
     }
@@ -83,7 +83,7 @@ describe('sandbox presets', () => {
 
     const result = computePlanarSightline({
       operator: heaven!,
-      walls: prepareWalls(SCHEMATIC_WALLS),
+      walls: prepareWalls(MAP_WALLS),
       smokes,
     })
 
@@ -178,7 +178,7 @@ describe('resolveCallout', () => {
   it('degrades honestly to a partial match rather than pretending', () => {
     const resolved = resolveCallout('attack', 'picked-by-op', 'mid-split')
     expect(resolved.quality).toBe('partial')
-    expect(resolved.matchNote).toContain('adjustment differs')
+    expect(resolved.matchNote).toContain('Adjust it')
   })
 
   it('authors 8 scripts, each with exactly one warning mark', () => {
@@ -190,17 +190,17 @@ describe('resolveCallout', () => {
   })
 })
 
-describe('everything sits on the walkable floorplan', () => {
+describe('everything sits on the floor', () => {
   it('places every sample Operator on walkable floor', () => {
     for (const op of SAMPLE_OPERATORS) {
-      expect(isWalkable(op.position), `${op.id} is off the floorplan`).toBe(true)
+      expect(isWalkable(op.position), `${op.id} is off the floor`).toBe(true)
     }
   })
 
   it('places every preset utility on walkable floor', () => {
     for (const preset of SANDBOX_PRESETS) {
       for (const u of preset.utilities) {
-        expect(isWalkable(u.center), `${preset.id}/${u.id} is off the floorplan`).toBe(
+        expect(isWalkable(u.center), `${preset.id}/${u.id} is off the floor`).toBe(
           true,
         )
       }
@@ -212,7 +212,7 @@ describe('everything sits on the walkable floorplan', () => {
       for (const event of team.castEvents) {
         expect(
           isWalkable(event.castPosition),
-          `${event.id} is off the floorplan`,
+          `${event.id} is off the floor`,
         ).toBe(true)
       }
     }
@@ -222,7 +222,7 @@ describe('everything sits on the walkable floorplan', () => {
     for (const team of SAMPLE_TEAMS) {
       for (const player of team.players) {
         for (const spot of player.favoriteSpots) {
-          expect(isWalkable(spot), `${player.handle} spot is off the floorplan`).toBe(
+          expect(isWalkable(spot), `${player.handle} spot is off the floor`).toBe(
             true,
           )
         }
@@ -234,12 +234,30 @@ describe('everything sits on the walkable floorplan', () => {
     for (const script of CALLOUT_SCRIPTS) {
       const points = [...script.routeArrow, ...script.utilityMarks, script.warningMark]
       for (const point of points) {
-        expect(isWalkable(point), `${script.id} mark is off the floorplan`).toBe(true)
+        expect(isWalkable(point), `${script.id} mark is off the floor`).toBe(true)
       }
     }
   })
 
-  it('still derives walls from the floorplan, not a second hand-written list', () => {
-    expect(SCHEMATIC_WALLS).toBe(FLOORPLAN_WALLS)
+  it('lets no sightline leave the floor', () => {
+    const walls = prepareWalls(MAP_WALLS)
+    const posts = [
+      ...SAMPLE_OPERATORS,
+      ...MAP_CALLOUTS.map((c) => ({ id: c.id, position: c.position, plane: 'ground' as const, range: 600 })),
+    ].filter((p) => isWalkable(p.position))
+    for (const post of posts) {
+      for (const aimDeg of [0, 72, 144, 216, 288]) {
+        const { unblockedPolygon } = computePlanarSightline({
+          operator: { ...post, aimAngle: degToRad(aimDeg), fovDeg: 72 }, walls, smokes: [],
+        })
+        for (const p of unblockedPolygon.slice(1)) {
+          // Rays stop exactly on a wall, so look one unit back along the ray.
+          const d = Math.hypot(p.x - post.position.x, p.y - post.position.y)
+          if (d < 2) continue
+          const back = { x: p.x - (p.x - post.position.x) / d, y: p.y - (p.y - post.position.y) / d }
+          expect(isWalkable(back), `${post.id} @ ${aimDeg}`).toBe(true)
+        }
+      }
+    }
   })
 })

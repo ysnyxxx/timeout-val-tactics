@@ -401,12 +401,12 @@ function buildVerdict(
   if (smoke !== undefined && losBlockedDelta > 0.5) {
     const where = smoke.nearestLandmark === null ? 'the angle' : smoke.nearestLandmark
     parts.push(
-      `Smoke at ${where} blocks ${losBlockedDelta.toFixed(0)} more points of LOS`,
+      `Smoke at ${where} blocks ${losBlockedDelta.toFixed(0)}% more`,
     )
   } else if (smoke !== undefined) {
-    parts.push('Best smoke found barely changes this angle')
+    parts.push('Smoke barely helps here')
   } else if (placements.length === 0) {
-    parts.push('No placement found that changes this angle')
+    parts.push('No good spot found')
   }
 
   // An elevated angle that stays open is the single most important thing we
@@ -425,30 +425,30 @@ function buildVerdict(
     const groundSmokeTried = openElevated.some((o) => o.openBecauseElevated)
     parts.push(
       groundSmokeTried
-        ? `${names} stays open - a ground smoke cannot reach an elevated angle`
-        : `${names} stays open - this is an elevated angle, only an elevated smoke closes it`,
+        ? `${names} can still see - they are up high, your smoke is too low`
+        : `${names} can still see - they are up high, use a raised smoke`,
     )
   }
 
   if (openGround.length > 0) {
-    parts.push(`${openGround.map((o) => o.label).join(', ')} is still open`)
+    parts.push(`${openGround.map((o) => o.label).join(', ')} can still see`)
   }
 
   const support = placements.filter((p) => !p.occludes)
   if (support.length > 0) {
     const kinds = support.map((p) => (p.kind === 'recon' ? 'dart' : 'flash'))
-    parts.push(`add ${kinds.join(' + ')} to contest it`)
+    parts.push(`add ${kinds.join(' + ')}`)
   }
 
   if (rePeekDelta !== null && Math.abs(rePeekDelta) >= 1) {
     parts.push(
-      `re-peek ${rePeekDelta > 0 ? 'up' : 'down'} ${Math.abs(rePeekDelta).toFixed(0)} pts`,
+      `re-peek ${rePeekDelta > 0 ? 'up' : 'down'} ${Math.abs(rePeekDelta).toFixed(0)}%`,
     )
   } else if (rePeekDelta === null) {
-    parts.push('re-peek estimate withheld - insufficient sample')
+    parts.push('re-peek chance unknown, not enough data')
   }
 
-  if (parts.length === 0) return 'Angle already fully covered - no change needed.'
+  if (parts.length === 0) return 'Already blocked.'
   return `${parts.join('; ')}.`
 }
 
@@ -498,7 +498,7 @@ export function solveAutoCounter(input: AutoCounterInput): AutoCounterResult {
         center: found.center,
         radius: smokeRadius,
         plane: 'ground',
-        rationale: 'Cuts the ground-level sightline',
+        rationale: 'Blocks the OP',
         occludes: true,
         nearestLandmark: nearestLandmarkName(found.center, input.landmarks),
       }
@@ -519,7 +519,7 @@ export function solveAutoCounter(input: AutoCounterInput): AutoCounterResult {
         center: found.center,
         radius: smokeRadius,
         plane: 'elevated',
-        rationale: 'Elevated smoke - the only kind that closes a high angle',
+        rationale: 'Raised smoke, blocks a high OP',
         occludes: true,
         nearestLandmark: nearestLandmarkName(found.center, input.landmarks),
       }
@@ -552,7 +552,7 @@ export function solveAutoCounter(input: AutoCounterInput): AutoCounterResult {
         center,
         radius: reconRadius,
         plane: target.plane,
-        rationale: `Scans the angle ${target.label ?? 'the Operator'} still holds`,
+        rationale: `Scans ${target.label ?? 'the OP'}`,
         occludes: false,
         nearestLandmark: nearestLandmarkName(center, input.landmarks),
       }

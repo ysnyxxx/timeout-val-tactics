@@ -159,7 +159,7 @@ describe('solveAutoCounter — elevation honesty', () => {
     expect(result.before.losBlockedPct).toBe(0)
     expect(result.after.losBlockedPct).toBe(0)
     expect(result.perOperator[0]!.openBecauseElevated).toBe(true)
-    expect(result.verdict).toContain('elevated')
+    expect(result.verdict).toContain('up high')
   })
 
   it('reaches an elevated angle only with an elevated-plane smoke', () => {
@@ -193,7 +193,7 @@ describe('solveAutoCounter — elevation honesty', () => {
         charges: { smoke: 0, flash: 0, recon: 1 },
       }),
     )
-    expect(result.verdict.toLowerCase()).toContain('elevated')
+    expect(result.verdict.toLowerCase()).toContain('up high')
     // The dart is support, not occlusion - it must not inflate the number.
     const dart = result.placements.find((p) => p.kind === 'recon')
     expect(dart?.occludes).toBe(false)
@@ -243,7 +243,7 @@ describe('solveAutoCounter — sample-size honesty', () => {
     expect(result.before.rePeekPct).toBeNull()
     expect(result.after.rePeekPct).toBeNull()
     expect(result.rePeekDelta).toBeNull()
-    expect(result.verdict).toContain('insufficient sample')
+    expect(result.verdict).toContain('not enough data')
     // The geometry is still real even when the behavioural estimate is not.
     expect(result.losBlockedDelta).toBeGreaterThan(0)
   })

@@ -5,7 +5,7 @@
 Built for the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** — Category 1:
 VALORANT & Game Changers Tactical Scouting, Utility Placement & Operator Profiler.
 
-🔗 **Live demo:** `<!-- TODO: paste Vercel URL here before submission -->`
+🔗 **Live demo:** `<!-- TODO: paste the Cloud Run URL here before submission -->`
 
 📺 **Demo video:** `<!-- TODO: paste YouTube URL here before submission -->`
 
@@ -127,17 +127,25 @@ is licensed for local analysis only. `.gitignore` blocks
 `stl-hackathon-2026-grid-starter/`, `*.zst`, `*.jsonl`, `*.parquet`, `*.sqlite`
 and `*.duckdb`. Verified clean across the full git history.
 
-All map geometry, icons and sample data here are **original work**:
+Where the map, icons and sample data come from:
 
-- The map is a hand-authored minimalist **schematic** of line segments in a
-  normalized 1000×1000 space. It reuses the public callout *vocabulary*
-  (A Site, Heaven, Mid, B Site) the way a coach's whiteboard does. It contains
-  **no Riot map art, no traced geometry and no agent portraits**.
+- The Ascent floor plan and walls are **adapted from
+  [Icarus](https://github.com/SunkenInTime/icarus)** (Apache-2.0, Copyright 2026
+  Dara Adedeji). See [`NOTICE`](./NOTICE). They are vectors in a 1000×1000
+  space, calibrated so GRID positions can be plotted with `gridToMap`. The map
+  design belongs to Riot Games. There are **no image files and no agent
+  portraits**.
 - Icons are [lucide-react](https://lucide.dev/) (ISC).
 - All in-app match data is **synthetic**, labelled `Sample Team A/B` with `SMPL-*`
   handles so it cannot be mistaken for real match data.
 
-Licensed **MIT** — see [`LICENSE`](./LICENSE).
+Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
+stays under Apache-2.0 — see [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
+
+TIMEOUT isn't endorsed by Riot Games and doesn't reflect the views or opinions
+of Riot Games or anyone officially involved in producing or managing Riot Games
+properties. Riot Games and all associated properties are trademarks or
+registered trademarks of Riot Games, Inc.
 
 ---
 
@@ -153,12 +161,14 @@ npm run lint    # ESLint
 npm run build   # tsc -b && vite build
 ```
 
+To put it online, see [`docs/deploy.md`](./docs/deploy.md).
+
 ### Project layout
 
 ```
 src/
   engine/      pure TypeScript - raycast + reaction model, ZERO React imports
-  data/        GRID schema + validation, original schematic geometry, sample data
+  data/        GRID schema + validation, map geometry, sample data
   types/       strict shared domain types
   hooks/       viewport, sandbox state + undo, 60s clock, rAF throttle, toast
   components/  TopBar, sandbox/, timeout/, modals/, common/

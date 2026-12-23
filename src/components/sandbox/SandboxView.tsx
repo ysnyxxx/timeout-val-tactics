@@ -11,10 +11,10 @@ import type {
 } from '../../types/tactics.ts'
 import { computePlanarSightline, prepareWalls } from '../../engine/raycast.ts'
 import type { SightlineResult } from '../../engine/raycast.ts'
-import { computeReactionDistribution } from '../../engine/reactionModel.ts'
+import { computeReactionDistribution, REACTION_LABELS } from '../../engine/reactionModel.ts'
 import { solveAutoCounter } from '../../engine/autoCounter.ts'
 import type { AutoCounterResult } from '../../engine/autoCounter.ts'
-import { MAP_CALLOUTS, SCHEMATIC_WALLS } from '../../data/sampleData.ts'
+import { MAP_CALLOUTS, MAP_WALLS } from '../../data/sampleData.ts'
 import { UTILITY_RADIUS, useSandboxState } from '../../hooks/useSandboxState.ts'
 import { useRoundTimeline } from '../../hooks/useRoundTimeline.ts'
 import { ENEMY_OP_ID } from '../../data/roster.ts'
@@ -42,26 +42,23 @@ interface SandboxViewProps {
   readonly onPinnedSampleCount: (n: number) => void
 }
 
-const PREPARED_WALLS = prepareWalls(SCHEMATIC_WALLS)
+const PREPARED_WALLS = prepareWalls(MAP_WALLS)
 
 /** Derive an actionable counter tip. Stated as derived, never as a fact. */
 function counterTipFor(blockedPct: number, top: PredictionResult | undefined): string {
   if (top === undefined || top.insufficientData) {
-    return (
-      'Not enough matching rounds to recommend a counter. Treat this angle as ' +
-      'unknown and clear it manually.'
-    )
+    return 'Not enough data. Clear this angle yourself.'
   }
   if (blockedPct < 15) {
-    return 'This angle is still effectively open — add or reposition a smoke before entry.'
+    return 'The OP can still see you. Add or move a smoke first.'
   }
   if (top.reaction === 'repeek') {
-    return 'Expect a re-peek through the smoke. Hold a crossfire on the smoke edge and trade instantly.'
+    return 'They will likely peek again. Hold the smoke edge and trade fast.'
   }
   if (top.reaction === 'retreat') {
-    return 'They tend to give up the angle. Take the space immediately and set up for the retake.'
+    return 'They usually fall back. Take the space now.'
   }
-  return 'Expect a rotation off this angle. Watch the flank and cover the rotate path.'
+  return 'They usually move. Watch the flank.'
 }
 
 export function SandboxView(props: SandboxViewProps) {
@@ -190,36 +187,23 @@ export function SandboxView(props: SandboxViewProps) {
   const textBrief = useMemo(() => {
     const top = livePredictions[0]
     const lines: string[] = [
-      'TIMEOUT — Tactical Brief',
-      `Map: Ascent (original schematic) · Side: ${props.side} · Site: ${props.site}`,
-      `Opponent: ${props.team.name}`,
+      'TIMEOUT plan',
+      `Ascent · ${props.side} · site: ${props.site}`,
+      `Enemy: ${props.team.name}`,
       '',
-      `Observer: ${selectedOperator?.label ?? 'n/a'} (${selectedOperator?.plane ?? 'n/a'} plane)`,
-      `Planar LOS Blocked (2D approx.): ${blockedPct.toFixed(1)}%`,
+      `${selectedOperator?.label ?? 'No OP'}: ${blockedPct.toFixed(0)}% of view blocked (estimate)`,
       '',
-      'Predicted reaction:',
+      'What they do next:',
     ]
     for (const result of livePredictions) {
-      const pct =
-        result.probability === null
-          ? 'no estimate (insufficient data)'
-          : `${(result.probability * 100).toFixed(1)}%`
-      lines.push(`  - ${result.reaction}: ${pct} (n=${result.sampleCount})`)
+      const pct = result.probability === null ? 'not enough data' : `${(result.probability * 100).toFixed(0)}%`
+      lines.push(`  - ${REACTION_LABELS[result.reaction]}: ${pct} (${result.sampleCount} rounds)`)
     }
-    lines.push('', `Counter tip: ${counterTipFor(blockedPct, top)}`)
+    lines.push('', `Tip: ${counterTipFor(blockedPct, top)}`)
     if (selectedSightline?.elevatedAngleUnblockedWarning === true) {
-      lines.push(
-        '',
-        'WARNING: the observer holds an ELEVATED angle that your ground-level',
-        'smoke does NOT block. This sightline is still open.',
-      )
+      lines.push('', 'WARNING: this OP is up high. Your smoke does NOT block it.')
     }
-    lines.push(
-      '',
-      'Data note: cast origin and view direction are recorded data; landing',
-      'zones shown in the sandbox are simulated by the coach. GRID does not',
-      'record ability landing positions.',
-    )
+    lines.push('', 'Where skills land is your guess, not match data.')
     return lines.join('\n')
   }, [
     livePredictions,
@@ -234,9 +218,9 @@ export function SandboxView(props: SandboxViewProps) {
   const copyBrief = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(textBrief)
-      props.onToast('Text brief copied to clipboard')
+      props.onToast('Text copied')
     } catch {
-      props.onToast('Clipboard blocked by the browser', 'error')
+      props.onToast('Your browser blocked copy', 'error')
     }
   }, [textBrief, props])
 
@@ -249,7 +233,7 @@ export function SandboxView(props: SandboxViewProps) {
   const downloadPng = useCallback(() => {
     const source = svgRef.current
     if (source === null) {
-      props.onToast('Canvas not ready', 'error')
+      props.onToast('Map not ready', 'error')
       return
     }
 
@@ -276,7 +260,7 @@ export function SandboxView(props: SandboxViewProps) {
       const ctx = canvas.getContext('2d')
       if (ctx === null) {
         URL.revokeObjectURL(url)
-        props.onToast('Could not create the image', 'error')
+        props.onToast('Image failed', 'error')
         return
       }
       ctx.fillStyle = root.getPropertyValue('--bg-0').trim() || '#0a0e14'
@@ -286,7 +270,7 @@ export function SandboxView(props: SandboxViewProps) {
 
       canvas.toBlob((blob) => {
         if (blob === null) {
-          props.onToast('Could not create the image', 'error')
+          props.onToast('Image failed', 'error')
           return
         }
         const pngUrl = URL.createObjectURL(blob)
@@ -295,13 +279,13 @@ export function SandboxView(props: SandboxViewProps) {
         anchor.download = 'timeout-tactical.png'
         anchor.click()
         URL.revokeObjectURL(pngUrl)
-        props.onToast('Tactical PNG downloaded')
+        props.onToast('Image saved')
       }, 'image/png')
     }
 
     image.onerror = () => {
       URL.revokeObjectURL(url)
-      props.onToast('Could not rasterize the map', 'error')
+      props.onToast('Image failed', 'error')
     }
 
     image.src = url
@@ -325,6 +309,8 @@ export function SandboxView(props: SandboxViewProps) {
       samples: livePlayer.reactions,
       smokeRadius: UTILITY_RADIUS.smoke,
       reconRadius: UTILITY_RADIUS.recon,
+      // Real-size smokes are small, so search finer than the default grid.
+      coarseStep: 20,
       landmarks: MAP_CALLOUTS.map((c) => ({
         name: c.name,
         position: c.position,
@@ -340,8 +326,8 @@ export function SandboxView(props: SandboxViewProps) {
 
     props.onToast(
       result.placements.length === 0
-        ? 'No placement improves this angle'
-        : `Auto-Counter placed ${result.placements.length} piece(s)`,
+        ? 'No good spot found'
+        : `Placed ${result.placements.length} for you`,
       result.placements.length === 0 ? 'error' : 'ok',
     )
   }, [sandbox, operators, livePlayer, props])
@@ -370,20 +356,20 @@ export function SandboxView(props: SandboxViewProps) {
         activePresetId={sandbox.activePresetId}
         onLoadPreset={(preset) => {
           sandbox.loadPreset(preset)
-          props.onToast(`Loaded preset: ${preset.name}`)
+          props.onToast(`Loaded ${preset.name}`)
         }}
         canUndo={sandbox.canUndo}
         onUndo={sandbox.undo}
         onClear={() => {
           sandbox.clearUtility()
-          props.onToast('Utility cleared — Undo restores it')
+          props.onToast('Cleared. Undo to bring back')
         }}
         hasUtility={!isEmpty}
         onAutoCounter={runAutoCounter}
         autoCounterBusy={solving}
         onPinToTimeout={() => {
           props.onPinnedSampleCount(livePlayer.reactions.length)
-          props.onToast('Setup pinned as the active Timeout recommendation')
+          props.onToast('Saved for timeout')
         }}
       />
 
@@ -435,9 +421,9 @@ export function SandboxView(props: SandboxViewProps) {
               if (event.key === 'Enter' || event.key === ' ') setCompare(true)
             }}
             onKeyUp={() => setCompare(false)}
-            title="Hold to reveal the unblocked baseline sightline (click to toggle)"
+            title="Hold to see the OP view without your smoke"
           >
-            <Eye size={15} /> {compare ? 'BEFORE vs AFTER' : 'Hold to Compare'}
+            <Eye size={15} /> {compare ? 'Before and after' : 'Hold to compare'}
           </button>
 
           <ScoreChip
@@ -453,10 +439,10 @@ export function SandboxView(props: SandboxViewProps) {
               aria-pressed={dimOthers}
               title={
                 dimOthers
-                  ? 'Showing all ten players dimmed except the Operator'
-                  : 'Showing all ten players at full strength'
+                  ? 'Show all players'
+                  : 'Fade everyone but the OP'
               }
-              aria-label="Toggle focus on the Operator duel"
+              aria-label="Fade everyone but the OP"
             >
               <Users size={14} />
             </button>
@@ -466,7 +452,7 @@ export function SandboxView(props: SandboxViewProps) {
             <button onClick={view.zoomOut} aria-label="Zoom out" title="Zoom out">
               <Minus size={14} />
             </button>
-            <button onClick={view.reset} aria-label="Reset view" title="Reset zoom and pan">
+            <button onClick={view.reset} aria-label="Reset view" title="Reset view">
               <RotateCcw size={14} />
             </button>
           </div>
@@ -475,18 +461,18 @@ export function SandboxView(props: SandboxViewProps) {
             <div className="canvas-prompt" role="note">
               <Zap size={15} aria-hidden />
               <span>
-                Drag a <strong>Smoke</strong> into the red beam — or hit
+                Drag a <strong>Smoke</strong> into the red view, or press
               </span>
               <button className="cta-auto cta-auto--sm" onClick={runAutoCounter}>
                 <Zap size={13} /> Auto-Counter
               </button>
               <button className="canvas-prompt__alt" onClick={sandbox.loadSampleSetup}>
-                Load scenario
+                Load example
               </button>
               <button
                 className="canvas-prompt__close"
                 onClick={() => setPromptDismissed(true)}
-                aria-label="Dismiss hint"
+                aria-label="Close"
               >
                 <X size={13} />
               </button>
@@ -499,8 +485,8 @@ export function SandboxView(props: SandboxViewProps) {
 
           <div className="canvas-hint">
             {compare
-              ? 'COMPARING — magenta ring = blocked by your smoke · cyan area = still visible'
-              : 'Space + drag to pan · wheel to zoom · drag utility and the OP node'}
+              ? 'Pink = blocked by your smoke · Blue = OP can still see'
+              : 'Space + drag to move · Scroll to zoom'}
           </div>
 
 
@@ -526,7 +512,7 @@ export function SandboxView(props: SandboxViewProps) {
             counterTip={counterTipFor(blockedPct, livePredictions[0])}
             onSendToTimeout={() => {
               props.onPinnedSampleCount(livePlayer.reactions.length)
-              props.onToast('Sent to Timeout — press CALL TIMEOUT to open the HUD')
+              props.onToast('Saved. Press CALL TIMEOUT to use it')
             }}
           />
         ) : (

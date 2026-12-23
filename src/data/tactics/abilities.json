@@ -1,0 +1,310 @@
+{
+ "aftershock": {
+  "name": "Aftershock",
+  "kind": "damage"
+ },
+ "alarmbot": {
+  "name": "Alarmbot",
+  "kind": "trap"
+ },
+ "annihilation": {
+  "name": "Annihilation",
+  "kind": "control"
+ },
+ "arc-rose": {
+  "name": "Arc Rose",
+  "kind": "flash"
+ },
+ "armageddon": {
+  "name": "Armageddon",
+  "kind": "damage"
+ },
+ "barrier-mesh": {
+  "name": "Barrier Mesh",
+  "kind": "wall"
+ },
+ "barrier-orb": {
+  "name": "Barrier Orb",
+  "kind": "wall"
+ },
+ "blaze": {
+  "name": "Blaze",
+  "kind": "wall"
+ },
+ "blindside": {
+  "name": "Blindside",
+  "kind": "flash"
+ },
+ "boom-bot": {
+  "name": "Boom Bot",
+  "kind": "recon"
+ },
+ "cloudburst": {
+  "name": "Cloudburst",
+  "kind": "smoke"
+ },
+ "contingency": {
+  "name": "Contingency",
+  "kind": "wall"
+ },
+ "convergent-paths": {
+  "name": "Convergent Paths",
+  "kind": "control"
+ },
+ "cove": {
+  "name": "Cove",
+  "kind": "smoke"
+ },
+ "curveball": {
+  "name": "Curveball",
+  "kind": "flash"
+ },
+ "cyber-cage": {
+  "name": "Cyber Cage",
+  "kind": "smoke"
+ },
+ "dark-cover": {
+  "name": "Dark Cover",
+  "kind": "smoke"
+ },
+ "dizzy": {
+  "name": "Dizzy",
+  "kind": "flash"
+ },
+ "fakeout": {
+  "name": "Fakeout",
+  "kind": "flash"
+ },
+ "fast-lane": {
+  "name": "Fast Lane",
+  "kind": "wall"
+ },
+ "fault-line": {
+  "name": "Fault Line",
+  "kind": "control"
+ },
+ "flash-drive": {
+  "name": "FLASH/drive",
+  "kind": "flash"
+ },
+ "flashpoint": {
+  "name": "Flashpoint",
+  "kind": "flash"
+ },
+ "frag-ment": {
+  "name": "FRAG/ment",
+  "kind": "damage"
+ },
+ "gravity-well": {
+  "name": "Gravity Well",
+  "kind": "control"
+ },
+ "gravnet": {
+  "name": "GravNet",
+  "kind": "control"
+ },
+ "guided-salvo": {
+  "name": "Guided Salvo",
+  "kind": "damage"
+ },
+ "haunt": {
+  "name": "Haunt",
+  "kind": "recon"
+ },
+ "high-tide": {
+  "name": "High Tide",
+  "kind": "wall"
+ },
+ "hot-hands": {
+  "name": "Hot Hands",
+  "kind": "damage"
+ },
+ "hunter's-fury": {
+  "name": "Hunter's Fury",
+  "kind": "damage"
+ },
+ "incendiary": {
+  "name": "Incendiary",
+  "kind": "damage"
+ },
+ "kill-contract": {
+  "name": "Kill Contract",
+  "kind": "control"
+ },
+ "leer": {
+  "name": "Leer",
+  "kind": "flash"
+ },
+ "lockdown": {
+  "name": "Lockdown",
+  "kind": "control"
+ },
+ "meddle": {
+  "name": "Meddle",
+  "kind": "control"
+ },
+ "mosh-pit": {
+  "name": "Mosh Pit",
+  "kind": "damage"
+ },
+ "nanoswarm": {
+  "name": "Nanoswarm",
+  "kind": "damage"
+ },
+ "nebula-dissipate": {
+  "name": "Nebula",
+  "kind": "smoke"
+ },
+ "neural-theft": {
+  "name": "Neural Theft",
+  "kind": "recon"
+ },
+ "nightfall": {
+  "name": "Nightfall",
+  "kind": "control"
+ },
+ "nova-pulse": {
+  "name": "Nova Pulse",
+  "kind": "control"
+ },
+ "null-cmd": {
+  "name": "NULL/cmd",
+  "kind": "control"
+ },
+ "orbital-strike": {
+  "name": "Orbital Strike",
+  "kind": "damage"
+ },
+ "owl-drone": {
+  "name": "Owl Drone",
+  "kind": "recon"
+ },
+ "paint-shells": {
+  "name": "Paint Shells",
+  "kind": "damage"
+ },
+ "paranoia": {
+  "name": "Paranoia",
+  "kind": "flash"
+ },
+ "poison-cloud": {
+  "name": "Poison Cloud",
+  "kind": "smoke"
+ },
+ "prowler": {
+  "name": "Prowler",
+  "kind": "recon"
+ },
+ "razorvine": {
+  "name": "Razorvine",
+  "kind": "trap"
+ },
+ "reckoning": {
+  "name": "Reckoning",
+  "kind": "control"
+ },
+ "recon-bolt": {
+  "name": "Recon Bolt",
+  "kind": "recon"
+ },
+ "relay-bolt": {
+  "name": "Relay Bolt",
+  "kind": "control"
+ },
+ "rolling-thunder": {
+  "name": "Rolling Thunder",
+  "kind": "control"
+ },
+ "ruse": {
+  "name": "Ruse",
+  "kind": "smoke"
+ },
+ "saturate": {
+  "name": "Saturate",
+  "kind": "control"
+ },
+ "seize": {
+  "name": "Seize",
+  "kind": "control"
+ },
+ "shear": {
+  "name": "Shear",
+  "kind": "trap"
+ },
+ "shock-bolt": {
+  "name": "Shock Bolt",
+  "kind": "damage"
+ },
+ "sky-smoke": {
+  "name": "Sky Smoke",
+  "kind": "smoke"
+ },
+ "slow-orb": {
+  "name": "Slow Orb",
+  "kind": "control"
+ },
+ "snake-bite": {
+  "name": "Snake Bite",
+  "kind": "damage"
+ },
+ "sonic-sensor": {
+  "name": "Sonic Sensor",
+  "kind": "trap"
+ },
+ "special-delivery": {
+  "name": "Special Delivery",
+  "kind": "control"
+ },
+ "spycam": {
+  "name": "Spycam",
+  "kind": "trap"
+ },
+ "stealth-drone": {
+  "name": "Stealth Drone",
+  "kind": "recon"
+ },
+ "steel-garden": {
+  "name": "Steel Garden",
+  "kind": "control"
+ },
+ "stim-beacon": {
+  "name": "Stim Beacon",
+  "kind": "support"
+ },
+ "storm-surge": {
+  "name": "Storm Surge",
+  "kind": "control"
+ },
+ "thrash": {
+  "name": "Thrash",
+  "kind": "control"
+ },
+ "toxic-screen": {
+  "name": "Toxic Screen",
+  "kind": "wall"
+ },
+ "trademark": {
+  "name": "Trademark",
+  "kind": "trap"
+ },
+ "trapwire": {
+  "name": "Trapwire",
+  "kind": "trap"
+ },
+ "turret": {
+  "name": "Turret",
+  "kind": "trap"
+ },
+ "undercut": {
+  "name": "Undercut",
+  "kind": "control"
+ },
+ "wingman": {
+  "name": "Wingman",
+  "kind": "control"
+ },
+ "zero-point": {
+  "name": "ZERO/point",
+  "kind": "recon"
+ }
+}

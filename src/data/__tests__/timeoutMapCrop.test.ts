@@ -100,6 +100,23 @@ describe('cropBoxFor', () => {
     }
   })
 
+  it('keeps the three captioned marks from covering each other', () => {
+    // Widest authored caption, measured on screen. labelHalfWidth is padded.
+    const halfWidth = 68
+    for (const script of CALLOUT_SCRIPTS) {
+      const marks = markExtentsFor(script).slice(2)
+      marks.forEach((a, i) =>
+        marks.slice(i + 1).forEach((b) => {
+          const apart =
+            Math.abs(a.x - b.x) >= halfWidth * 2 ||
+            a.y + a.bottom <= b.y - b.top ||
+            b.y + b.bottom <= a.y - a.top
+          expect(apart, `${script.id}: marks at ${a.x},${a.y} and ${b.x},${b.y}`).toBe(true)
+        }),
+      )
+    }
+  })
+
   it('clamps a very tight play to the minimum crop instead of over-zooming', () => {
     const tight: CalloutScript = {
       ...CALLOUT_SCRIPTS[0]!,

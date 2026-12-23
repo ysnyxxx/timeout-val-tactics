@@ -13,7 +13,8 @@ import {
   samplePlayers,
   scrubPct,
 } from '../roster.ts'
-import { isWalkable } from '../floorplan.ts'
+import { firstWall, reachMap } from '../../engine/reach.ts'
+import { MAP_GEOMETRY, isWalkable } from '../sampleData.ts'
 
 describe('roster shape', () => {
   it('fields a full 5v5', () => {
@@ -55,15 +56,28 @@ describe('roster shape', () => {
   })
 })
 
-describe('paths stay on the floorplan', () => {
+describe('paths stay on the floor', () => {
   it('never walks a keyframe through a wall', () => {
     for (const player of ROSTER) {
       for (const frame of player.path) {
         expect(
           isWalkable(frame.at),
-          `${player.id} @ t=${frame.t} is off the floorplan`,
+          `${player.id} @ t=${frame.t} is off the floor`,
         ).toBe(true)
       }
+    }
+  })
+
+  it('never crosses a full-height wall between keyframes', () => {
+    const map = reachMap(MAP_GEOMETRY)
+    for (const player of ROSTER) {
+      player.path.slice(1).forEach((to, i) => {
+        const from = player.path[i]!
+        const dx = to.at.x - from.at.x
+        const dy = to.at.y - from.at.y
+        const wall = firstWall(map, from.at, Math.atan2(dy, dx))
+        expect(wall?.d ?? Infinity, `${player.id} after t=${from.t}`).toBeGreaterThan(Math.hypot(dx, dy))
+      })
     }
   })
 
@@ -72,7 +86,7 @@ describe('paths stay on the floorplan', () => {
       for (const snapshot of samplePlayers(t)) {
         expect(
           isWalkable(snapshot.at),
-          `${snapshot.id} @ t=${t.toFixed(2)} drifted off the floorplan`,
+          `${snapshot.id} @ t=${t.toFixed(2)} drifted off the floor`,
         ).toBe(true)
       }
     }

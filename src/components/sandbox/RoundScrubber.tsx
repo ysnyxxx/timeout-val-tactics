@@ -73,7 +73,7 @@ export function RoundScrubber(props: RoundScrubberProps) {
           value={props.t}
           onChange={(event) => props.onSeek(Number(event.target.value))}
           aria-label="Scrub the round"
-          aria-valuetext={`${formatClock(props.t)} — ${props.phase.label}`}
+          aria-valuetext={`${formatClock(props.t)}, ${props.phase.label}`}
         />
       </div>
 

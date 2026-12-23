@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { Play } from 'lucide-react'
+
+import { GameIcon } from '../common/GameIcons.tsx'
 
 export type RightTab = 'live-sim' | 'op-profiler'
 
@@ -18,14 +21,14 @@ export function RightPanel(props: RightPanelProps) {
           aria-selected={props.tab === 'live-sim'}
           onClick={() => props.onTabChange('live-sim')}
         >
-          Live Sim
+          <Play size={14} /> Result
         </button>
         <button
           role="tab"
           aria-selected={props.tab === 'op-profiler'}
           onClick={() => props.onTabChange('op-profiler')}
         >
-          OP Profiler
+          <GameIcon name="operator" size={15} /> Enemy OP
         </button>
       </div>
       {props.children}

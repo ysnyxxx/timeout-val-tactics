@@ -1,0 +1,195 @@
+/* Agent tactics mode. Solo and combo markers differ in colour AND shape. */
+:root {
+  --tac-solo: #38bdf8;
+  --tac-combo: #facc15;
+  --tac-plan: #4ade80;
+}
+
+.tac-svg { cursor: grab; touch-action: none; }
+.tac-svg:active { cursor: grabbing; }
+.tac-node { cursor: pointer; outline: none; }
+.tac-node:hover .tac-ring, .tac-node--hover .tac-ring, .tac-node:focus-visible .tac-ring { stroke-width: 5; }
+
+.tac-agents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.tac-agents button { display: grid; justify-items: center; gap: 3px; font-size: 12px; padding: 5px 2px; }
+.tac-agents button:disabled img { filter: grayscale(1); }
+.tac-face {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  object-fit: cover;
+  border-radius: 6px;
+  background: linear-gradient(#3a4a6b, #222c42);
+  font-weight: 800;
+}
+.tac-title { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.tac-notice { margin: 4px 0 0; color: var(--fg-1); font-size: 11px; }
+.tac-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.tac-chips button { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 5px 8px; }
+.tac-agents button[aria-pressed='true'],
+.tac-chips button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+.tac-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+.tac-toggle[aria-pressed='true'] {
+  background: var(--tac-combo);
+  border-color: var(--tac-combo);
+  color: #231b02;
+  font-weight: 650;
+}
+
+.tac-foot {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: rgb(10 14 20 / 82%);
+  font-size: 12px;
+  pointer-events: none;
+}
+.tac-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.tac-legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+.tac-heading { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 10px; }
+.tac-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 9px;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.tac-row__combo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  color: var(--tac-combo);
+  font-size: 12px;
+}
+.tac-row__when { display: grid; justify-items: end; color: var(--fg-1); font-size: 12px; }
+.tac-row__when b { color: var(--fg-0); font-size: 14px; }
+.tac-ability { flex: none; border-radius: 5px; background: #0b0f18; vertical-align: middle; }
+.tac-time { fill: #fff; font: 700 11.5px var(--mono); }
+.tac-link { background: none; border: 0; padding: 4px 0; color: var(--accent); font-size: 12px; text-decoration: underline; }
+
+/* The rail is the round running from top to bottom; a dot marks each phase. */
+.tac-timeline { list-style: none; margin: 10px 0 18px; padding: 0; display: grid; gap: 16px; }
+.tac-timeline h4 { font-size: 14px; margin: 0; }
+.tac-timeline p { margin: 1px 0 6px; }
+.tac-timeline--rail > li { position: relative; padding-left: 18px; }
+.tac-timeline--rail > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tac-timeline--rail > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 19px;
+  bottom: -18px;
+  width: 2px;
+  background: var(--bg-3);
+}
+.tac-guide {
+  background: var(--bg-2);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tac-guide p { margin: 5px 0 0; }
+.tac-dim, .tac-source { color: var(--fg-1); font-size: 12px; line-height: 1.45; }
+.tac-source { margin: 14px 0 0; }
+
+.tac-detail { font-size: 13px; line-height: 1.5; }
+.tac-detail h2 { font-size: 17px; line-height: 1.25; }
+.tac-detail p { margin: 6px 0 0; }
+.tac-detail .panel__title { display: flex; align-items: center; gap: 5px; color: var(--fg-1); }
+.tac-detail .tac-sub { color: var(--fg-1); margin: 3px 0 12px; }
+.tac-back { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 8px; }
+.tac-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tac-tag { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 2px 9px; font-weight: 650; }
+.tac-detail .tac-lead { font-size: 14px; font-weight: 650; }
+.tac-bars { display: grid; gap: 4px; margin-top: 9px; }
+.tac-bar { display: grid; grid-template-columns: 104px 1fr 38px; align-items: center; gap: 7px; font-size: 12px; color: var(--fg-1); }
+.tac-bar .mono { text-align: right; }
+.tac-bar i { height: 7px; border-radius: 4px; background: var(--bg-3); overflow: hidden; }
+.tac-bar b { display: block; height: 100%; background: var(--accent); }
+.tac-note { color: var(--fg-1); }
+.tac-combo { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 1px 10px; text-align: left; width: 100%; }
+.tac-combo .tac-face { grid-row: 1 / span 3; }
+.tac-combo strong { color: var(--tac-combo); }
+.tac-combo[aria-pressed='true'] { border-color: var(--tac-combo); background: var(--bg-3); }
+.tac-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tac-stats div { background: var(--bg-2); border-radius: var(--radius-sm); padding: 8px 10px; }
+.tac-stats b { display: block; font-size: 20px; }
+.tac-stats span { color: var(--fg-1); font-size: 12px; }
+
+/* Narrow windows: map first, then filters and details, in one scrolling column. */
+@media (max-width: 1000px) {
+  .tac-view { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow-y: auto; }
+  .tac-view > .panel { min-height: auto; }
+  .tac-view > section.panel { order: -1; height: min(92vw, 62vh); overflow: hidden; }
+  .tac-view > aside:last-child { order: 0; }
+  .tac-view > aside:first-child { order: -2; }
+  .tac-agents { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}
+
+.tac-wait { align-items: center; justify-content: center; color: var(--fg-1); }
+
+.game-icon { flex: none; vertical-align: -0.15em; }
+.segmented button { display: inline-flex; align-items: center; gap: 6px; }
+
+.tac-row__icons { display: flex; align-items: center; gap: 3px; }
+.tac-roster { display: grid; gap: 5px; }
+.tac-roster > button { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; padding: 6px; }
+.tac-roster > button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+.tac-slot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+}
+.tac-slot[data-on='true'] { border-color: var(--accent); }
+.tac-slot button { padding: 0; border: 0; background: none; line-height: 0; }
+.tac-slot__name { font-size: 12px; font-weight: 650; }
+.tac-slot__skills { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.tac-slot__skills button { border-radius: 5px; outline: 1px solid var(--line-strong); }
+.tac-slot__skills button:hover { outline-color: var(--tac-plan); }
+.tac-slot__skills button[aria-pressed='true'] { outline: 2px solid var(--tac-plan); }
+.tac-slot .tac-slot__remove { align-self: start; padding: 4px; color: var(--fg-2); }
+.tac-plan { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.tac-plan h3 { width: 100%; margin: 0; }
+.tac-plan button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 7px; border-color: var(--tac-plan); }
+.tac-add { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 12px; border-color: var(--tac-plan); }
+.tac-detail .tac-bad { color: var(--sev-critical); }
+
+.tac-svg--placing, .tac-svg--placing .tac-node { cursor: crosshair; }
+.tac-handle { cursor: move; }
+.tac-handle:focus-visible circle { stroke: #fff; }
+.tac-reach { pointer-events: none; fill: #fff; fill-opacity: 0.24; } .tac-reach :not([stroke="none"]) { stroke: #fff; stroke-opacity: 0.75; stroke-width: 1.5; }
+.tac-reach__edge { fill: none; stroke-dasharray: 6 6; }
+.tac-effect { fill: var(--tac-plan); fill-opacity: 0.22; stroke: var(--tac-plan); stroke-width: 1.5; }
+.tac-flash { pointer-events: none; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.tac-flash__seen { fill: #fff3b0; fill-opacity: 0.3; stroke: none; }
+.tac-flash__pop { fill: #fffbe0; stroke: #0b0f18; stroke-width: 1.5; }
+.tac-delete { margin-top: 12px; }

@@ -1017,6 +1017,11 @@ kbd {
   color: var(--fg-1);
 }
 
+.tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.topbar select { max-width: 190px; }
+.topbar .badge { white-space: nowrap; }
+@media (max-width: 1560px) { .topbar__data { display: none; } }
+
 /* ---------- Player tokens ---------- */
 .token {
   transition: opacity 160ms ease;

@@ -5,6 +5,7 @@ import './styles/theme.css'
 import './styles/layout.css'
 import './styles/components.css'
 import './styles/timeout.css'
+import './styles/tactics.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

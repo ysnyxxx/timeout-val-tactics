@@ -1,10 +1,13 @@
-import { CircleHelp, Crosshair, Database, Share2, Timer } from 'lucide-react'
+import { CircleHelp, Crosshair, Database, Map as MapIcon, Share2, Timer } from 'lucide-react'
 
 import type { Side, SiteFilter } from '../types/tactics.ts'
 import type { SampleTeam } from '../types/tactics.ts'
 import { MAP_LABEL } from '../data/sampleData.ts'
+import { GameIcon } from './common/GameIcons.tsx'
 
 interface TopBarProps {
+  readonly workspace: 'sandbox' | 'tactics'
+  readonly onWorkspaceChange: (workspace: 'sandbox' | 'tactics') => void
   readonly teams: readonly SampleTeam[]
   readonly teamId: string
   readonly onTeamChange: (id: string) => void
@@ -37,7 +40,7 @@ export function TopBar(props: TopBarProps) {
       <button
         className="topbar__logo"
         onClick={() => props.onSiteChange('all')}
-        title="Reset view to the full map (placed utility is kept)"
+        title="Show the full map"
       >
         <span className="topbar__logo-mark">
           <Crosshair size={17} />
@@ -45,24 +48,38 @@ export function TopBar(props: TopBarProps) {
         TIMEOUT
       </button>
 
-      <span className="badge badge--map" title="Original schematic geometry - no Riot map art">
-        {MAP_LABEL} · Active
-      </span>
+      {props.workspace === 'sandbox' && (
+        <span className="badge badge--map" title="Map drawing adapted from Icarus (Apache-2.0)">
+          <MapIcon size={13} /> {MAP_LABEL}
+        </span>
+      )}
 
-      <label className="row" style={{ gap: 5 }}>
-        <span className="visually-hidden">Opponent team</span>
-        <select
-          value={props.teamId}
-          onChange={(event) => props.onTeamChange(event.target.value)}
-          aria-label="Opponent team"
-        >
-          {props.teams.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="segmented" role="group" aria-label="Workspace">
+        <button aria-pressed={props.workspace === 'sandbox'} onClick={() => props.onWorkspaceChange('sandbox')}>
+          <MapIcon size={15} /> Sandbox
+        </button>
+        <button aria-pressed={props.workspace === 'tactics'} onClick={() => props.onWorkspaceChange('tactics')}>
+          <GameIcon name="combo" size={15} /> Agent tactics
+        </button>
+      </div>
+
+      {/* Tactics come from many teams on many maps, so these choices don't apply there. */}
+      {props.workspace === 'sandbox' && (
+        <label className="row" style={{ gap: 5 }}>
+          <span className="visually-hidden">Enemy team</span>
+          <select
+            value={props.teamId}
+            onChange={(event) => props.onTeamChange(event.target.value)}
+            aria-label="Enemy team"
+          >
+            {props.teams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name.split(' - ')[0]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="segmented" role="group" aria-label="Side">
         {SIDES.map((s) => (
@@ -71,36 +88,42 @@ export function TopBar(props: TopBarProps) {
             aria-pressed={props.side === s.id}
             onClick={() => props.onSideChange(s.id)}
           >
-            {s.label}
+            <GameIcon name={s.id} size={18} /> {s.label}
           </button>
         ))}
       </div>
 
-      <div className="segmented" role="group" aria-label="Site filter">
-        {SITES.map((s) => (
-          <button
-            key={s.id}
-            aria-pressed={props.site === s.id}
-            onClick={() => props.onSiteChange(s.id)}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
+      {props.workspace === 'sandbox' && (
+        <div className="segmented" role="group" aria-label="Site filter">
+          {SITES.map((s) => (
+            <button
+              key={s.id}
+              aria-pressed={props.site === s.id}
+              onClick={() => props.onSiteChange(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <span className="topbar__spacer" />
 
-      <button className="badge" onClick={props.onOpenDataSource} title="Change data source">
-        <Database size={13} /> {props.dataSourceLabel}
-      </button>
+      {props.workspace === 'sandbox' && (
+        <button className="badge" onClick={props.onOpenDataSource} title="Change data">
+          <Database size={13} /> <span className="topbar__data">{props.dataSourceLabel}</span>
+        </button>
+      )}
 
-      <button onClick={props.onOpenHelp} aria-label="Help and keyboard shortcuts" title="Help (?)">
+      <button onClick={props.onOpenHelp} aria-label="Help" title="Help (?)">
         <CircleHelp size={15} />
       </button>
 
-      <button onClick={props.onOpenExport} title="Export tactical PNG or text brief">
-        <Share2 size={14} /> Export
-      </button>
+      {props.workspace === 'sandbox' && (
+        <button onClick={props.onOpenExport} title="Save as image or text">
+          <Share2 size={14} /> Export
+        </button>
+      )}
 
       <button className="cta-timeout" onClick={props.onCallTimeout}>
         <Timer size={16} /> CALL TIMEOUT [60s]

@@ -1,0 +1,18 @@
+# Send only what the build needs. This also keeps GRID match files out.
+*
+!index.html
+!package.json
+!package-lock.json
+!public
+!server
+!src
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!vite.config.ts
+**/*.zst
+**/*.jsonl
+**/*.parquet
+**/*.sqlite
+**/*.duckdb
+**/.DS_Store

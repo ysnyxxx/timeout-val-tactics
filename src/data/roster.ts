@@ -57,10 +57,10 @@ export interface RoundPhase {
 }
 
 export const ROUND_PHASES: readonly RoundPhase[] = [
-  { id: 'ph-setup', at: 0, label: 'Setup — OP holds the angle', short: 'SETUP' },
-  { id: 'ph-dart', at: 3, label: 'Recon Dart scans the site', short: 'DART' },
-  { id: 'ph-smoke', at: 6, label: 'Smoke lands — sightline clips', short: 'SMOKE' },
-  { id: 'ph-exec', at: 9, label: 'Team executes onto A', short: 'EXECUTE' },
+  { id: 'ph-setup', at: 0, label: 'OP holds the angle', short: 'SETUP' },
+  { id: 'ph-dart', at: 3, label: 'Dart scans the site', short: 'DART' },
+  { id: 'ph-smoke', at: 6, label: 'Smoke blocks the OP', short: 'SMOKE' },
+  { id: 'ph-exec', at: 9, label: 'Team hits A', short: 'EXECUTE' },
 ]
 
 /** The phase covering a given timestamp. */
@@ -80,7 +80,7 @@ function kf(t: number, x: number, y: number, faceDeg: number): Keyframe {
  * The authored round: five attackers executing A through A Main, into five
  * defenders anchored on the angle.
  *
- * Every keyframe sits inside the walkable silhouette - `roster.test.ts`
+ * Every keyframe sits inside the floor of the Ascent map - `roster.test.ts`
  * asserts it, so a path can never drift through a wall.
  */
 export const ROSTER: readonly RosterPlayer[] = [
@@ -88,36 +88,37 @@ export const ROSTER: readonly RosterPlayer[] = [
   {
     id: 'a-du', handle: 'ATK-1', team: 'attack', role: 'DU',
     path: [
-      kf(0, 470, 890, 300), kf(3, 615, 760, 320), kf(6, 640, 560, 350),
-      kf(9, 760, 520, 20), kf(12, 812, 400, 300),
+      kf(0, 648, 744, 270), kf(1.9, 648, 648, 355), kf(3, 702, 642, 270), kf(6, 702, 558, 275),
+      kf(7.9, 708, 492, 335), kf(9, 744, 474, 355), kf(10.5, 810, 468, 270), kf(12, 810, 402, 280),
     ],
   },
   {
     id: 'a-in', handle: 'ATK-2', team: 'attack', role: 'IN',
     path: [
-      kf(0, 520, 900, 300), kf(3, 620, 800, 320), kf(6, 650, 590, 350),
-      kf(9, 730, 525, 15), kf(12, 800, 430, 305),
+      kf(0, 618, 768, 285), kf(2.2, 648, 648, 10), kf(2.8, 684, 654, 45), kf(3, 690, 660, 285),
+      kf(6, 714, 582, 265), kf(8.8, 702, 486, 315), kf(9, 708, 480, 355), kf(12, 792, 474, 320),
     ],
   },
   {
     id: 'a-ct', handle: 'ATK-3', team: 'attack', role: 'CT',
     path: [
-      kf(0, 430, 880, 310), kf(3, 590, 820, 330), kf(6, 615, 650, 350),
-      kf(9, 700, 530, 10), kf(12, 790, 470, 320),
+      kf(0, 558, 774, 335), kf(3, 648, 732, 270), kf(4.9, 648, 648, 335), kf(6, 690, 630, 280),
+      kf(9, 702, 540, 275), kf(10.7, 708, 492, 350), kf(12, 744, 486, 0),
     ],
   },
   {
     id: 'a-se', handle: 'ATK-4', team: 'attack', role: 'SE',
     path: [
-      kf(0, 560, 910, 290), kf(3, 640, 840, 300), kf(6, 660, 700, 330),
-      kf(9, 670, 560, 0), kf(12, 740, 520, 350),
+      kf(0, 522, 744, 10), kf(3, 612, 756, 300), kf(3.8, 636, 714, 280), kf(5, 648, 648, 5),
+      kf(5.9, 696, 654, 45), kf(6, 702, 660, 285), kf(9, 720, 588, 260), kf(12, 702, 498, 300),
     ],
   },
   {
     id: 'a-op', handle: 'ATK-5', team: 'attack', role: 'OP',
     path: [
-      kf(0, 400, 870, 300), kf(3, 580, 840, 310), kf(6, 600, 700, 340),
-      kf(9, 620, 580, 5), kf(12, 640, 540, 10),
+      kf(0, 468, 798, 355), kf(3, 588, 786, 305), kf(4.2, 636, 720, 280), kf(5.3, 648, 648, 0),
+      kf(5.5, 666, 648, 70), kf(6, 678, 678, 280), kf(9, 690, 612, 280), kf(11.7, 708, 492, 0),
+      kf(12, 720, 492, 0),
     ],
   },
 
@@ -126,36 +127,36 @@ export const ROSTER: readonly RosterPlayer[] = [
   {
     id: 'd-op', handle: 'DEF-1', team: 'defense', role: 'OP',
     path: [
-      kf(0, 812, 500, 190), kf(3, 812, 498, 192), kf(6, 816, 492, 196),
-      kf(9, 802, 478, 202), kf(12, 794, 462, 208),
+      kf(0, 888, 480, 180), kf(3, 885, 480, 180), kf(6, 882, 486, 182), kf(9, 876, 486, 184),
+      kf(12, 864, 480, 184),
     ],
   },
   {
     id: 'd-heaven', handle: 'DEF-2', team: 'defense', role: 'SE',
     path: [
-      kf(0, 652, 200, 130), kf(3, 656, 206, 134), kf(6, 660, 212, 138),
-      kf(9, 666, 218, 128), kf(12, 672, 222, 124),
+      kf(0, 816, 258, 90), kf(3, 819, 258, 95), kf(6, 822, 264, 100), kf(9, 828, 264, 105),
+      kf(12, 834, 264, 108),
     ],
   },
   {
     id: 'd-site', handle: 'DEF-3', team: 'defense', role: 'CT',
     path: [
-      kf(0, 760, 282, 225), kf(3, 756, 288, 220), kf(6, 750, 296, 212),
-      kf(9, 744, 304, 200), kf(12, 752, 312, 186),
+      kf(0, 798, 330, 110), kf(3, 792, 336, 108), kf(6, 792, 348, 100), kf(9, 786, 354, 90),
+      kf(12, 792, 366, 80),
     ],
   },
   {
     id: 'd-mid', handle: 'DEF-4', team: 'defense', role: 'IN',
     path: [
-      kf(0, 490, 460, 95), kf(3, 492, 478, 90), kf(6, 498, 508, 70),
-      kf(9, 520, 540, 35), kf(12, 548, 556, 20),
+      kf(0, 486, 402, 90), kf(3, 486, 414, 90), kf(6, 486, 432, 80), kf(9, 504, 450, 60),
+      kf(12, 522, 480, 45),
     ],
   },
   {
     id: 'd-b', handle: 'DEF-5', team: 'defense', role: 'DU',
     path: [
-      kf(0, 250, 762, 20), kf(3, 258, 748, 15), kf(6, 276, 712, 350),
-      kf(9, 300, 668, 340), kf(12, 318, 620, 335),
+      kf(0, 204, 330, 20), kf(3, 210, 324, 20), kf(6, 228, 312, 25), kf(9, 246, 312, 30),
+      kf(12, 240, 318, 35),
     ],
   },
 ]

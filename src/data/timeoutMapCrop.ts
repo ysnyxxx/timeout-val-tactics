@@ -20,34 +20,34 @@ import type { CalloutScript, Vec2 } from '../types/tactics.ts'
  */
 export const MARK_GEOMETRY = {
   /** Stroke width of the bold route arrow. */
-  arrowStroke: 11,
+  arrowStroke: 8,
   /**
    * How far the arrowhead reaches past the line's end point, and its
    * perpendicular half-height. The marker is sized in stroke-width units, so
    * it is far larger than the line's own half-stroke.
    */
-  arrowHead: 34,
+  arrowHead: 25,
   /** Radius of each numbered utility circle. */
-  utilityRadius: 46,
+  utilityRadius: 30,
   /** Stroke width of those circles. */
-  utilityStroke: 5,
+  utilityStroke: 4,
   /** Half-extent of the warning X cross arms. */
-  warningArm: 26,
+  warningArm: 18,
   /** Stroke width of the warning X. */
-  warningStroke: 11,
+  warningStroke: 8,
   /** Font size of the marker captions ("1 · DART"). */
-  labelFontSize: 27,
+  labelFontSize: 20,
   /** Gap between a marker's edge and the top of its caption. */
-  labelGap: 15,
+  labelGap: 10,
   /**
    * Generous half-width for a caption. Sized for the longest string we author
    * ("✕ HEAVEN OP") so a label can never push outside the crop.
    */
-  labelHalfWidth: 105,
+  labelHalfWidth: 80,
 } as const
 
 /** Smallest square crop we allow, so a tight play never zooms absurdly. */
-export const MIN_CROP = 420
+export const MIN_CROP = 320
 
 /** Breathing room around the whole play, in map units. */
 export const CROP_PADDING = 70
@@ -113,7 +113,7 @@ export function markExtentsFor(script: CalloutScript): readonly Extent[] {
  * Fit a square box around the ENTIRE play: arrow tail, arrow head, both
  * numbered circles, the warning X, and every caption, plus padding.
  *
- * The full 1000x1000 schematic leaves the route in one corner at demo size.
+ * The full 1000x1000 map leaves the route in one corner at demo size.
  * Framing just the play makes the call roughly twice as large on screen, which
  * is what a coach - and a judge watching a compressed video - needs.
  *

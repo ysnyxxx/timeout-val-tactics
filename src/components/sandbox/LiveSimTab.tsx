@@ -2,7 +2,7 @@ import { Info, Send, Target } from 'lucide-react'
 
 import type { OperatorNode, PredictionResult } from '../../types/tactics.ts'
 import type { SightlineResult } from '../../engine/raycast.ts'
-import { OCCLUSION_SENSITIVITY, REACTION_LABELS } from '../../engine/reactionModel.ts'
+import { REACTION_LABELS } from '../../engine/reactionModel.ts'
 import { INSUFFICIENT_DATA_THRESHOLD, LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
 import {
   CastOriginNote,
@@ -10,6 +10,7 @@ import {
   ElevatedAngleWarning,
   SampleCountBadge,
 } from '../common/SampleBadges.tsx'
+import { GameIcon } from '../common/GameIcons.tsx'
 
 interface LiveSimTabProps {
   readonly operator: OperatorNode | null
@@ -34,12 +35,12 @@ export function LiveSimTab(props: LiveSimTabProps) {
   return (
     <div className="panel__body stack" style={{ gap: 11 }}>
       {props.sightline?.elevatedAngleUnblockedWarning === true && (
-        <ElevatedAngleWarning operatorLabel={props.operator?.label ?? 'This operator'} />
+        <ElevatedAngleWarning operatorLabel={props.operator?.label ?? 'This OP'} />
       )}
 
       {/* ---- Hero KPI ---- */}
       <section className="hero-kpi">
-        <div className="hero-kpi__label">Planar LOS Blocked</div>
+        <div className="hero-kpi__label"><GameIcon name="operator" size={14} /> OP view blocked</div>
         <div className="hero-kpi__value mono">
           {blocked.toFixed(0)}
           <span className="hero-kpi__unit">%</span>
@@ -48,29 +49,29 @@ export function LiveSimTab(props: LiveSimTabProps) {
           <div className="hero-kpi__fill" style={{ width: `${blocked}%` }} />
         </div>
         <div className="hero-kpi__foot">
-          <span>2D approx. · area-based</span>
-          <span>{props.operator?.label ?? 'No operator selected'}</span>
+          <span>Estimate</span>
+          <span>{props.operator?.label ?? 'No OP picked'}</span>
         </div>
       </section>
 
       <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-        <div className="kpi" title={`Most likely reaction, from n=${n} matching rounds`}>
-          <div className="kpi__label">Top Reaction</div>
+        <div className="kpi" title={`From ${n} rounds`}>
+          <div className="kpi__label">They will likely</div>
           <div className={`kpi__value${showNumbers ? '' : ' kpi__value--text'}`}>
-            {showNumbers ? REACTION_LABELS[top.reaction] : 'No estimate'}
+            {showNumbers ? REACTION_LABELS[top.reaction] : 'Not sure'}
           </div>
-          <div className="kpi__sub">n={n}</div>
+          <div className="kpi__sub">{n} rounds</div>
         </div>
-        <div className="kpi" title="Derived from the blocked share - not a measured timing">
-          <div className="kpi__label">Timing Window</div>
+        <div className="kpi" title="Our guess from how much is blocked">
+          <div className="kpi__label">Time you get</div>
           <div className="kpi__value">{timingWindow(blocked)}</div>
-          <div className="kpi__sub">derived</div>
+          <div className="kpi__sub">estimate</div>
         </div>
       </div>
 
       {/* ---- Reaction bars: name, n, percentage. Nothing else. ---- */}
       <section>
-        <h3 className="panel__title">Predicted Reaction</h3>
+        <h3 className="panel__title">What they do next</h3>
         {props.predictions.map((result, index) => (
           <div className="reaction" key={result.reaction}>
             <div className="reaction__head">
@@ -88,9 +89,7 @@ export function LiveSimTab(props: LiveSimTabProps) {
 
             {result.probability === null ? (
               <p className="reaction__refusal">
-                Observed {result.observedCount} of {result.sampleCount} rounds — below
-                our {INSUFFICIENT_DATA_THRESHOLD}-round minimum, so no bar is drawn.
-                This is a <strong>data gap</strong>, not a prediction of zero.
+                Not enough data ({result.sampleCount} rounds).
               </p>
             ) : (
               <div className="bar">
@@ -109,36 +108,26 @@ export function LiveSimTab(props: LiveSimTabProps) {
       <div className="notice notice--info">
         <Target size={15} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} />
         <span>
-          <strong>Counter tip.</strong> {props.counterTip}
+          <strong>Tip:</strong> {props.counterTip}
         </span>
       </div>
 
       {/* ---- Methodology: collapsed by default, never removed. ---- */}
       <details className="methodology">
         <summary>
-          <Info size={13} aria-hidden /> Methodology &amp; evidence
+          <Info size={13} aria-hidden /> How it works
         </summary>
         <div className="methodology__body">
           <p>
-            <strong>How the bars are produced.</strong> We take each reaction&apos;s raw
-            share of the matching rounds, then adjust it for how much of the angle is
-            currently smoked off. The adjustment is a <strong>hand-set prior</strong>,
-            not a model fitted to data:{' '}
-            {Object.entries(OCCLUSION_SENSITIVITY)
-              .map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`)
-              .join(', ')}
-            .
+            <strong>Bars:</strong> what they did in past rounds, changed a bit by how much
+            your smoke blocks. How much it changes is our guess, not match data.
           </p>
           <p>
-            <strong>Sample-size rules.</strong> Every percentage carries its{' '}
-            <code>n</code>. Below {LOW_SAMPLE_THRESHOLD} rounds an estimate is tagged{' '}
-            <em>Low sample</em>. Below {INSUFFICIENT_DATA_THRESHOLD} we show no number
-            at all.
+            <strong>Rounds:</strong> under {LOW_SAMPLE_THRESHOLD} shows &quot;Few rounds&quot;.
+            Under {INSUFFICIENT_DATA_THRESHOLD} shows no number.
           </p>
           <p>
-            <strong>Geometry.</strong> Blocked share is a 2D planar approximation over
-            two elevation planes, not exact in-game occlusion. Only Smoke occludes;
-            Flash and Recon Dart are coverage aids.
+            <strong>Blocked %:</strong> an estimate from a flat map. Only smokes block the view.
           </p>
           {props.predictions.map((result) => (
             <p key={result.reaction} className="methodology__evidence">

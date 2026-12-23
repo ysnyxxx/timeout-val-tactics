@@ -3,29 +3,25 @@ import { CircleHelp } from 'lucide-react'
 import { Modal } from '../common/Modal.tsx'
 
 const SHORTCUTS: readonly (readonly [string, string])[] = [
-  ['Ctrl / Cmd + Z', 'Undo the last placement, move, resize or delete'],
-  ['Delete / Backspace', 'Delete the selected utility'],
-  ['Space + drag', 'Pan the map canvas'],
-  ['Mouse wheel', 'Zoom in and out'],
-  ['Spacebar (in Timeout)', 'Pause or resume the 60-second countdown'],
-  ['Escape', 'Close a dialog, or cancel the armed utility'],
+  ['Ctrl / Cmd + Z', 'Undo'],
+  ['Delete / Backspace', 'Delete the picked skill'],
+  ['Space + drag', 'Move the map'],
+  ['Mouse wheel', 'Zoom'],
+  ['Spacebar (in Timeout)', 'Pause the timer'],
+  ['Escape', 'Close or cancel'],
 ]
 
 export function HelpModal({ onClose }: { readonly onClose: () => void }) {
   return (
-    <Modal title="Help & Shortcuts" icon={<CircleHelp size={17} />} onClose={onClose}>
+    <Modal title="Help" icon={<CircleHelp size={17} />} onClose={onClose}>
       <section>
-        <h3 className="panel__title">Quick guide</h3>
+        <h3 className="panel__title">How to use</h3>
         <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
-          <li>Pick an opponent, side and site in the top bar.</li>
-          <li>Load a preset, or arm a utility on the left and click the map.</li>
-          <li>Drag the smoke and watch the Operator sightline re-clip live.</li>
-          <li>
-            Use <strong>Hold to Compare</strong> to flash the unblocked baseline.
-          </li>
-          <li>
-            Hit <strong>CALL TIMEOUT [60s]</strong> for the match-day HUD.
-          </li>
+          <li>Pick the enemy team, side and site at the top.</li>
+          <li>Load a setup, or pick a skill and click the map.</li>
+          <li>Drag the smoke to block the red OP view.</li>
+          <li>Hold <strong>Hold to compare</strong> to see it without your smoke.</li>
+          <li>Press <strong>CALL TIMEOUT [60s]</strong> during a match.</li>
         </ol>
       </section>
 
@@ -49,22 +45,25 @@ export function HelpModal({ onClose }: { readonly onClose: () => void }) {
         <h3 className="panel__title">How to read the map</h3>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7 }}>
           <li>
-            <strong>Solid walls</strong> are full height. <strong>Dashed walls</strong>{' '}
-            are half height — a raised observer sees over them.
+            Turn on <strong>Walls</strong> to see what blocks view.{' '}
+            <strong>Dashed yellow</strong> is low cover. Players up high see over it.
           </li>
-          <li>
-            A <strong>dashed utility circle</strong> is on the elevated plane; a solid
-            one is at ground level.
-          </li>
-          <li>
-            Only <strong>Smoke</strong> occludes line of sight. Flash and Recon Dart are
-            drawn as coverage aids and do not block the raycast.
-          </li>
-          <li>
-            <strong>ANGLE OPEN</strong> over an Operator means your ground smoke does
-            not reach that elevated angle.
-          </li>
+          <li><strong>Dashed circle</strong> = raised. Solid circle = on the ground.</li>
+          <li>Only <strong>Smoke</strong> blocks view.</li>
+          <li><strong>CAN SEE YOU</strong> = your smoke is too low for that OP.</li>
         </ul>
+      </section>
+
+      <section>
+        <h3 className="panel__title">Credits</h3>
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6 }}>
+          Map from{' '}
+          <a href="https://github.com/SunkenInTime/icarus">Icarus</a>, Copyright 2026 Dara
+          Adedeji, Apache License 2.0. TIMEOUT isn&apos;t endorsed by Riot Games and
+          doesn&apos;t reflect the views or opinions of Riot Games or anyone officially
+          involved in producing or managing Riot Games properties. Riot Games and all
+          associated properties are trademarks or registered trademarks of Riot Games, Inc.
+        </p>
       </section>
     </Modal>
   )

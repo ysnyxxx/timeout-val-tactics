@@ -366,7 +366,7 @@ describe('computeReactionDistribution', () => {
         expect(r.lowSample).toBe(true)
         expect(r.probability).not.toBeNull()
         expect(r.sampleCount).toBe(n)
-        expect(r.evidenceNote).toContain('LOW SAMPLE')
+        expect(r.evidenceNote).toContain('Few rounds')
       }
     }
   })
@@ -380,7 +380,7 @@ describe('computeReactionDistribution', () => {
     for (const r of results) {
       expect(r.lowSample).toBe(false)
       expect(r.insufficientData).toBe(false)
-      expect(r.evidenceNote).not.toContain('LOW SAMPLE')
+      expect(r.evidenceNote).not.toContain('Few rounds')
     }
   })
 

@@ -30,21 +30,19 @@ stroke pattern). The palette is cyan → yellow → magenta with no red/green ax
 
 All colour lives in `:root`. Change a token and every layer follows.
 
-### Floorplan surfaces
+### Map surfaces
 | Token | Default | Used for |
 | --- | --- | --- |
-| `--fp-void` | `#0b0d10` | Matte void behind the map, and text halos |
-| `--fp-floor` | `#4a4f55` | The walkable silhouette fill |
-| `--fp-floor-hi` | `#555b62` | Reserved for a lighter floor tier |
-| `--fp-edge` | `#c8ced6` | The 1.5-unit perimeter stroke |
-| `--fp-cover` | `#6b727b` | Cover-crate outlines |
-| `--fp-cover-fill` | `rgba(200,206,214,.08)` | Cover-crate fill |
-| `--fp-plant` | `#7f8f6a` | A/B plant-zone dashed outline (muted olive) |
-| `--fp-plant-fill` | `rgba(146,163,118,.17)` | Plant-zone fill |
-| `--fp-spawn-fill` | `rgba(94,128,132,.15)` | Spawn tint (muted teal) |
-| `--fp-elevated` | `#8c9bb5` | HEAVEN / CATWALK hatch + outline |
-| `--fp-label` | `#aab3bf` | Area captions |
-| `--fp-label-dim` | `#7d858f` | Spawn captions |
+| `--bp-bg` | `#101c2e` | Map backdrop and text halos |
+| `--bp-bg-2` | `#14243a` | Centre of the backdrop |
+| `--bp-grid` | `#172840` | Fine grid |
+| `--bp-grid-major` | `#1b2d4d` | Heavy grid |
+| `--bp-floor` | `#6b5646` | Floor |
+| `--bp-edge` | `#33261d` | Lower edge of the floor |
+| `--bp-wall-top` | `#f3dcc2` | Wall lines |
+| `--bp-label` | `#f4efe8` | Callout names |
+| `--bp-elevated` | `#d3c4ff` | Raised places and ELEV tags |
+| `--bp-plant` | `#ffffff` | Plant sites |
 
 ### Team tokens
 | Token | Default | Used for |
@@ -65,30 +63,27 @@ so the two sides stay separable without colour. Keep that if you retint.
 Shared by the Sandbox canvas and the Timeout map. Each caller passes an
 `idPrefix` (`"sbx"` / `"to"`) because SVG ids are document-global.
 
-### `Floorplan.tsx`
+### `BlueprintLayers.tsx`
 | Component | Renders |
 | --- | --- |
-| `FloorplanDefs` | Gradients and patterns: `-elev` hatch, `-smoke`, `-flash`, `-cone`, `-atk-cone`, `-def-cone` |
-| `FloorplanVoid` | The matte backdrop |
-| `FloorplanSurface` | **The unified silhouette.** Painted in two passes — stroke+fill underneath, floor fill on top — so only the outer ~1.5 units of stroke survive. That is what produces one continuous perimeter with no seams across doorways. Do not add a per-rect stroke; it will draw seams. |
-| `FloorplanZones` | Plant sites, spawns, hatched elevated shelves |
-| `FloorplanCover` | Thin dashed crate outlines |
-| `FloorplanLabels` | Callout captions with `paintOrder="stroke"` halos |
-| `UtilityGraphic` | Smoke swirl, Recon sonar, Flash burst |
+| `BlueprintDefs` | All gradients/patterns: `-bg`, `-grid`, `-grid-major`, `-smoke`, `-flash`, `-cone`, `-glow` |
+| `BlueprintBackground` | Base gradient + both grid layers |
+| `BlueprintRegions` | Playable floor and plant sites |
+| `BlueprintWalls` | The drawn lines. `emphasize` marks the ones that block sight, dashed when only at ground level |
+| `BlueprintCallouts` | Callout names from `MAP_CALLOUTS`, with `paintOrder="stroke"` halos |
+| `UtilityGraphic` | Smoke (swirl + rotating dashed rim), Recon (sonar pulse rings), Flash (burst + spokes) |
+
+Map geometry is data, not markup: `src/data/maps/ascentGeometry.ts`, generated
+by `scripts/build_map_geometry.py`. Callouts are `MAP_CALLOUTS` in
+`src/data/sampleData.ts`.
 
 ### `PlayerTokens.tsx`
 `TOKEN_R` (15) sets token size. Classes: `.token`, `.token--dim` (the nine
 non-Operator players when focus mode is on), `.token--focus`, `.token__halo`
 (pulsing ring on the active Operator).
 
-### Map data lives in `src/data/floorplan.ts`
-`WALKABLE` (rooms), `COVER`, `ZONES`, `FLOOR_LABELS`. **Walls are computed
-from `WALKABLE` by `buildFloorplanWalls()`** — there is no second wall list to
-keep in sync, and `floorplan.test.ts` asserts no sightline escapes the floor.
-
-> ⚠️ Two rules the tests enforce, so edits fail loudly rather than silently:
-> rooms must **overlap** (a shared edge is read as a wall and seals a
-> doorway), and captions must not collide.
+Player paths are `ROSTER` in `src/data/roster.ts`. `roster.test.ts` checks that
+nobody leaves the floor or walks through a wall.
 
 ### Scrubber — `src/components/sandbox/RoundScrubber.tsx`
 Classes: `.scrub`, `.scrub__play`, `.scrub__track`, `.scrub__segments`,
@@ -123,18 +118,19 @@ The palette is built to be safe but has not been **verified** under simulation.
 ~30 minutes with Chrome DevTools → Rendering → Emulate vision deficiencies.
 Check: Timeout timer phases, the three ranked reaction bars (they also differ
 by stripe pattern — confirm it's visible at panel width), the magenta cone over
-the slate floor, and the new `--bp-elevated` hatch.
+the slate floor, and the `--bp-elevated` callouts.
 
 ### b. Icon stroke weights
 `lucide-react` renders at `strokeWidth={2}` and sits slightly light against the
 650-weight panel type. Try `2.25` on top-bar and left-panel icons.
 
 ### c. Map art enrichment (time-boxed)
-Edit `MAP_REGIONS` / `SCHEMATIC_WALLS` only. **Keep the 1000×1000 space** and
+Change styles in `BlueprintLayers.tsx`; don't hand-edit the generated geometry.
+**Keep the 1000×1000 space** and
 **keep `blocks: ['ground']` vs `['ground','elevated']`** — that distinction is
 load-bearing, not decorative, and the elevation-honesty tests depend on it.
-**Never trace or import Riot map art**; the README's "zero copyrighted assets"
-claim depends on it. Run `npm test` after any geometry change.
+The map is adapted from Icarus (Apache-2.0): keep `NOTICE` and the credit in the
+README, and don't add in-game images. Run `npm test` after any geometry change.
 
 ### d. Devpost cover image
 Suggestion: the Timeout HUD mid-countdown with the cropped blueprint map and
@@ -151,15 +147,11 @@ the big callout script.
 
 ## Fixed in Sprint 5
 
-- ✅ Disconnected boxes and the square outer frame are gone — one unified,
-  connected silhouette with a crisp 1.5-unit perimeter
-- ✅ Thick rounded pipe walls removed; occluders are now the floor edge
-  itself, computed from the silhouette (1:1 with what you can see)
-- ✅ HEAVEN/A SITE and MID/CATWALK label collisions fixed, and a test now
-  fails if any two captions overlap
+- ✅ The hand-drawn map is replaced by the real Ascent floor plan
+- ✅ The edge of the floor blocks sight, so no sightline leaves the map
 - ✅ Full 5v5: ten original circular role tokens with radar view cones,
   plus a focus toggle that dims the nine non-Operator players
 - ✅ Round scrubber with play/pause, 0.5×/1× speed, four phase segments and
   tick markers; player positions interpolate deterministically from it
 - ✅ Top-centre score / phase chip
-- ✅ Timeout map uses the same floorplan, crop and markers
+- ✅ Timeout map uses the same map, crop and markers

@@ -15,15 +15,15 @@ export function ExportModal(props: ExportModalProps) {
     <Modal title="Export" icon={<Share2 size={17} />} onClose={props.onClose}>
       <div className="row" style={{ gap: 8 }}>
         <button onClick={props.onDownloadPng}>
-          <Download size={14} /> Download Tactical PNG
+          <Download size={14} /> Save image
         </button>
         <button onClick={props.onCopyBrief}>
-          <Copy size={14} /> Copy Text Brief
+          <Copy size={14} /> Copy text
         </button>
       </div>
 
       <div>
-        <h3 className="panel__title">Brief preview</h3>
+        <h3 className="panel__title">Preview</h3>
         <pre
           style={{
             margin: 0,

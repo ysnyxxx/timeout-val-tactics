@@ -393,9 +393,9 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--bp-plant);
+  color: var(--accent);
   background: rgba(11, 18, 32, 0.9);
-  border: 1px solid var(--bp-plant);
+  border: 1px solid var(--accent);
   border-radius: 999px;
   padding: 3px 10px;
   white-space: nowrap;
@@ -477,3 +477,4 @@
     animation: none;
   }
 }
+.to-map__legend { background: rgb(10 14 20 / 82%); padding: 4px 8px; border-radius: var(--radius-sm); }

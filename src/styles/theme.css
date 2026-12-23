@@ -34,30 +34,21 @@
   --ok: #38bdf8;
   --bad: #fb4d7d;
 
-  /* Tactical floorplan — matte void + unified gray silhouette */
-  --fp-void: #0b0d10;
-  --fp-floor: #4a4f55;
-  --fp-floor-hi: #555b62;
-  --fp-edge: #c8ced6;
-  --fp-cover: #6b727b;
-  --fp-cover-fill: rgba(200, 206, 214, 0.08);
-  --fp-plant: #7f8f6a;
-  --fp-plant-fill: rgba(146, 163, 118, 0.17);
-  --fp-spawn-fill: rgba(94, 128, 132, 0.15);
-  --fp-elevated: #8c9bb5;
-  --fp-label: #aab3bf;
-  --fp-label-dim: #7d858f;
+  /* Blueprint map surfaces - deep slate tactical plan */
+  --bp-bg: #101c2e;
+  --bp-bg-2: #14243a;
+  --bp-grid: #172840;
+  --bp-grid-major: #1b2d4d;
+  --bp-floor: #6b5646;
+  --bp-edge: #33261d;
+  --bp-wall-top: #f3dcc2;
+  --bp-label: #f4efe8;
+  --bp-elevated: #d3c4ff;
+  --bp-plant: #ffffff;
 
   /* Team tokens */
   --team-atk: #2dd4bf;
   --team-def: #fb7185;
-
-  /* Legacy blueprint aliases, still used by a few accents */
-  --bp-bg: #0b0d10;
-  --bp-bg-2: #0f172a;
-  --bp-elevated: #a78bfa;
-  --bp-plant: #38bdf8;
-  --bp-label: #aab3bf;
   /* Map layer colours */
   --map-wall: #46587a;
   --map-wall-half: #6b7fa6;

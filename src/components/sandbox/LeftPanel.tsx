@@ -1,10 +1,7 @@
 import {
-  Cloud,
   Eye,
   Grid3x3,
   Pin,
-  Radar,
-  Sparkles,
   Tag,
   Trash2,
   Undo2,
@@ -14,6 +11,7 @@ import {
 
 import type { LayerToggles, SandboxPreset, UtilityKind } from '../../types/tactics.ts'
 import { SANDBOX_PRESETS } from '../../data/sampleData.ts'
+import { GameIcon } from '../common/GameIcons.tsx'
 
 interface LeftPanelProps {
   readonly armed: UtilityKind | null
@@ -33,10 +31,10 @@ interface LeftPanelProps {
 }
 
 /** Molt/Delay is deliberately absent - it is cut from MVP scope. */
-const UTILITIES: readonly { kind: UtilityKind; label: string; Icon: typeof Cloud }[] = [
-  { kind: 'smoke', label: 'Smoke', Icon: Cloud },
-  { kind: 'flash', label: 'Flash', Icon: Sparkles },
-  { kind: 'recon', label: 'Recon Dart', Icon: Radar },
+const UTILITIES: readonly { kind: UtilityKind; label: string }[] = [
+  { kind: 'smoke', label: 'Smoke' },
+  { kind: 'flash', label: 'Flash' },
+  { kind: 'recon', label: 'Recon Dart' },
 ]
 
 const LAYERS: readonly {
@@ -44,10 +42,10 @@ const LAYERS: readonly {
   label: string
   Icon: typeof Eye
 }[] = [
-  { key: 'opSightlines', label: 'OP Sightlines', Icon: Eye },
-  { key: 'castOrigin', label: 'Cast Origin & Aim Cone', Icon: Waypoints },
-  { key: 'wallCollision', label: 'Wall Collision Lines', Icon: Grid3x3 },
-  { key: 'calloutNames', label: 'Callout Names', Icon: Tag },
+  { key: 'opSightlines', label: 'OP view', Icon: Eye },
+  { key: 'castOrigin', label: 'Past skill use', Icon: Waypoints },
+  { key: 'wallCollision', label: 'Walls', Icon: Grid3x3 },
+  { key: 'calloutNames', label: 'Place names', Icon: Tag },
 ]
 
 export function LeftPanel(props: LeftPanelProps) {
@@ -59,19 +57,19 @@ export function LeftPanel(props: LeftPanelProps) {
             className="cta-auto cta-auto--block"
             onClick={props.onAutoCounter}
             disabled={props.autoCounterBusy}
-            title="Solve for the utility placement that takes this angle away"
+            title="Find the best smoke to block this OP"
           >
             <Zap size={16} /> Auto-Counter OP
           </button>
           <p className="panel__hint">
-            Searches real placements with the same raycast the panel uses.
+            Finds the best smoke for you.
           </p>
         </section>
 
         <section className="panel__section">
-          <h3 className="panel__title">Utility</h3>
+          <h3 className="panel__title">Skills</h3>
           <div className="stack">
-            {UTILITIES.map(({ kind, label, Icon }) => {
+            {UTILITIES.map(({ kind, label }) => {
               const left = props.remaining[kind]
               const armed = props.armed === kind
               return (
@@ -83,11 +81,11 @@ export function LeftPanel(props: LeftPanelProps) {
                   onClick={() => props.onArm(armed ? null : kind)}
                   title={
                     left <= 0
-                      ? `No ${label} charges left - clear or delete one first`
-                      : `Click to arm, then click the map to place a ${label}`
+                      ? `No ${label} left`
+                      : `Pick, then click the map`
                   }
                 >
-                  <Icon size={15} />
+                  <GameIcon name={kind} size={18} />
                   {label}
                   <span className="util-btn__count">{left} left</span>
                 </button>
@@ -96,13 +94,13 @@ export function LeftPanel(props: LeftPanelProps) {
           </div>
           <p style={{ fontSize: 11, color: 'var(--fg-2)', margin: '7px 0 0', lineHeight: 1.5 }}>
             {props.armed === null
-              ? 'Select a utility, then click the map to place it. Drag to move.'
-              : `Click the map to place a ${props.armed}. Press Escape to cancel.`}
+              ? 'Pick a skill, then click the map. Drag to move.'
+              : 'Click the map to place it. Esc to cancel.'}
           </p>
         </section>
 
         <section className="panel__section">
-          <h3 className="panel__title">Layers</h3>
+          <h3 className="panel__title">Show on map</h3>
           <div className="stack">
             {LAYERS.map(({ key, label, Icon }) => (
               <button
@@ -122,7 +120,7 @@ export function LeftPanel(props: LeftPanelProps) {
         </section>
 
         <section className="panel__section">
-          <h3 className="panel__title">Presets</h3>
+          <h3 className="panel__title">Setups</h3>
           <div className="stack">
             {SANDBOX_PRESETS.map((preset) => (
               <button
@@ -132,7 +130,7 @@ export function LeftPanel(props: LeftPanelProps) {
                 onClick={() => props.onLoadPreset(preset)}
                 title={preset.description}
               >
-                {preset.name}
+                <GameIcon name={preset.side} /> {preset.name}
               </button>
             ))}
           </div>
@@ -145,7 +143,7 @@ export function LeftPanel(props: LeftPanelProps) {
               className="util-btn"
               onClick={props.onUndo}
               disabled={!props.canUndo}
-              title="Undo the last placement, move, resize or delete (Ctrl+Z)"
+              title="Undo (Ctrl+Z)"
             >
               <Undo2 size={15} /> Undo
               <span className="util-btn__count">Ctrl+Z</span>
@@ -154,17 +152,17 @@ export function LeftPanel(props: LeftPanelProps) {
               className="util-btn"
               onClick={props.onClear}
               disabled={!props.hasUtility}
-              title="Remove all placed utility (undoable)"
+              title="Remove all skills"
             >
-              <Trash2 size={15} /> Clear Utility
+              <Trash2 size={15} /> Clear all
             </button>
             <button
               className="util-btn"
               onClick={props.onPinToTimeout}
               disabled={!props.hasUtility}
-              title="Save this setup as the active recommendation for Timeout mode"
+              title="Use this setup in the timeout"
             >
-              <Pin size={15} /> Pin to Timeout
+              <Pin size={15} /> Save for timeout
             </button>
           </div>
         </section>

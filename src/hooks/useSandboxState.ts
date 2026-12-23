@@ -8,13 +8,13 @@ import type {
   UtilityKind,
   Vec2,
 } from '../types/tactics.ts'
-import { SAMPLE_OPERATORS, SANDBOX_PRESETS } from '../data/sampleData.ts'
+import { SAMPLE_OPERATORS, SANDBOX_PRESETS, SMOKE_RADIUS } from '../data/sampleData.ts'
 import type { SuggestedPlacement } from '../engine/autoCounter.ts'
 import { toPlaced } from '../engine/autoCounter.ts'
 
 /** Default radius per utility kind, in map units. */
 export const UTILITY_RADIUS: Readonly<Record<UtilityKind, number>> = {
-  smoke: 78,
+  smoke: SMOKE_RADIUS,
   flash: 95,
   recon: 120,
 }
@@ -128,7 +128,7 @@ export function useSandboxState() {
       setUtilities((prev) =>
         prev.map((u) =>
           u.id === id
-            ? { ...u, radius: Math.min(200, Math.max(30, u.radius + delta)) }
+            ? { ...u, radius: Math.min(200, Math.max(15, u.radius + delta)) }
             : u,
         ),
       )

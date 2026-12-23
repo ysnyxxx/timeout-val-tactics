@@ -1,0 +1,16 @@
+TIMEOUT includes material adapted from Icarus
+(https://github.com/SunkenInTime/icarus), licensed under the Apache License,
+Version 2.0 (see LICENSES/Apache-2.0.txt):
+
+  Icarus
+  Copyright 2026 Dara Adedeji
+
+Files: src/data/maps/*Geometry.ts, scripts/map_places.py
+Changes: the drawing was converted from SVG to TypeScript data and recoloured,
+and wall segments were derived from the drawing and Icarus's height model.
+
+VALORANT map designs belong to Riot Games. TIMEOUT is not endorsed by Riot Games.
+
+The agent portraits in src/assets/agents/ and the ability icons in
+src/assets/abilities/ are Riot Games' artwork, copied from the Icarus repository.
+They are not covered by the Apache License or by this project's own license.

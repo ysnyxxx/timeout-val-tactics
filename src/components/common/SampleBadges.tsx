@@ -3,13 +3,13 @@ import { AlertTriangle, CircleSlash, Info, Layers } from 'lucide-react'
 import type { PredictionResult } from '../../types/tactics.ts'
 
 /**
- * The "n=" chip. Shown next to EVERY percentage in the app - a coach must
+ * The round-count chip. Shown next to EVERY percentage in the app - a coach must
  * always be able to see how many rounds a number rests on.
  */
 export function SampleCountBadge({ n }: { readonly n: number }) {
   return (
-    <span className="reaction__n" title={`Based on ${n} matching round(s)`}>
-      n={n}
+    <span className="reaction__n" title={`From ${n} rounds`}>
+      {n} rounds
     </span>
   )
 }
@@ -22,20 +22,20 @@ export function ConfidencePill({ result }: { readonly result: PredictionResult }
   if (result.insufficientData) {
     return (
       <span className="pill pill--none">
-        <CircleSlash size={11} aria-hidden /> Insufficient data
+        <CircleSlash size={11} aria-hidden /> Not enough data
       </span>
     )
   }
   if (result.lowSample) {
     return (
       <span className="pill pill--low">
-        <AlertTriangle size={11} aria-hidden /> Low sample
+        <AlertTriangle size={11} aria-hidden /> Few rounds
       </span>
     )
   }
   return (
     <span className="pill pill--ok">
-      <Info size={11} aria-hidden /> n ok
+      <Info size={11} aria-hidden /> Good data
     </span>
   )
 }
@@ -52,11 +52,8 @@ export function ElevatedAngleWarning({ operatorLabel }: { readonly operatorLabel
     <div className="notice notice--warn" role="alert">
       <AlertTriangle size={15} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} />
       <span>
-        <strong>Angle still open.</strong> {operatorLabel} is on an{' '}
-        <strong>elevated</strong> plane. Your ground-level smoke does{' '}
-        <strong>not</strong> block this sightline. Use the{' '}
-        <em>Elevate</em> control on the smoke only if it genuinely reaches that
-        height.
+        <strong>OP can still see.</strong> {operatorLabel} is up high and your smoke is too
+        low. Raise the smoke if it can really reach.
       </span>
     </div>
   )
@@ -68,10 +65,8 @@ export function CastOriginNote() {
     <div className="notice notice--elevated">
       <Layers size={15} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} />
       <span>
-        <strong>Cast Origin + Aim Cone</strong> is real recorded data (where the
-        player stood and looked). The <strong>landing zone</strong> you place in
-        the sandbox is your own simulation - GRID does not record where an
-        ability landed.
+        Cones show where players stood and aimed. Where your skill lands is your guess, not
+        match data.
       </span>
     </div>
   )

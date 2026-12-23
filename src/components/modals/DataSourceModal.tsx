@@ -47,18 +47,18 @@ export function DataSourceModal(props: DataSourceModalProps) {
           props.onUseUpload(result, file.name)
           props.onToast(`Loaded ${result.accepted.length} events`, 'ok')
         } else {
-          props.onToast('File rejected - see details', 'error')
+          props.onToast('File not accepted', 'error')
         }
       } catch {
         const result: ValidationResult = {
           ok: false,
-          issues: [{ path: '$', message: 'File is not valid JSON.' }],
+          issues: [{ path: '$', message: 'Not a valid JSON file.' }],
           accepted: [],
           filteredCount: 0,
-          summary: 'Invalid JSON - could not parse the file.',
+          summary: 'This file is broken.',
         }
         setStatus(result)
-        props.onToast('Invalid JSON', 'error')
+        props.onToast('This file is broken', 'error')
       }
     }
     reader.readAsText(file)
@@ -74,17 +74,17 @@ export function DataSourceModal(props: DataSourceModalProps) {
     anchor.download = 'timeout-grid-template.json'
     anchor.click()
     URL.revokeObjectURL(url)
-    props.onToast('Template JSON downloaded', 'ok')
+    props.onToast('Example file saved', 'ok')
   }
 
   return (
-    <Modal title="Data Source" icon={<Database size={17} />} onClose={props.onClose}>
+    <Modal title="Data" icon={<Database size={17} />} onClose={props.onClose}>
       <div className="segmented" role="group" aria-label="Data source">
         <button aria-pressed={props.usingSample} onClick={props.onUseSample}>
-          Built-in Sample Data
+          Example data
         </button>
         <button aria-pressed={!props.usingSample} onClick={() => inputRef.current?.click()}>
-          Upload GRID JSON
+          Upload match file
         </button>
       </div>
 
@@ -104,7 +104,7 @@ export function DataSourceModal(props: DataSourceModalProps) {
       >
         <Upload size={22} style={{ color: 'var(--fg-2)' }} />
         <p style={{ margin: '8px 0 10px' }}>
-          Drop a GRID-compatible JSON file here, or
+          Drop a GRID match file (.json) here, or
         </p>
         <button onClick={() => inputRef.current?.click()}>Choose file…</button>
         <input
@@ -148,15 +148,13 @@ export function DataSourceModal(props: DataSourceModalProps) {
       )}
 
       <button onClick={downloadTemplate}>
-        <Download size={14} /> Download Template JSON
+        <Download size={14} /> Download example file
       </button>
 
       <CastOriginNote />
 
       <p style={{ margin: 0, fontSize: 11.5, color: 'var(--fg-2)', lineHeight: 1.6 }}>
-        Rows with <code>in_grid: false</code> are filtered out (rolled-back
-        games), and a file with <code>session_valid: false</code> is rejected
-        outright. GRID dataset files are never committed to this repository.
+        Games marked as cancelled are skipped. Your file stays on this device.
       </p>
     </Modal>
   )

@@ -38,8 +38,8 @@ export const REACTION_KINDS: readonly ReactionKind[] = [
 
 /** Human labels for the Evidence drawer and the OP Profiler. */
 export const REACTION_LABELS: Readonly<Record<ReactionKind, string>> = {
-  retreat: 'Retreat',
-  reposition: 'Reposition',
+  retreat: 'Fall back',
+  reposition: 'Move spot',
   repeek: 'Re-peek',
 }
 
@@ -119,11 +119,7 @@ export function computeReactionDistribution(
   // --- Refusal path: too few samples to say anything at all. ---
   if (insufficientData) {
     const note =
-      n === 0
-        ? 'No historical samples match this situation. No estimate shown.'
-        : `Only ${n} historical sample${n === 1 ? '' : 's'} match this ` +
-          `situation (minimum ${INSUFFICIENT_DATA_THRESHOLD} required). ` +
-          'No estimate shown - this is a data gap, not a prediction of zero.'
+      n === 0 ? 'No rounds like this.' : `Only ${n} round${n === 1 ? '' : 's'} like this. Not enough data.`
 
     return REACTION_KINDS.map((reaction) => ({
       reaction,
@@ -160,21 +156,10 @@ export function computeReactionDistribution(
 
     const basePctText = `${roundTo(baseShare * 100, 1)}%`
     const finalPctText = `${roundTo(probability * 100, 1)}%`
-    const sensitivity = OCCLUSION_SENSITIVITY[reaction]
-    const direction =
-      sensitivity > 0 ? 'up' : sensitivity < 0 ? 'down' : 'unchanged'
-
     const evidenceNote =
-      `${REACTION_LABELS[reaction]}: observed in ${counts[reaction]} of ` +
-      `${n} matching round${n === 1 ? '' : 's'} (${basePctText} raw). ` +
-      `Adjusted ${direction} to ${finalPctText} for ` +
-      `${roundTo(blockedPct, 1)}% planar LOS blocked ` +
-      `(hand-set prior, sensitivity ${sensitivity > 0 ? '+' : ''}` +
-      `${sensitivity}; 2D approx., not fitted to data).` +
-      (lowSample
-        ? ` LOW SAMPLE: n=${n} is below ${LOW_SAMPLE_THRESHOLD} - treat as` +
-          ' directional only.'
-        : '')
+      `${REACTION_LABELS[reaction]}: ${counts[reaction]} of ${n} rounds (${basePctText}). ` +
+      `With ${roundTo(blockedPct, 1)}% blocked, our guess is ${finalPctText}.` +
+      (lowSample ? ' Few rounds, so take it lightly.' : '')
 
     return {
       reaction,
