@@ -3,6 +3,7 @@ import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import { ROSTER_SIZE, TACTIC_MAPS } from '../../data/tactics.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import type { Board, Mark } from './board.ts'
+import { isEffect, LINE_COLORS } from './board.ts'
 import type { PlanItem } from './plan.ts'
 
 /** What this browser remembers between visits. Boards are keyed by map and side. */
@@ -24,8 +25,12 @@ const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : [])
 function isMark(v: unknown): v is Mark {
   if (!isObject(v) || typeof v.id !== 'string') return false
   if (v.kind === 'line') {
-    return typeof v.arrow === 'boolean' && typeof v.dashed === 'boolean' && list(v.points).length > 1 && list(v.points).every(isPoint)
+    return typeof v.arrow === 'boolean' && typeof v.dashed === 'boolean' &&
+      (v.color === undefined || (typeof v.color === 'string' && Object.hasOwn(LINE_COLORS, v.color))) &&
+      (v.wall === undefined || typeof v.wall === 'boolean') &&
+      list(v.points).length > 1 && list(v.points).every(isPoint)
   }
+  if (v.kind === 'effect') return isEffect(v.effect) && isPoint(v.at)
   if (v.kind === 'enemy' || v.kind === 'ally') return isAgent(v.agent) && isPoint(v.at)
   return (v.kind === 'kill' || v.kind === 'cross') && isPoint(v.at)
 }

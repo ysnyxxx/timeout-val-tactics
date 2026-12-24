@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 
 import type { Aim, MapTactics, Phase, Tactic } from '../../data/tactics.ts'
@@ -13,8 +13,10 @@ import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
 import { proUse, sizeOnly } from '../../engine/cast.ts'
 import type { ReachMap } from '../../engine/reach.ts'
 import { distance, nearestFloor } from '../../engine/reach.ts'
-import type { LineMark, Mark, MarkPart } from './board.ts'
+import type { Mark, MarkPart } from './board.ts'
 import { simplify } from './board.ts'
+import type { LineLook } from './tools.ts'
+import { isUndoKey } from './tools.ts'
 import type { UsualSpot } from '../../data/proPlay.ts'
 import { AgentPin, LineShape, MarkView } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
@@ -119,7 +121,7 @@ interface TacticsMapProps {
   /** Deletes a mark or a placed skill. */
   readonly onDelete: (id: string) => void
   /** A line tool is picked; dragging draws instead of moving the map. */
-  readonly drawing: Pick<LineMark, 'arrow' | 'dashed'> | null
+  readonly drawing: LineLook | null
   readonly onDraw: (points: readonly Vec2[]) => void
   /** A skill is waiting for a place; the next click on the map gives it. */
   readonly placing: boolean
@@ -207,6 +209,19 @@ export function TacticsMap(props: TacticsMapProps) {
     return () => svg.removeEventListener('wheel', onWheel)
   }, [zoomIn, zoomOut])
 
+  // Undo during a drag drops the line being drawn. This runs before the undo of the whole board.
+  const onUndoKey = useEffectEvent((event: KeyboardEvent) => {
+    if (stroke === null || !isUndoKey(event)) return
+    event.stopImmediatePropagation()
+    event.preventDefault()
+    setStroke(null)
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onUndoKey(event)
+    window.addEventListener('keydown', listen, true)
+    return () => window.removeEventListener('keydown', listen, true)
+  }, [])
+
   const active = props.plan.find((item) => item.id === props.planId) ?? null
   const dim = selected !== null || active !== null || props.markId !== null || props.placing || props.drawing !== null
   const opacityOf = (t: Tactic) => {
@@ -222,7 +237,7 @@ export function TacticsMap(props: TacticsMapProps) {
   )
   const markView = (mark: Mark) => (
     <MarkView
-      key={mark.id} mark={mark} active={mark.id === props.markId} size={size} toMapPoint={toMapPoint}
+      key={mark.id} mark={mark} active={mark.id === props.markId} size={size} metre={props.reach.metre} toMapPoint={toMapPoint}
       onPick={props.onMark} onMove={props.onMarkMove} onDelete={props.onDelete}
     />
   )
@@ -391,7 +406,7 @@ export function TacticsMap(props: TacticsMapProps) {
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
           {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}
           {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.places} size={size} />}
-          {props.marks.filter((mark) => mark.kind === 'line').map(markView)}
+          {props.marks.filter((mark) => mark.kind === 'line' || mark.kind === 'effect').map(markView)}
           {props.plan.map((item) => (
             <PlanMarker
               key={item.id} item={item} active={item.id === props.planId} size={size} map={props.reach} places={props.places}
@@ -400,7 +415,7 @@ export function TacticsMap(props: TacticsMapProps) {
             />
           ))}
 
-          {props.marks.filter((mark) => mark.kind !== 'line').map(markView)}
+          {props.marks.filter((mark) => mark.kind !== 'line' && mark.kind !== 'effect').map(markView)}
           {stroke !== null && stroke.length > 1 && props.drawing !== null && (
             <LineShape line={{ ...props.drawing, points: simplify(stroke, 5) }} size={size} />
           )}

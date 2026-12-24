@@ -5,8 +5,9 @@ import { agentName } from '../../data/tactics.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import { GameIconShape } from '../common/GameIcons.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
-import type { LineMark, Mark, MarkPart } from './board.ts'
-import { arrowHead, isAgentMark, linePath } from './board.ts'
+import type { Effect, LineMark, Mark, MarkPart } from './board.ts'
+import { arrowHead, EFFECT_SIZES, isAgentMark, LINE_COLORS, linePath } from './board.ts'
+import { EFFECT_ICONS, EFFECT_NAMES } from './effects.ts'
 
 const KEYS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
@@ -14,20 +15,36 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
 const KEY_STEP = 5
 
 export function LineShape({ line, size, active = false }: {
-  readonly line: Pick<LineMark, 'points' | 'arrow' | 'dashed'>
+  readonly line: Pick<LineMark, 'points' | 'arrow' | 'dashed' | 'color' | 'wall'>
   readonly size: number
   readonly active?: boolean
 }) {
   const d = linePath(line.points)
   const head = line.arrow ? arrowHead(line.points, 15 * size) : ''
+  if (line.wall) {
+    return (
+      <g className="tac-effect--wall" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <path d={d} stroke="var(--tac-enemy)" strokeWidth={(active ? 18 : 15) * size} />
+        <path d={d} stroke="#2a1420" strokeWidth={10 * size} />
+        <path d={d} stroke="var(--tac-enemy)" strokeWidth={10 * size} strokeDasharray={`${3 * size} ${9 * size}`} strokeLinecap="butt" />
+      </g>
+    )
+  }
   const width = (active ? 5.5 : 4) * size
+  const color = LINE_COLORS[line.color ?? 'white']
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d={d + head} stroke="#0b0f18" strokeWidth={width + 4 * size} />
-      <path d={d} stroke="var(--tac-mark)" strokeWidth={width} strokeDasharray={line.dashed ? `${11 * size} ${10 * size}` : undefined} />
-      {head !== '' && <path d={head} stroke="var(--tac-mark)" strokeWidth={width} />}
+      <path d={d} stroke={color} strokeWidth={width} strokeDasharray={line.dashed ? `${11 * size} ${10 * size}` : undefined} />
+      {head !== '' && <path d={head} stroke={color} strokeWidth={width} />}
     </g>
   )
+}
+
+/** What an enemy skill covers, at its real size. */
+function EffectArea({ effect, at, metre }: { readonly effect: Effect; readonly at: Vec2; readonly metre: number }) {
+  const r = EFFECT_SIZES[effect] * metre
+  return r === 0 ? null : <circle className={`tac-effect tac-effect--${effect}`} cx={at.x} cy={at.y} r={r} />
 }
 
 /** A small round button beside whatever is picked. */
@@ -77,6 +94,8 @@ export function AgentPin({ agent, tag, color, thick = false }: {
 const markName = (mark: Mark) => {
   if (mark.kind === 'enemy') return `Enemy ${agentName(mark.agent)}`
   if (mark.kind === 'ally') return agentName(mark.agent)
+  if (mark.kind === 'effect') return `Enemy ${EFFECT_NAMES[mark.effect].toLowerCase()}`
+  if (mark.kind === 'line' && mark.wall) return 'Enemy wall'
   if (mark.kind === 'line') return `${mark.dashed ? 'Dashed' : 'Solid'} ${mark.arrow ? 'arrow' : 'line'}`
   return mark.kind === 'kill' ? 'Kill' : 'X mark'
 }
@@ -85,6 +104,8 @@ interface MarkViewProps {
   readonly mark: Mark
   readonly active: boolean
   readonly size: number
+  /** Map units in a metre, for skills drawn at their real size. */
+  readonly metre: number
   readonly toMapPoint: (event: { clientX: number; clientY: number }) => Vec2
   readonly onPick: (id: string) => void
   /** `first` is true once per drag, on the first real move. */
@@ -151,7 +172,7 @@ function DragHandle({ id, part, at, label, toMapPoint, onPick, onMove, children 
 }
 
 /** One mark on the map: drag it to move it, click it to pick it. */
-export function MarkView({ mark, active, size, toMapPoint, onPick, onMove, onDelete }: MarkViewProps) {
+export function MarkView({ mark, active, size, metre, toMapPoint, onPick, onMove, onDelete }: MarkViewProps) {
   const name = markName(mark)
   const start = mark.kind === 'line' ? mark.points[0]! : mark.at
   const end = mark.kind === 'line' ? mark.points.at(-1)! : mark.at
@@ -159,6 +180,7 @@ export function MarkView({ mark, active, size, toMapPoint, onPick, onMove, onDel
 
   return (
     <g>
+      {mark.kind === 'effect' && <EffectArea effect={mark.effect} at={mark.at} metre={metre} />}
       <DragHandle {...drag} part="all" at={start} label={`Move ${name}`}>
         <title>{name}</title>
         {mark.kind === 'line' ? (
@@ -171,6 +193,12 @@ export function MarkView({ mark, active, size, toMapPoint, onPick, onMove, onDel
             <circle r="24" fill="transparent" />
             {isAgentMark(mark) && (
               <AgentPin agent={mark.agent} tag={mark.kind === 'enemy' ? 'ENEMY' : agentName(mark.agent)} color={mark.kind === 'enemy' ? 'var(--tac-enemy)' : 'var(--tac-plan)'} thick={active || mark.kind === 'ally'} />
+            )}
+            {mark.kind === 'effect' && (
+              <>
+                <circle className="tac-ring" r="15" fill="#0b0f18" stroke="var(--tac-enemy)" strokeWidth={active ? 3.6 : 2.2} />
+                <g transform="translate(-9.6 -9.6) scale(0.8)" fill="#fff"><GameIconShape name={EFFECT_ICONS[mark.effect]} /></g>
+              </>
             )}
             {mark.kind === 'kill' && (
               <>
@@ -192,7 +220,7 @@ export function MarkView({ mark, active, size, toMapPoint, onPick, onMove, onDel
           <DragHandle key={part} {...drag} part={part} at={at} label={`Move the ${part} of ${name}`}>
             <g transform={`translate(${at.x} ${at.y}) scale(${size})`}>
               <circle r="18" fill="transparent" />
-              <circle r="7" fill="var(--tac-mark)" stroke="#0b0f18" strokeWidth="2" />
+              <circle r="7" fill={mark.kind === 'line' && mark.wall !== true ? LINE_COLORS[mark.color ?? 'white'] : 'var(--tac-enemy)'} stroke="#0b0f18" strokeWidth="2" />
             </g>
           </DragHandle>
         ))}

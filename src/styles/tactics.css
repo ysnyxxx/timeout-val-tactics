@@ -4,7 +4,6 @@
   --tac-combo: #facc15;
   --tac-plan: #4ade80;
   --tac-enemy: #ff5c69;
-  --tac-mark: #ffffff;
 }
 
 /* One colour per phase, the same on the round line, the map and the lists. */
@@ -284,6 +283,19 @@
 .tac-tools__agents button { padding: 2px; line-height: 0; }
 .tac-tools__agents button:hover { border-color: var(--tac-enemy); }
 .tac-tools .tac-tools__hint { padding: 7px 10px; font-size: 12px; pointer-events: none; }
+.tac-tools__colors { display: flex; gap: 6px; margin-top: 7px; pointer-events: auto; }
+.tac-tools__colors button { width: 24px; height: 24px; padding: 0; border: 2px solid #0b0f18; border-radius: 50%; }
+.tac-tools__colors button[aria-pressed='true'] { outline: 2px solid var(--accent); }
+.tac-tools__skills { display: grid; gap: 4px; padding: 5px; }
+.tac-tools__skills button { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; font-size: 12px; }
+.tac-tools__skills button:hover { border-color: var(--tac-enemy); }
+
+/* Enemy skills put down by hand. */
+.tac-effect { pointer-events: none; stroke: var(--tac-enemy); stroke-width: 2.5; fill: var(--tac-enemy); fill-opacity: 0.3; }
+.tac-effect--smoke { fill: #dfe5f0; fill-opacity: 0.72; }
+.tac-effect--fire { fill: #ff8a1f; fill-opacity: 0.45; }
+.tac-effect--stun { fill: #b28cff; }
+.tac-effect--slow { fill: #6fd3ff; }
 
 @media (max-width: 480px) {
   .tac-tools__agents { margin-top: 48px; max-height: 210px; overflow-y: auto; }

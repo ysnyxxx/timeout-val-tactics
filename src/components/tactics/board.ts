@@ -4,13 +4,23 @@ import type { Vec2 } from '../../types/tactics.ts'
 import type { PlanItem } from './plan.ts'
 import { movePlanItem, ownerOf } from './plan.ts'
 
-/** A drawn path: a solid arrow to go, a dashed one to walk, or a plain line. */
+/** The colours a line can have. The first one is the default. */
+export const LINE_COLORS = {
+  white: '#ffffff', yellow: '#ffd43b', orange: '#ff9f43', red: '#ff5c69', pink: '#f783ff', blue: '#4dabf7', green: '#4ade80',
+} as const
+export type LineColor = keyof typeof LINE_COLORS
+
+/** A drawn path: a solid arrow to go, a dashed one to walk, a plain line, or an enemy wall. */
 export interface LineMark {
   readonly id: string
   readonly kind: 'line'
   readonly points: readonly Vec2[]
   readonly arrow: boolean
   readonly dashed: boolean
+  /** White when left out, as in older saves. */
+  readonly color?: LineColor
+  /** An enemy skill that blocks the way, like a wall of smoke or fire. */
+  readonly wall?: boolean
 }
 
 export interface StampMark {
@@ -18,6 +28,22 @@ export interface StampMark {
   readonly kind: 'kill' | 'cross'
   readonly at: Vec2
 }
+
+/** Enemy skills that can be put on the map without picking an agent. */
+export type Effect = 'smoke' | 'fire' | 'flash' | 'stun' | 'slow' | 'reveal'
+
+export interface EffectMark {
+  readonly id: string
+  readonly kind: 'effect'
+  readonly effect: Effect
+  readonly at: Vec2
+}
+
+/** Radius in metres, taken from the most used skill of each kind. 0 = shown as an icon only. */
+export const EFFECT_SIZES: Readonly<Record<Effect, number>> = {
+  smoke: 4.1, fire: 4.5, flash: 0, stun: 5, slow: 6.5, reveal: 0,
+}
+export const isEffect = (v: unknown): v is Effect => typeof v === 'string' && Object.hasOwn(EFFECT_SIZES, v)
 
 /** An agent, the user's own or an enemy. Its skills are plan items whose `ally` or `enemy` is this mark's id. */
 export interface AgentMark {
@@ -27,7 +53,7 @@ export interface AgentMark {
   readonly at: Vec2
 }
 
-export type Mark = LineMark | StampMark | AgentMark
+export type Mark = LineMark | StampMark | EffectMark | AgentMark
 
 /** The whole mark, or one end of a line. */
 export type MarkPart = 'all' | 'start' | 'end'

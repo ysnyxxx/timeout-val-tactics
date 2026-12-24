@@ -28,7 +28,7 @@ import { AgentPortrait } from './AgentPortrait.tsx'
 import { roofOf } from '../../data/roofs.ts'
 import { nearestFloor, onFloor, reachMap } from '../../engine/reach.ts'
 import { PlanDetail } from './PlanDetail.tsx'
-import type { AgentMark, Board, BoardState } from './board.ts'
+import type { AgentMark, Board, BoardState, LineColor } from './board.ts'
 import { allyOf, changeBoard, EMPTY_BOARD, isAgentMark, keepTeam, moveMark, putAlly, removeFrom, undoBoard } from './board.ts'
 import { AgentMarkDetail } from './AgentMarkDetail.tsx'
 import { EnemyPhases } from './EnemyPhases.tsx'
@@ -37,7 +37,7 @@ import { enemySpots } from '../../data/proPlay.ts'
 import { usePhaseScroll } from '../../hooks/usePhaseScroll.ts'
 import { MarkTools } from './MarkTools.tsx'
 import type { Tool } from './tools.ts'
-import { lineTool } from './tools.ts'
+import { effectTool, isUndoKey, lineTool } from './tools.ts'
 import type { SharedPlan } from './saved.ts'
 import { boardKey, keepShared, loadSaved, storeSaved, writeShared } from './saved.ts'
 import { SharePlan } from './SharePlan.tsx'
@@ -257,6 +257,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const [armed, setArmed] = useState<Armed | null>(null)
   const [planId, setPlanId] = useState<string | null>(null)
   const [tool, setTool] = useState<Tool>('move')
+  const [color, setColor] = useState<LineColor>('white')
   const [markId, setMarkId] = useState<string | null>(null)
   const nextId = useRef(0)
 
@@ -304,6 +305,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const guide = phase === null || agent === null ? null : phaseGuide(map, agent, side, phase)
   const planItem = plan.find((item) => item.id === planId) ?? null
   const mark = marks.find((m) => m.id === markId) ?? null
+  const line = mark?.kind === 'line' && mark.wall !== true ? mark : null
   const marked = mark !== null && isAgentMark(mark) ? mark : null
   const listed = selected === null && planItem === null && marked === null
   const { ref: listRef, onScroll, scrollTo } = usePhaseScroll<Phase>(listed ? (tab === 'timeline' ? `timeline ${agent} ${phase}` : tab) : null, setNear)
@@ -366,11 +368,20 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     setArmed(null)
     if (next !== 'move') select(null)
   }
+  const pickColor = (next: LineColor) => {
+    setColor(next)
+    if (line !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === line.id ? { ...line, color: next } : m)) }))
+  }
+  const effect = effectTool(tool)
+  const look = lineTool(tool)
+  const drawing = look === null || look.wall ? look : { ...look, color }
   const place = (at: Vec2) => {
     if (armed !== null) {
       addItem(armed.agent, armed.ability, at, side === 'attack' ? UP : -UP)
     } else if (tool === 'kill' || tool === 'cross') {
       update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: tool, at }] }))
+    } else if (effect !== null) {
+      update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'effect', effect, at }] }))
     } else if (typeof tool === 'object' && 'ally' in tool) {
       putOnMap(tool.ally, at)
     } else if (typeof tool === 'object' && onFloor(reach, at)) {
@@ -410,7 +421,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const pickedId = planItem?.id ?? mark?.id ?? null
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if ((event.key === 'Delete' || event.key === 'Backspace') && pickedId !== null) remove(pickedId)
-    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') onBoard(undoBoard)
+    if (isUndoKey(event)) {
+      event.preventDefault()
+      onBoard(undoBoard)
+    }
   })
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -423,7 +437,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
         setTool('move')
       }
       // The sandbox stays mounted underneath; don't let undo reach it from here.
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') event.stopImmediatePropagation()
+      if (isUndoKey(event) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z')) event.stopImmediatePropagation()
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
@@ -531,16 +545,16 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           }}
           onMarkMove={(id, part, to, by, first) => update((b) => moveMark(reach, b, id, part, to, by), first)}
           onDelete={remove}
-          drawing={lineTool(tool)}
+          drawing={drawing}
           onDraw={(points) => {
-            const look = lineTool(tool)
-            if (look !== null) update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'line', points, ...look }] }))
+            if (drawing !== null) update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'line', points, ...drawing }] }))
           }}
-          placing={armed !== null || tool === 'kill' || tool === 'cross' || typeof tool === 'object'}
+          placing={armed !== null || tool === 'kill' || tool === 'cross' || effect !== null || typeof tool === 'object'}
           onPlace={place}
         >
           <MarkTools
             tool={tool} onTool={pickTool}
+            color={line?.color ?? (line === null ? color : 'white')} onColor={pickColor} linePicked={line !== null}
             canUndo={board.past.length > 0} onUndo={() => onBoard(undoBoard)}
             canClear={plan.length + marks.length > 0}
             onClear={clear}

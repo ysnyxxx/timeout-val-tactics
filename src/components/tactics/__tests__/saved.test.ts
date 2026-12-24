@@ -81,3 +81,12 @@ it('keeps your own agents and their skills, but not skills of a missing agent', 
   expect(read([])).toEqual({ plan: [], marks: [] })
   expect(read([{ ...ally, kind: 'enemy' }])!.plan).toEqual([])
 })
+
+it('keeps line colors, enemy walls and enemy skills, and drops ones it does not know', () => {
+  const read = (marks: unknown[]) => readSaved(JSON.stringify({ mapId: 'bind', boards: { 'bind-attack': { plan: [], marks } } }))!.boards['bind-attack']!.marks
+  const line = { id: 'l', kind: 'line', arrow: true, dashed: false, points: [{ x: 1, y: 2 }, { x: 3, y: 4 }] }
+  const smoke = { id: 's', kind: 'effect', effect: 'smoke', at: { x: 1, y: 2 } }
+  const good = [line, { ...line, id: 'r', color: 'red' }, { ...line, id: 'w', arrow: false, wall: true }, smoke]
+  expect(read(good)).toEqual(good)
+  expect(read([{ ...line, color: 'url(x)' }, { ...line, wall: 1 }, { ...smoke, effect: 'nuke' }, { ...smoke, at: null }])).toEqual([])
+})
