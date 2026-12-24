@@ -1,0 +1,77 @@
+# What I want in the app
+
+By Lim. Last updated: 24 December 2026.
+
+This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
+
+- ✅ Built = in the code on branch `lim`
+- 🟡 Partly = some of it is built
+- ⬜ Not yet = not started in the app
+
+## Maps
+
+| What I want | Status |
+| --- | --- |
+| Maps stay sharp when you zoom. No PNG maps. | ✅ Built |
+| Grey floor, white lines and yellow plant areas. | ✅ Built |
+| Tactics on every map in ranked now. | 🟡 Partly. Works on Abyss, Ascent, Bind, Corrode, Haven, Lotus and Sunset. Summit has no tactics yet, because there are too few pro matches on it. |
+
+## Agents and tactics
+
+| What I want | Status |
+| --- | --- |
+| Pick an agent and see where pros place or throw each skill. | ✅ Built |
+| Pick a team of 5 and see only their tactics. | ✅ Built |
+| Combos that need a teammate stand out in color, with both agents shown. | ✅ Built |
+| Show the skill icon and the time on each spot. | ✅ Built |
+| Show when each agent should act: round start, rush, first blood, clutch. | ✅ Built |
+| Turn the most used tactics on or off, so the map is not too busy. | ✅ Built |
+| Show the best agents and pick rate for each map. | 🟡 Partly. The Teams screen shows each team's usual agents. The pick rates are counted, but they are not in the app yet. |
+
+## Skills work like in the game
+
+| What I want | Status |
+| --- | --- |
+| A skill can only go where it can reach. | ✅ Built. Some distances are estimates. |
+| KAY/O flash bounces off walls. Drag it up to about 25 m. | ✅ Built |
+| KAY/O can throw the flash into the sky, but not under a roof. | ✅ Built. Orange spots are not sure, so test them in the game. |
+| Breach flash goes through the wall to the other side. | ✅ Built |
+| The other agents' skills follow the game too. | ✅ Built for skills you place or throw. Skills that only move or heal an agent are left out. |
+
+## Round timeline
+
+| What I want | Status |
+| --- | --- |
+| One color each for preparing, round start, mid round, time end, bomb planted, clutch and overtime. | ✅ Built |
+
+## Drawing on the map
+
+| What I want | Status |
+| --- | --- |
+| A small toolbar that opens when you click it. | ✅ Built |
+| Arrows for walk and go, solid lines and dashed lines. | ✅ Built |
+| Kill icon and X mark. | ✅ Built |
+| Enemy agents in red with an enemy tag. They can use skills too. | ✅ Built |
+
+## Pro teams
+
+| What I want | Status |
+| --- | --- |
+| A list of pro teams with their players, win rate and how they play. | ✅ Built, with 54 teams. Some players may have changed teams since. |
+
+## Look and words
+
+| What I want | Status |
+| --- | --- |
+| Real agent pictures. | ✅ Built |
+| More icons, also for attack and defense, in a clean style like tracker.gg. | ✅ Built |
+| Simple, short words everywhere. | ✅ Built |
+
+## AI, videos and cloud
+
+| What I want | Status |
+| --- | --- |
+| AI watches pro match videos and finds tactics. | ⬜ Not yet. The tactics now come from pro match data, not video. |
+| Short videos that teach how to use each skill. | ⬜ Not yet |
+| Run the app on Google Cloud. | 🟡 Partly. The setup files are ready, but the app is not online yet. |
+| Store videos, team data and tactics on Google Cloud. | ⬜ Not yet |
