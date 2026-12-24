@@ -12,11 +12,17 @@ import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 /** How much data is behind a number, in words and in an icon. */
 export function EvidencePill({ rounds }: { readonly rounds: number }) {
   const level = evidence(rounds)
+  const weak = level !== 'good' && level !== 'ok'
   return (
-    <span className={`pill pill--${level === 'low' ? 'low' : level === 'ok' ? 'none' : 'ok'}`}>
-      {level === 'low' ? <AlertTriangle size={11} aria-hidden /> : <Info size={11} aria-hidden />} {EVIDENCE_TEXT[level]}
+    <span className={`pill pill--${weak ? 'low' : level === 'ok' ? 'none' : 'ok'}`}>
+      {weak ? <AlertTriangle size={11} aria-hidden /> : <Info size={11} aria-hidden />} {EVIDENCE_TEXT[level]}
     </span>
   )
+}
+
+/** A warning beside a number that is counted from too few rounds to trust. */
+export function FewRounds({ rounds }: { readonly rounds: number }) {
+  return ['few', 'low', 'none'].includes(evidence(rounds)) ? <EvidencePill rounds={rounds} /> : null
 }
 
 /** The picked card opens to show what to do about it. */

@@ -6,7 +6,7 @@ import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } 
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
-import { AbilityMark } from './AbilityIcon.tsx'
+import { AbilityBadge } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
 import type { SkyPlace } from '../../engine/sky.ts'
 import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
@@ -17,6 +17,8 @@ import type { Mark, MarkPart } from './board.ts'
 import { simplify } from './board.ts'
 import type { LineLook } from './tools.ts'
 import { isUndoKey } from './tools.ts'
+import type { HeatCell, MapSpot } from '../../data/scout.ts'
+import { HeatCells, HeatLayer, SpotPins } from '../scout/ScoutLayers.tsx'
 import type { UsualSpot } from '../../data/proPlay.ts'
 import { AgentPin, LineShape, MarkView } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
@@ -42,21 +44,6 @@ function AimArrow({ from, aim, length, color }: {
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} stroke="#0b0f18" strokeWidth="6" />
       <path d={d} stroke={color} strokeWidth="2.8" />
-    </g>
-  )
-}
-
-/** The ability's icon, on the corner of a portrait. */
-export function AbilityBadge({ ability, x, y, color }: {
-  readonly ability: string
-  readonly x: number
-  readonly y: number
-  readonly color: string
-}) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <circle r="11.5" fill="#0b0f18" stroke={color} strokeWidth="1.8" />
-      <AbilityMark ability={ability} size={17} />
     </g>
   )
 }
@@ -101,6 +88,15 @@ interface TacticsMapProps {
   /** Where enemies usually are, and the place being pointed at. */
   readonly enemies: readonly UsualSpot[]
   readonly hoveredEnemy: string | null
+  /** Rounds their numbers are counted from. */
+  readonly enemyRounds: number
+  /** Their colour: red for enemies, green for the user's own team. */
+  readonly enemyColor: string
+  /** A team's skill use: the heatmap and the clearest spots. */
+  readonly heat: readonly HeatCell[]
+  readonly skillSpots: readonly MapSpot[]
+  readonly hoveredSkill: string | null
+  readonly onSkillHover: (key: string | null) => void
   /** Index into the selected tactic's combos. */
   readonly comboIndex: number
   readonly onSelect: (id: string | null) => void
@@ -125,6 +121,8 @@ interface TacticsMapProps {
   readonly onDraw: (points: readonly Vec2[]) => void
   /** A skill is waiting for a place; the next click on the map gives it. */
   readonly placing: boolean
+  /** An agent was picked. A click on an empty part of the map places it; spots can still be opened. */
+  readonly carrying: boolean
   readonly onPlace: (point: Vec2) => void
   /** Gives the map position under the pointer, or null outside the map. */
   readonly pointRef: Ref<PointOnMap>
@@ -229,12 +227,14 @@ export function TacticsMap(props: TacticsMapProps) {
     if (dim) return 0.35
     const bright = props.lit === null || props.lit.has(t.id)
     if (props.faded) return bright ? 0.35 : 0.12
-    return bright ? 1 : 0.2
+    return bright ? (props.skillSpots.length > 0 ? 0.6 : 1) : 0.2
   }
-  const enemyPoints = useMemo(
-    () => spreadPoints(props.enemies.map((e) => toMap(map.geometry, e.pos)), 54 * size, 40 * size),
-    [map, props.enemies, size],
+  // Both kinds of pins are moved apart together, so none covers another. Skill spots come first.
+  const rivalPoints = useMemo(
+    () => spreadPoints([...props.skillSpots.map((s) => s.at), ...props.enemies.map((e) => toMap(map.geometry, e.pos))], 58 * size, 58 * size),
+    [map, props.skillSpots, props.enemies, size],
   )
+  const enemyPoints = rivalPoints.slice(props.skillSpots.length)
   const markView = (mark: Mark) => (
     <MarkView
       key={mark.id} mark={mark} active={mark.id === props.markId} size={size} metre={props.reach.metre} toMapPoint={toMapPoint}
@@ -249,7 +249,7 @@ export function TacticsMap(props: TacticsMapProps) {
     <div className="canvas-wrap">
       <svg
         ref={svgRef}
-        className={`canvas-svg tac-svg${props.placing || props.drawing !== null ? ' tac-svg--placing' : ''}`}
+        className={`canvas-svg tac-svg${props.placing || props.carrying || props.drawing !== null ? ' tac-svg--placing' : ''}`}
         viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={(event) => {
@@ -300,7 +300,9 @@ export function TacticsMap(props: TacticsMapProps) {
         }}
         onClick={(event) => {
           // On click, not on release: otherwise the same click also opens the marker underneath.
-          if (props.placing && !panned.current) props.onPlace(toMapPoint(event))
+          if (panned.current) return
+          const free = props.carrying && (event.target as Element).closest('.tac-node') === null
+          if (props.placing || free) props.onPlace(toMapPoint(event))
         }}
       >
         <defs>
@@ -310,7 +312,9 @@ export function TacticsMap(props: TacticsMapProps) {
         </defs>
         <g ref={layerRef} transform={`translate(${view.viewport.tx} ${view.viewport.ty}) scale(${view.viewport.scale})`}>
           <MapBase idPrefix="tac" geometry={map.geometry} />
+          <HeatLayer map={map} cells={props.heat} floor="tac-floor" />
           <BlueprintWalls geometry={map.geometry} />
+          <HeatCells map={map} cells={props.heat} />
           <MapLabels places={map.places} activeId={place?.id ?? null} onPoint={pointAt} />
           {origin !== null && selected !== null && (
             <ReachArea map={props.reach} ability={selected.ability} from={origin} size={size} />
@@ -389,7 +393,7 @@ export function TacticsMap(props: TacticsMapProps) {
           )}
 
           {props.enemies.map((e, i) => {
-            const label = `${e.place}: enemy there ${e.pct}% of the time. ${e.agents.map((a) => `${agentName(a.agent)} ${a.pct}%`).join(', ')}`
+            const label = `${e.place}: someone there ${e.pct}% of the time, n=${props.enemyRounds}. ${e.agents.map((a) => `${agentName(a.agent)} ${a.pct}%, n=${a.n}`).join(', ')}`
             const on = e.place === props.hoveredEnemy
             return (
               <g
@@ -398,10 +402,12 @@ export function TacticsMap(props: TacticsMapProps) {
                 transform={`translate(${enemyPoints[i]!.x} ${enemyPoints[i]!.y}) scale(${size})`}
               >
                 <title>{label}</title>
-                <AgentPin agent={e.agents[0]?.agent ?? ''} tag={`${e.pct}%`} color="var(--tac-enemy)" thick={on} />
+                <AgentPin agent={e.agents[0]?.agent ?? ''} tag={`${e.pct}%`} color={props.enemyColor} thick={on} />
               </g>
             )
           })}
+
+          <SpotPins spots={props.skillSpots} points={rivalPoints} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} />
 
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
           {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}

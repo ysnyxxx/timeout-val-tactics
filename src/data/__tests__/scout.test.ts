@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ScoutFilter, TeamScout } from '../scout.ts'
 import {
-  agentRounds, evidence, groupOf, gunReport, GUNS, heatCells, ideas, insights, isOwnTeam, loadScout, SCOUT_TEAMS, share, spotCounts,
+  agentRounds, evidence, pctText, groupOf, gunReport, GUNS, heatCells, ideas, insights, isOwnTeam, loadScout, SCOUT_TEAMS, share, spotCounts,
   spotPoint, spotsAimedAt, sureShare,
 } from '../scout.ts'
 import { TACTIC_MAPS } from '../tactics.ts'
@@ -86,7 +86,8 @@ describe('filters', () => {
   it('ranks a sure habit above a lucky one', () => {
     expect(sureShare(60, 70)).toBeGreaterThan(sureShare(3, 3))
     expect(sureShare(0, 0)).toBe(0)
-    expect(evidence(19)).toBe('low')
+    expect(evidence(19)).toBe('few')
+    expect([evidence(7), evidence(2), pctText(2, 2), pctText(2, 4)]).toEqual(['low', 'none', '--', '50%'])
     expect(evidence(40)).toBe('good')
   })
 

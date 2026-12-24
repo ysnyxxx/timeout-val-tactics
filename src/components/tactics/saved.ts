@@ -11,6 +11,7 @@ export interface Saved {
   readonly mapId: string
   readonly roster: readonly string[] | null
   readonly showPros: boolean
+  readonly showEnemies: boolean
   readonly boards: Readonly<Record<string, Board>>
 }
 
@@ -66,6 +67,7 @@ export function readSaved(text: string | null): Saved | null {
     mapId: known ? (data.mapId as string) : 'haven',
     roster: Array.isArray(data.roster) ? [...new Set(data.roster.filter(isAgent))].slice(0, ROSTER_SIZE) : null,
     showPros: data.showPros !== false,
+    showEnemies: data.showEnemies !== false,
     boards,
   }
 }

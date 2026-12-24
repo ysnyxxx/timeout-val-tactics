@@ -1,6 +1,7 @@
 import { agentName, ROSTER_SIZE } from '../../data/tactics.ts'
 import type { Lineup, ProPlay } from '../../data/proPlay.ts'
 import { lineupOf, winPct } from '../../data/proPlay.ts'
+import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 
 const TEAMS_SHOWN = 3
@@ -53,7 +54,7 @@ export function LineupList({ play, mapName, roster, onRoster }: LineupListProps)
               <span className="tac-lineup__agents">
                 {l.agents.map((id) => <AgentPortrait key={id} agent={id} size={36} />)}
               </span>
-              <span className="tac-lineup__win"><b className="mono">{winPct(l)}%</b> wins</span>
+              <span className="tac-lineup__win"><b className="mono">{winPct(l)}%</b> wins <SampleCountBadge n={l.played} of="maps" /></span>
             </button>
             <p className="tac-dim">{l.agents.map(agentName).join(', ')}</p>
             <p>Won {l.won} of {l.played} maps, by {l.teams.length} {l.teams.length === 1 ? 'team' : 'teams'}:</p>

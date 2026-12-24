@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { MapPin, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import type { MapTactics, Phase } from '../../data/tactics.ts'
@@ -30,11 +30,11 @@ interface RosterPanelProps {
   /** An agent is being dragged to the map. */
   readonly onDrag: (dragging: boolean) => void
   readonly onDrop: (agent: string, at: { clientX: number; clientY: number }) => void
-  /** Puts the agent where the user clicks next, for when dragging is hard. */
-  readonly onPut: (agent: string) => void
+  /** The next click on the map puts the agent there. */
+  readonly carried: string | null
 }
 
-/** An agent's picture: click to see only that agent, drag to put it on the map. */
+/** An agent's picture: click it and then the map, or drag it, to put it on the map. A click also shows only that agent. */
 function AgentHandle({ agent, pressed, onClick, onDrag, onDrop }: {
   readonly agent: string
   readonly pressed: boolean
@@ -51,7 +51,7 @@ function AgentHandle({ agent, pressed, onClick, onDrag, onDrop }: {
   return (
     <button
       className="tac-slot__agent" aria-pressed={pressed}
-      title={`Click: show only ${agentName(agent)}. Drag: put on the map`}
+      title={`Click ${agentName(agent)}, then the map, to put them there. Or drag`}
       onClick={() => !dragged.current && onClick()}
       onPointerDown={(event: PointerEvent) => {
         dragged.current = false
@@ -88,7 +88,7 @@ function AgentHandle({ agent, pressed, onClick, onDrag, onDrop }: {
   )
 }
 
-export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onArm, phase, busy, onDrag, onDrop, onPut }: RosterPanelProps) {
+export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onArm, phase, busy, onDrag, onDrop, carried }: RosterPanelProps) {
   const agents = Object.keys(AGENT_SKILLS).sort()
   const full = roster.length >= ROSTER_SIZE
   return (
@@ -128,11 +128,10 @@ export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onAr
           ))}
         </div>
         <p className="tac-dim">
-          {armed === null ? 'Drag a picture onto the map. Or click a skill, then the map, to place it.' : `Click where ${agentName(armed.agent)} stands. Esc to cancel.`}
+          {carried !== null ? `Now click the map to put ${agentName(carried)} there. Esc to cancel.`
+            : armed === null ? 'Click an agent or a skill, then the map, to place it. You can also drag an agent.'
+            : `Click where ${agentName(armed.agent)} stands. Esc to cancel.`}
         </p>
-        {focus !== null && (
-          <button className="tac-add" onClick={() => onPut(focus)}><MapPin size={14} /> Put {agentName(focus)} on the map</button>
-        )}
       </section>
 
       <section className="panel__section">

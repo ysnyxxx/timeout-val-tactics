@@ -13,7 +13,7 @@ const marks: readonly Mark[] = [
 ]
 const item: PlanItem = { id: 'p', agent: 'kay/o', ability: 'flash-drive', from: at, to: { x: 9, y: 9 }, choice: 2, bend: 0 }
 const theirs: PlanItem = { ...item, id: 'q', agent: 'sova', ability: 'recon-bolt', choice: 0, enemy: 'e' }
-const saved: Saved = { mapId: 'bind', roster: ['kay/o'], showPros: false, boards: { 'bind-attack': { marks, plan: [item, theirs] } } }
+const saved: Saved = { mapId: 'bind', roster: ['kay/o'], showPros: false, showEnemies: false, boards: { 'bind-attack': { marks, plan: [item, theirs] } } }
 const board = (part: object) => readSaved(JSON.stringify({ ...saved, boards: { a: { marks, plan: [], ...part } } }))!.boards.a!
 
 describe('saved plans', () => {
@@ -30,7 +30,7 @@ describe('saved plans', () => {
 
   it('start fresh when the save is missing or broken', () => {
     for (const text of [null, '', '{', 'null', '[]', '7']) expect(readSaved(text)).toBeNull()
-    expect(readSaved('{}')).toEqual({ mapId: 'haven', roster: null, showPros: true, boards: {} })
+    expect(readSaved('{}')).toEqual({ mapId: 'haven', roster: null, showPros: true, showEnemies: true, boards: {} })
   })
 
   it('drop only the parts that make no sense', () => {

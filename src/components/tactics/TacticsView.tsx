@@ -21,6 +21,8 @@ import {
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
+import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
+import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
@@ -33,7 +35,12 @@ import { allyOf, changeBoard, EMPTY_BOARD, isAgentMark, keepTeam, moveMark, putA
 import { AgentMarkDetail } from './AgentMarkDetail.tsx'
 import { EnemyPhases } from './EnemyPhases.tsx'
 import { LineupList } from './LineupList.tsx'
-import { enemySpots } from '../../data/proPlay.ts'
+import { RivalCard } from './RivalCard.tsx'
+import { RivalPhase, RivalSkills } from './RivalPhase.tsx'
+import type { RivalChoice } from './useRival.ts'
+import { FIRST_CHOICE, useRival } from './useRival.ts'
+import { HeatLegend } from '../scout/ScoutLayers.tsx'
+import { WINDOWS } from '../../data/scout.ts'
 import { usePhaseScroll } from '../../hooks/usePhaseScroll.ts'
 import { MarkTools } from './MarkTools.tsx'
 import type { Tool } from './tools.ts'
@@ -93,18 +100,20 @@ export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared 
   // Kept here so they survive a map change. Null until the first map suggests a team.
   const [roster, setRoster] = useState<readonly string[] | null>(start?.roster ?? saved?.roster ?? null)
   const [showPros, setShowPros] = useState(saved?.showPros ?? true)
+  const [showEnemies, setShowEnemies] = useState(saved?.showEnemies ?? true)
+  const [choice, setChoice] = useState(FIRST_CHOICE)
   const [boards, setBoards] = useState<Readonly<Record<string, BoardState>>>(() =>
     Object.fromEntries(Object.entries(saved?.boards ?? {}).map(([key, board]) => [key, { ...EMPTY_BOARD, ...board }])),
   )
 
   const latest = useEffectEvent(() => {
-    if (shared === null) storeSaved({ mapId, roster, showPros, boards })
+    if (shared === null) storeSaved({ mapId, roster, showPros, showEnemies, boards })
   })
   useEffect(() => {
     // A drag changes the board many times a second, so wait for a pause.
     const timer = setTimeout(latest, 300)
     return () => clearTimeout(timer)
-  }, [mapId, roster, showPros, boards])
+  }, [mapId, roster, showPros, showEnemies, boards])
   useEffect(() => {
     // Leaving within that pause must not lose the last change.
     window.addEventListener('pagehide', latest)
@@ -168,10 +177,12 @@ export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared 
       roster={team} onRoster={setRoster}
       board={board}
       showPros={showPros} onShowPros={setShowPros}
+      showEnemies={showEnemies} onShowEnemies={setShowEnemies}
+      choice={choice} onChoice={(change) => setChoice((c) => ({ ...c, ...change }))}
       onBoard={(change) => setBoards((all) => ({ ...all, [key]: change(all[key] ?? EMPTY_BOARD) }))}
       cloud={cloud}
       firstId={start !== null && start.mapId === map.id ? (start.tacticId ?? null) : null}
-      shareText={writeShared({ side, saved: { mapId: map.id, roster: team, showPros, boards: { [key]: board } } })}
+      shareText={writeShared({ side, saved: { mapId: map.id, roster: team, showPros, showEnemies, boards: { [key]: board } } })}
       notice={shared !== null && (
         <SharedNotice
           replaces={hasPlan(shared)}
@@ -183,6 +194,24 @@ export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared 
         />
       )}
     />
+  )
+}
+
+/** Shows or hides one layer of the map. */
+function LayerSwitch({ name, on, onChange, disabled = false }: {
+  readonly name: string
+  readonly on: boolean
+  readonly onChange: (on: boolean) => void
+  readonly disabled?: boolean
+}) {
+  return (
+    <button
+      className="tac-pros" role="switch" aria-checked={on && !disabled} disabled={disabled}
+      title={disabled ? 'Pick a team on the right first' : `${on ? 'Hide' : 'Show'} ${name}`}
+      onClick={() => onChange(!on)}
+    >
+      {on && !disabled ? <Eye size={14} /> : <EyeOff size={14} />} {name} {on && !disabled ? 'on' : 'off'}
+    </button>
   )
 }
 
@@ -220,6 +249,11 @@ interface LoadedTacticsProps {
   /** Off leaves only the user's own plan on the map. */
   readonly showPros: boolean
   readonly onShowPros: (show: boolean) => void
+  /** Where the enemy team, or Cloud9, usually stands. */
+  readonly showEnemies: boolean
+  readonly onShowEnemies: (show: boolean) => void
+  readonly choice: RivalChoice
+  readonly onChoice: (change: Partial<RivalChoice>) => void
   readonly cloud: Cloud
   /** This map and side as text, for a share link. */
   readonly shareText: string
@@ -229,7 +263,7 @@ interface LoadedTacticsProps {
   readonly firstId: string | null
 }
 
-function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros, cloud, shareText, notice, firstId }: LoadedTacticsProps) {
+function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros, showEnemies, onShowEnemies, choice, onChoice, cloud, shareText, notice, firstId }: LoadedTacticsProps) {
   const view = useViewport(MAP_SIZE)
   const { plan, marks } = board
   /** Changes the board; pass `remember` false for the later steps of one drag. */
@@ -248,6 +282,9 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   /** The phase scrolled to on the right. It lights up spots, but hides none. */
   const [near, setNear] = useState<Phase | null>(null)
   const [hoveredEnemy, setHoveredEnemy] = useState<string | null>(null)
+  const [hoveredSkill, setHoveredSkill] = useState<string | null>(null)
+  /** A pro spot opened as an answer to a habit. It shows also when its agent isn't on the team. */
+  const [idea, setIdea] = useState<Tactic | null>(null)
   const [dragging, setDragging] = useState(false)
   const pointRef = useRef<PointOnMap | null>(null)
   const [combosOnly, setCombosOnly] = useState(false)
@@ -280,12 +317,12 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
       ),
     [pool, roster, agent, side, site, activeAbility, phase, combosOnly],
   )
-  const selected = tactics.find((t) => t.id === selectedId) ?? null
+  const selected = tactics.find((t) => t.id === selectedId) ?? (idea?.id === selectedId ? idea : null)
   // Five agents have too many spots for one map, so the team view shows the best ones.
   const shown = useMemo(() => {
     // A spot opened from the user's own skill still shows, alone.
     if (!showPros || tab === 'enemies') return selected === null ? [] : [selected]
-    if (agent !== null) return tactics
+    if (agent !== null) return selected === null || tactics.includes(selected) ? tactics : [...tactics, selected]
     const used = near === null ? [] : bestPerAbility(tactics.filter((t) => usedIn(t, near)), near)
     return [...new Set([...bestPerAbility(tactics, phase), ...used, ...(selected === null ? [] : [selected])])]
   }, [agent, tactics, phase, near, selected, showPros, tab])
@@ -300,8 +337,12 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
         filterTactics(pool, { agent: id, side, site, ability: null, phase: now, combosOnly }).length > 0),
     [pool, roster, side, site, now, combosOnly],
   )
-  const enemyPhase = near ?? 'setup'
-  const enemies = tab === 'enemies' ? enemySpots(map.proPlay, side, enemyPhase) : NO_ENEMIES
+  // The enemy list always starts on a phase. The timeline starts on the whole round.
+  const enemyPhase = now ?? 'setup'
+  const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice)
+  const enemies = showEnemies && tab !== 'rosters' ? rival.placesIn(enemyPhase) : NO_ENEMIES
+  const skillsShown = rival.data !== null && tab !== 'rosters'
+  const rivalColor = rival.mine ? 'var(--tac-plan)' : 'var(--tac-enemy)'
   const guide = phase === null || agent === null ? null : phaseGuide(map, agent, side, phase)
   const planItem = plan.find((item) => item.id === planId) ?? null
   const mark = marks.find((m) => m.id === markId) ?? null
@@ -323,6 +364,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   }
 
   const select = (id: string | null) => {
+    // Something else was opened, so the next click no longer places an agent.
+    if (id !== null) setTool('move')
     setSelectedId(id)
     setPlanId(null)
     setMarkId(null)
@@ -373,6 +416,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     if (line !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === line.id ? { ...line, color: next } : m)) }))
   }
   const effect = effectTool(tool)
+  const carried = typeof tool === 'object' && 'ally' in tool ? tool.ally : null
   const look = lineTool(tool)
   const drawing = look === null || look.wall ? look : { ...look, color }
   const place = (at: Vec2) => {
@@ -382,9 +426,9 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
       update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: tool, at }] }))
     } else if (effect !== null) {
       update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'effect', effect, at }] }))
-    } else if (typeof tool === 'object' && 'ally' in tool) {
-      putOnMap(tool.ally, at)
-    } else if (typeof tool === 'object' && onFloor(reach, at)) {
+    } else if (carried !== null) {
+      putOnMap(carried, at)
+    } else if (typeof tool === 'object' && 'enemy' in tool && onFloor(reach, at)) {
       const added: AgentMark = { id: newId(), kind: 'enemy', agent: tool.enemy, at }
       update((b) => ({ ...b, marks: [...b.marks, added] }))
       setTool('move')
@@ -443,6 +487,23 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [])
 
+  const card = (
+    <RivalCard
+      rival={rival} mapName={map.name} onChoice={onChoice}
+      hovered={hoveredSkill} onHover={setHoveredSkill}
+      onIdea={(t) => {
+        setIdea(t)
+        select(t.id)
+      }}
+    />
+  )
+  const rivalIn = (p: Phase) => showEnemies && (
+    <RivalPhase
+      rival={rival} phase={p} hovered={hoveredSkill} onHover={setHoveredSkill}
+      hoveredPlace={hoveredEnemy} onPlace={setHoveredEnemy}
+    />
+  )
+
   return (
     <div className="sandbox tac-view">
       <aside className="panel">
@@ -468,12 +529,13 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               const point = pointRef.current?.(event) ?? null
               if (point !== null) putOnMap(id, point)
             }}
-            onPut={(id) => pickTool({ ally: id })}
+            carried={carried}
             focus={agent}
             onFocus={(id) => {
               setFocus(id)
               setAbility(null)
               setNear(null)
+              pickTool(id === null ? 'move' : { ally: id })
               select(null)
             }}
             armed={armed}
@@ -520,6 +582,12 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           faded={dragging || marks.some((m) => m.kind === 'ally')}
           enemies={enemies}
           hoveredEnemy={hoveredEnemy}
+          enemyRounds={rival.roundsIn(enemyPhase)}
+          enemyColor={rivalColor}
+          heat={skillsShown && choice.heat ? rival.cells : NO_ENEMIES}
+          skillSpots={skillsShown && choice.numbers ? rival.pins : NO_ENEMIES}
+          hoveredSkill={hoveredSkill}
+          onSkillHover={setHoveredSkill}
           pointRef={pointRef}
           selectedId={selected?.id ?? null}
           comboIndex={comboIndex}
@@ -549,7 +617,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           onDraw={(points) => {
             if (drawing !== null) update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'line', points, ...drawing }] }))
           }}
-          placing={armed !== null || tool === 'kill' || tool === 'cross' || effect !== null || typeof tool === 'object'}
+          placing={armed !== null || tool === 'kill' || tool === 'cross' || effect !== null || (typeof tool === 'object' && carried === null)}
+          carrying={carried !== null}
           onPlace={place}
         >
           <MarkTools
@@ -585,11 +654,18 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 My plan
               </span>
               {(enemies.length > 0 || marks.some((m) => m.kind === 'enemy')) && (
-                <span>
+                <span className={rival.mine ? 'tac-mine' : undefined}>
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
                     <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-enemy)" strokeWidth="2.4" />
                   </svg>
-                  {enemies.length > 0 ? 'Enemy, and how often one is there' : 'Enemy'}
+                  {enemies.length === 0 ? 'Enemy' : `${rival.team?.name ?? 'Enemy'}, and how often one is there: ${phaseLabel(enemyPhase, side).toLowerCase()}, n=${rival.roundsIn(enemyPhase)}`}
+                </span>
+              )}
+              {skillsShown && (choice.heat || choice.numbers) && (
+                <span className="tac-heat-key">
+                  {rival.team!.name} skills, {rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}:
+                  {choice.heat && <HeatLegend />}
+                  {choice.numbers && <span>5/9 = there in 5 of 9 rounds</span>}
                 </span>
               )}
               {showPros && tab !== 'enemies' && (
@@ -603,16 +679,16 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             </p>
           </div>
           <div className="canvas-toolbar">
-            <button
-              className="tac-pros" role="switch" aria-checked={showPros}
-              title={showPros ? 'Hide pro tactics' : 'Show pro tactics'}
-              onClick={() => {
-                onShowPros(!showPros)
+            <LayerSwitch
+              name="Pro tactics" on={showPros}
+              onChange={(on) => {
+                onShowPros(on)
                 if (selected !== null) select(null)
               }}
-            >
-              {showPros ? <Eye size={14} /> : <EyeOff size={14} />} Pro tactics {showPros ? 'on' : 'off'}
-            </button>
+            />
+            <LayerSwitch name={rival.mine ? 'Cloud9' : 'Enemies'} on={showEnemies} onChange={onShowEnemies} />
+            <LayerSwitch name="Heatmap" on={choice.heat} onChange={(heat) => onChoice({ heat })} disabled={rival.team === null} />
+            <LayerSwitch name="Numbers" on={choice.numbers} onChange={(numbers) => onChoice({ numbers })} disabled={rival.team === null} />
             <button onClick={view.zoomIn} aria-label="Zoom in" title="Zoom in"><Plus size={14} /></button>
             <button onClick={view.zoomOut} aria-label="Zoom out" title="Zoom out"><Minus size={14} /></button>
             <button onClick={view.reset} aria-label="Reset view" title="Reset zoom and pan"><RotateCcw size={14} /></button>
@@ -688,9 +764,12 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             <LineupList play={map.proPlay} mapName={map.name} roster={roster} onRoster={pickRoster} />
           ) : tab === 'enemies' ? (
             <>
+              {card}
               <EnemyPhases
-                play={map.proPlay} side={side} phase={enemyPhase} onPhase={setNear}
+                who={rival.team?.name ?? (side === 'attack' ? 'defenders' : 'attackers')} mine={rival.mine} placesIn={rival.placesIn} roundsIn={rival.roundsIn}
+                side={side} phase={enemyPhase} onPhase={setNear}
                 hovered={hoveredEnemy} onHover={setHoveredEnemy}
+                extra={(p) => <RivalSkills rival={rival} phase={p} hovered={hoveredSkill} onHover={setHoveredSkill} />}
               />
               <p className="tac-source" title={map.source.events.join(', ')}>
                 From {map.source.matches} pro matches on {map.name}. Data: GRID.
@@ -738,7 +817,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                   ) : (
                     <p>
                       Most used: {guide.abilities.map((a) => `${abilityName(a.ability)} (${a.pct}%)`).join(', ')}.
-                      {guide.total < 30 && ` Only ${guide.total} uses.`}
+                      <SampleCountBadge n={guide.total} of="uses" /> {guide.total < LOW_SAMPLE_THRESHOLD && 'Low sample'}
                     </p>
                   )}
                   {tactics.length === 0 && guide.total > 0 && <p>No common spot.</p>}
@@ -747,17 +826,18 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               {showPros && tactics.length === 0 && guide === null && roster.length > 0 && (
                 <p className="tac-dim">No spots here. Try another area or ability.</p>
               )}
-              {!showPros ? null : phase === null ? (
-                tactics.length > 0 && (
+              {card}
+              {phase === null ? (
+                (showEnemies || (showPros && tactics.length > 0)) && (
                   <AgentTimeline
-                    agent={agent} side={side} near={near} tactics={tactics}
+                    agent={agent} side={side} near={near} tactics={tactics} spotsShown={showPros && tactics.length > 0} extra={rivalIn}
                     onSelect={select} onHover={setHoveredId} onPhase={pickPhase}
                   />
                 )
               ) : (
                 <div className="stack">
                   <button className="tac-back" onClick={() => pickPhase(null)}><ArrowLeft size={14} /> Whole round</button>
-                  {[...tactics]
+                  {showPros && [...tactics]
                     .sort((a, b) => b.when[phase]! - a.when[phase]!)
                     .map((t) => (
                       <SpotRow
@@ -766,6 +846,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                         onSelect={select} onHover={setHoveredId}
                       />
                     ))}
+                  {rivalIn(phase)}
                 </div>
               )}
               <Clips heading="Match videos" clips={matchClips(cloud.videos, map.id)} />

@@ -9,9 +9,10 @@ Line-ups: every five agents a team finished at least MIN_LINEUP maps with.
 Positions: each round is looked at every few seconds in each phase. "pct" is
 how often at least one living player of the side is at the place, with every
 round counting the same. An agent's "pct" is how often that agent is there
-while alive, in rounds where it was picked.
+while alive, in rounds where it was picked. The same is counted for each team
+on the Scout screen, and for each of its line-ups there.
 
-Usage: python3 build_proplay.py <path to stl-hackathon-2026-grid-starter> <extract.pkl> <maps.json> <tactics/map.json> <out.json>
+Usage: python3 build_proplay.py <path to stl-hackathon-2026-grid-starter> <extract.pkl> <maps.json> <tactics/map.json> <scout dir from build_scout.py> <out.json> <teams out.json>
 """
 import bisect
 import collections
@@ -22,13 +23,14 @@ import pickle
 import re
 import sys
 
-DATA, EXTRACT, MAPS, TACTICS, OUT = sys.argv[1:6]
+DATA, EXTRACT, MAPS, TACTICS, SCOUT, OUT, TEAMS_OUT = sys.argv[1:8]
 tactics = json.load(open(TACTICS))  # from build_tactics.py
 MAP = tactics["map"]
 
 MIN_LINEUP = 5
 MIN_ROUNDS = 40          # rounds behind a phase before it is given
 MIN_AGENT_ROUNDS, MIN_AGENT_SERIES, MIN_AGENT_SHARE = 30, 6, 0.1
+MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS = 8, 8  # for one team; the app shows the round count next to it
 MIN_PCT, TOP_PLACES, TOP_AGENTS = 8, 6, 3
 # Same phases as build_tactics.py. Seconds since the barriers drop, or since the plant.
 ROUND_START_S, TIME_END_S, SPIKE_S = 15, 70, 45
@@ -134,12 +136,39 @@ def moments(r, team_of, side_of, overtime):
     return out, kills
 
 
-there = collections.defaultdict(float)           # side, phase, place -> rounds with someone there
-agent_there = collections.defaultdict(float)     # side, phase, place, agent -> rounds there
-agent_rounds = collections.defaultdict(float)    # side, phase, agent -> rounds alive
-agent_series = collections.defaultdict(set)
-total = collections.Counter()                    # side, phase -> rounds
-bins = collections.defaultdict(lambda: collections.defaultdict(float))
+class Tally:
+    """Where players were, over some of the rounds."""
+
+    def __init__(self):
+        self.there = collections.defaultdict(float)         # side, phase, place -> rounds with someone there
+        self.agent_there = collections.defaultdict(float)   # side, phase, place, agent -> rounds there
+        self.agent_rounds = collections.defaultdict(float)  # side, phase, agent -> rounds alive
+        self.agent_series = collections.defaultdict(set)
+        self.total = collections.Counter()                  # side, phase -> rounds
+        self.bins = collections.defaultdict(lambda: collections.defaultdict(float))
+
+    def add(self, side, phase, seen, agent_of, series):
+        """One phase of one round. `seen` has player -> (place, position) for each moment."""
+        self.total[side, phase] += 1
+        w = 1 / len(seen)
+        for spots in seen:
+            for name in {n for n, _ in spots.values()}:
+                self.there[side, phase, name] += w
+            for p, (name, q) in spots.items():
+                self.agent_there[side, phase, name, agent_of[p]] += w
+                self.bins[side, phase, name][round(q[0] / BIN_CM), round(q[1] / BIN_CM)] += w
+        for p in {p for spots in seen for p in spots}:
+            self.agent_rounds[side, phase, agent_of[p]] += sum(p in spots for spots in seen) * w
+            self.agent_series[side, phase, agent_of[p]].add(series)
+
+
+everyone = Tally()
+# The teams on the Scout screen, and the line-ups they are split into there.
+scouted = {}
+for t in json.load(open(f"{SCOUT}/index.json")):
+    if any(m == MAP for m, _ in t["maps"]):
+        comps = json.load(open(f"{SCOUT}/{t['id']}.json"))["maps"][MAP]["comps"]
+        scouted[t["id"]] = {"all": Tally(), **{",".join(sorted(c["agents"])): Tally() for c in comps}}
 played = collections.Counter()
 for r in pickle.load(open(EXTRACT, "rb")):
     if not (r["live"] and r["end"]) or set(r["sides"].values()) != {"attacker", "defender"}:
@@ -150,6 +179,12 @@ for r in pickle.load(open(EXTRACT, "rb")):
     side_of = {p: r["sides"].get(v[1]) for p, v in players.items()}
     if collections.Counter(side_of.values()) != {"attacker": 5, "defender": 5}:
         continue
+    agent_of = {p: v[0] for p, v in players.items()}
+    tallies = {}
+    for team, side in r["sides"].items():
+        five = ",".join(sorted(a for p, a in agent_of.items() if side_of[p] == side))
+        own = scouted.get(team, {})
+        tallies[side] = [everyone, *(own[k] for k in ("all", five) if k in own)]
     phases, kills = moments(r, players, side_of, overtime)
     dead_at = {}
     for k in kills:
@@ -164,21 +199,9 @@ for r in pickle.load(open(EXTRACT, "rb")):
                 spots = {p: q for p, q in spots.items() if q}
                 if spots:
                     seen.append({p: (place(q), q) for p, q in spots.items()})
-            if not seen:
-                continue
-            total[side, phase] += 1
-            w = 1 / len(seen)
-            for spots in seen:
-                for name in {n for n, _ in spots.values()}:
-                    there[side, phase, name] += w
-                for p, (name, q) in spots.items():
-                    agent = players[p][0]
-                    agent_there[side, phase, name, agent] += w
-                    bins[side, phase, name][round(q[0] / BIN_CM), round(q[1] / BIN_CM)] += w
-            for agent_player in {p for spots in seen for p in spots}:
-                agent = players[agent_player][0]
-                agent_rounds[side, phase, agent] += sum(agent_player in spots for spots in seen) * w
-                agent_series[side, phase, agent].add(r["sid"])
+            if seen:
+                for tally in tallies[side]:
+                    tally.add(side, phase, seen, agent_of, r["sid"])
 
 
 def busiest(cells):
@@ -188,29 +211,41 @@ def busiest(cells):
     return [x * BIN_CM, y * BIN_CM]
 
 
-positions = {}
-for side, label in (("attacker", "attack"), ("defender", "defense")):
-    positions[label] = {}
-    for phase in ("setup", "start", "mid", "late", "postplant", "clutch", "overtime", "rush", "firstblood"):
-        n = total[side, phase]
-        if n < MIN_ROUNDS:
-            continue
-        rows = []
-        for name, _, _ in PLACES:
-            share = 100 * there[side, phase, name] / n
-            if share < MIN_PCT:
-                continue
-            agents = []
-            for (s, w, a), rounds in agent_rounds.items():
-                if (s, w) == (side, phase) and rounds >= max(MIN_AGENT_ROUNDS, MIN_AGENT_SHARE * n) \
-                        and len(agent_series[s, w, a]) >= MIN_AGENT_SERIES:
-                    agents.append((agent_there[side, phase, name, a] / rounds, a))
-            agents.sort(key=lambda x: (-x[0], x[1]))
-            rows.append({"place": name, "pct": round(share), "pos": busiest(bins[side, phase, name]),
-                         "agents": [{"agent": a, "pct": round(100 * v)} for i, (v, a) in enumerate(agents[:TOP_AGENTS]) if v >= 0.05 or (i == 0 and v >= 0.005)]})
-        rows.sort(key=lambda x: (-x["pct"], x["place"]))
-        positions[label][phase] = {"rounds": n, "places": rows[:TOP_PLACES]}
+PHASES = ("setup", "start", "mid", "late", "postplant", "clutch", "overtime", "rush", "firstblood")
 
-json.dump({"map": MAP, "maps": len(games), "lineups": lineups, "positions": positions}, open(OUT, "w"),
-          ensure_ascii=False, separators=(",", ":"))
-print(MAP, len(games), "maps", len(lineups), "line-ups", {k: total[k] for k in sorted(total)})
+
+def summary(tally, min_rounds, min_agent_rounds, min_agent_series):
+    """side -> phase -> {rounds, places}, clearest places first."""
+    positions = {}
+    for side, label in (("attacker", "attack"), ("defender", "defense")):
+        positions[label] = {}
+        for phase in PHASES:
+            n = tally.total[side, phase]
+            if n < min_rounds:
+                continue
+            rows = []
+            for name, _, _ in PLACES:
+                share = 100 * tally.there[side, phase, name] / n
+                if share < MIN_PCT:
+                    continue
+                agents = []
+                for (s, w, a), rounds in tally.agent_rounds.items():
+                    if (s, w) == (side, phase) and rounds >= max(min_agent_rounds, MIN_AGENT_SHARE * n) \
+                            and len(tally.agent_series[s, w, a]) >= min_agent_series:
+                        agents.append((tally.agent_there[side, phase, name, a] / rounds, a, round(rounds)))
+                agents.sort(key=lambda x: (-x[0], x[1]))
+                rows.append({"place": name, "pct": round(share), "pos": busiest(tally.bins[side, phase, name]),
+                             "agents": [{"agent": a, "pct": round(100 * v), "n": n} for i, (v, a, n) in enumerate(agents[:TOP_AGENTS]) if v >= 0.05 or (i == 0 and v >= 0.005)]})
+            rows.sort(key=lambda x: (-x["pct"], x["place"]))
+            positions[label][phase] = {"rounds": n, "places": rows[:TOP_PLACES]}
+    return positions
+
+
+def save(data, path):
+    json.dump(data, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+
+
+save({"map": MAP, "maps": len(games), "lineups": lineups,
+      "positions": summary(everyone, MIN_ROUNDS, MIN_AGENT_ROUNDS, MIN_AGENT_SERIES)}, OUT)
+save({t: {k: summary(v, MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS, 1) for k, v in by.items()} for t, by in sorted(scouted.items())}, TEAMS_OUT)
+print(MAP, len(games), "maps", len(lineups), "line-ups", len(scouted), "teams", dict(everyone.total))

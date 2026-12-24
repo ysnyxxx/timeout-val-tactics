@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import type { Insight, ScoutFilter, ScoutTeam, Slice, TeamMapScout, TeamScout } from '../../data/scout.ts'
+import type { Insight, ScoutFilter, ScoutTeam, TeamMapScout, TeamScout } from '../../data/scout.ts'
 import {
-  gunName, gunReport, GROUPS, heatCells, ideas, insights, isGun, isOwnTeam, loadScout, SCOUT_TEAMS, spotCounts, spotPoint, WINDOWS,
+  gunName, gunReport, GROUPS, heatCells, ideas, insights, isGun, isOwnTeam, loadScout, mapSpots, SCOUT_TEAMS, sliceOf, spotCounts, WINDOWS,
 } from '../../data/scout.ts'
 import type { MapTactics } from '../../data/tactics.ts'
-import { abilityName, agentName, TACTIC_MAPS } from '../../data/tactics.ts'
+import { abilityName, TACTIC_MAPS } from '../../data/tactics.ts'
 import { mapName, monthText } from '../../data/teams.ts'
 import type { Side } from '../../types/tactics.ts'
 import type { TacticsStart } from '../tactics/TacticsView.tsx'
@@ -68,11 +68,6 @@ export function ScoutView({ onOpenTactics }: ScoutViewProps) {
   )
 }
 
-function sliceOf(data: TeamMapScout, matches: string): Slice {
-  const [kind, i] = matches.split('-')
-  return kind === 'patch' ? data.patches[Number(i)]!.data : kind === 'comp' ? data.comps[Number(i)]!.data : data.all
-}
-
 interface LoadedScoutProps extends ScoutViewProps {
   readonly team: ScoutTeam
   readonly onTeam: (id: string) => void
@@ -98,10 +93,7 @@ function LoadedScout({ team, onTeam, mapId, onMap, data, map, onOpenTactics }: L
   const spots = useMemo(() => spotCounts(data, slice, filter), [data, slice, filter])
   const cells = useMemo(() => heatCells(slice, filter), [slice, filter])
   const pinned = useMemo(
-    () => spots.slice(0, MAP_BADGES).map((spot) => ({
-      spot, at: spotPoint(map, slice, filter.side, spot),
-      label: `${data.players[spot.player]!}, ${agentName(spot.agent)} ${spot.ability === null ? gunName(spot.gun!) : abilityName(spot.ability)}, ${spot.place}: ${spot.rounds} of ${spot.of} rounds`,
-    })),
+    () => mapSpots(map, data, slice, filter.side, spots.slice(0, MAP_BADGES)),
     [spots, map, slice, filter.side, data],
   )
   const plan = useMemo(

@@ -34,6 +34,21 @@ export function AbilityMark({ ability, size }: { readonly ability: string; reado
   )
 }
 
+/** The ability's icon, on the corner of a portrait. */
+export function AbilityBadge({ ability, x, y, color }: {
+  readonly ability: string
+  readonly x: number
+  readonly y: number
+  readonly color: string
+}) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <circle r="11.5" fill="#0b0f18" stroke={color} strokeWidth="1.8" />
+      <AbilityMark ability={ability} size={17} />
+    </g>
+  )
+}
+
 /** Icon on a dark tile, beside the ability's name in the panels, so it is decorative there. */
 export function AbilityIcon({ ability, size }: { readonly ability: string; readonly size: number }) {
   return (

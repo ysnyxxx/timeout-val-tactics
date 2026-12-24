@@ -1,27 +1,39 @@
+import type { ReactNode } from 'react'
+
 import type { Phase } from '../../data/tactics.ts'
 import { agentName, MOMENTS, phaseHint, phaseLabel, STAGES } from '../../data/tactics.ts'
-import type { ProPlay } from '../../data/proPlay.ts'
-import { enemySpots } from '../../data/proPlay.ts'
+import type { UsualSpot } from '../../data/proPlay.ts'
 import type { Side } from '../../types/tactics.ts'
+import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { FewRounds } from '../scout/ScoutReport.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 
 interface EnemyPhasesProps {
-  readonly play: ProPlay
+  /** Whose places these are, as in "Where defenders usually are". */
+  readonly who: string
+  /** Cloud9's own places. */
+  readonly mine: boolean
+  readonly placesIn: (phase: Phase) => readonly UsualSpot[]
+  /** Rounds the numbers are counted from. */
+  readonly roundsIn: (phase: Phase) => number
+  /** The user's side. */
   readonly side: Side
   /** The phase on the map. */
   readonly phase: Phase
   readonly onPhase: (phase: Phase) => void
   readonly hovered: string | null
   readonly onHover: (place: string | null) => void
+  /** Shown under each phase. */
+  readonly extra: (phase: Phase) => ReactNode
 }
 
 /** Where enemies usually are in each phase, and which agents. */
-export function EnemyPhases({ play, side, phase: shown, onPhase, hovered, onHover }: EnemyPhasesProps) {
+export function EnemyPhases({ who, mine, placesIn, roundsIn, side, phase: shown, onPhase, hovered, onHover, extra }: EnemyPhasesProps) {
   const section = (phases: readonly Phase[], rail: boolean) => (
     <ol className={rail ? 'tac-timeline tac-timeline--rail' : 'tac-timeline'}>
       {phases.map((phase) => {
-        const places = enemySpots(play, side, phase)
+        const places = placesIn(phase)
         return (
           <li key={phase} data-phase={phase} data-near={phase === shown}>
             <h4>
@@ -29,8 +41,9 @@ export function EnemyPhases({ play, side, phase: shown, onPhase, hovered, onHove
                 <GameIcon name={phase} /> {phaseLabel(phase, side)}
               </button>
             </h4>
-            <p className="tac-dim">{phase === 'clutch' ? 'You are the last one alive' : phaseHint(phase)}</p>
-            {places.length === 0 && <p className="tac-dim">Not enough data.</p>}
+            <p className="tac-dim">{phase === 'clutch' && !mine ? 'You are the last one alive' : phaseHint(phase)}</p>
+            {places.length > 0 && <FewRounds rounds={roundsIn(phase)} />}
+            {places.length === 0 && <p className="tac-dim">Insufficient data</p>}
             <div className="stack">
               {places.map((spot) => (
                 <div
@@ -38,25 +51,26 @@ export function EnemyPhases({ play, side, phase: shown, onPhase, hovered, onHove
                   onPointerEnter={() => phase === shown && onHover(spot.place)}
                   onPointerLeave={() => onHover(null)}
                 >
-                  <strong>{spot.place}</strong> <b className="mono">{spot.pct}%</b>
+                  <strong>{spot.place}</strong> <span><b className="mono">{spot.pct}%</b> <SampleCountBadge n={roundsIn(phase)} /></span>
                   <span className="tac-enemy-row__agents">
                     {spot.agents.map((a) => (
-                      <span key={a.agent}><AgentPortrait agent={a.agent} size={24} /> {agentName(a.agent)} {a.pct}%</span>
+                      <span key={a.agent}><AgentPortrait agent={a.agent} size={24} /> {agentName(a.agent)} {a.pct}% <SampleCountBadge n={a.n} /></span>
                     ))}
                   </span>
                 </div>
               ))}
             </div>
+            {extra(phase)}
           </li>
         )
       })}
     </ol>
   )
   return (
-    <section aria-label="Where enemies are">
-      <h2 className="tac-heading">Where {side === 'attack' ? 'defenders' : 'attackers'} usually are</h2>
+    <section className={mine ? 'tac-mine' : undefined} aria-label={mine ? 'Where Cloud9 is' : 'Where enemies are'}>
+      <h2 className="tac-heading">Where {who} usually are</h2>
       <p className="tac-dim">
-        Scroll to change the phase on the map. Red % is how often an enemy is there. An agent's % is how often that agent is there, when picked and alive.
+        Scroll to change the phase on the map. The big % is how often at least one of them is there. An agent's % is how often that agent is there, when picked and alive.
       </p>
       {section(STAGES, true)}
       <h3 className="panel__title">If this happens</h3>

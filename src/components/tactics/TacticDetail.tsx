@@ -2,6 +2,7 @@ import { ArrowLeft, Clock, Crosshair, Plus, Users } from 'lucide-react'
 
 import { GameIcon } from '../common/GameIcons.tsx'
 import { ReachNote } from './ReachNote.tsx'
+import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { Clip } from '../../data/cloud.ts'
@@ -122,7 +123,7 @@ export function TacticDetail({ map, tactic: t, comboIndex, clips, onCombo, onBac
         )}
         {t.combos.length > 0 && base?.solo && base.withTeammate && (
           <p className="tac-note">
-            Kill within 5 s, all spots: {base.withTeammate.killPct}% with a teammate, {base.solo.killPct}% alone.
+            Kill within 5 s, all spots: {base.withTeammate.killPct}% with a teammate <SampleCountBadge n={base.withTeammate.n} of="uses" />, {base.solo.killPct}% alone <SampleCountBadge n={base.solo.n} of="uses" />
           </p>
         )}
       </section>
@@ -134,12 +135,12 @@ export function TacticDetail({ map, tactic: t, comboIndex, clips, onCombo, onBac
         ) : (
           <>
             <div className="tac-stats">
-              <div><b className="mono">{t.outcome.killPct}%</b><span>get a kill in 5 s</span></div>
-              <div><b className="mono">{t.outcome.lossPct}%</b><span>lose a teammate in 5 s</span></div>
+              <div><b className="mono">{t.outcome.killPct}%</b><span>get a kill in 5 s <SampleCountBadge n={t.outcome.n} of="uses" /></span></div>
+              <div><b className="mono">{t.outcome.lossPct}%</b><span>lose a teammate in 5 s <SampleCountBadge n={t.outcome.n} of="uses" /></span></div>
             </div>
             {base?.outcome && (
               <p className="tac-dim">
-                Usual for {abilityName(t.ability)}: {base.outcome.killPct}% and {base.outcome.lossPct}%.
+                Usual for {abilityName(t.ability)}: {base.outcome.killPct}% and {base.outcome.lossPct}%. <SampleCountBadge n={base.outcome.n} of="uses" />
               </p>
             )}
           </>

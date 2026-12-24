@@ -7,6 +7,7 @@
  * in rounds, and a place is where the player stood, not where a skill landed.
  */
 import type { Side, Vec2 } from '../types/tactics.ts'
+import { INSUFFICIENT_DATA_THRESHOLD, LOW_SAMPLE_THRESHOLD } from '../types/tactics.ts'
 import type { MapGeometry } from './maps/types.ts'
 import type { AbilityFamily, MapTactics, Tactic } from './tactics.ts'
 import { abilityFamily, abilityName, agentName, toMap } from './tactics.ts'
@@ -59,6 +60,12 @@ export interface TeamMapScout {
 export interface TeamScout {
   readonly id: string
   readonly maps: Readonly<Record<string, TeamMapScout>>
+}
+
+/** The matches to count: 'all', 'patch-0' or 'comp-0'. */
+export function sliceOf(data: TeamMapScout, matches: string): Slice {
+  const [kind, i] = matches.split('-')
+  return kind === 'patch' ? data.patches[Number(i)]!.data : kind === 'comp' ? data.comps[Number(i)]!.data : data.all
 }
 
 export const SCOUT_TEAMS = index as unknown as readonly ScoutTeam[]
@@ -131,7 +138,8 @@ export interface SpotCount {
 }
 
 export const share = (s: Pick<SpotCount, 'rounds' | 'of'>) => (s.of === 0 ? 0 : s.rounds / s.of)
-export const pctText = (part: number, of: number) => `${of === 0 ? 0 : Math.round((100 * part) / of)}%`
+/** A share in words. Under 3 rounds it says nothing, so there is no number then. */
+export const pctText = (part: number, of: number) => (of < INSUFFICIENT_DATA_THRESHOLD ? '--' : `${Math.round((100 * part) / of)}%`)
 
 /** Lowest share that still fits the rounds seen, so 3 of 3 doesn't beat 60 of 70. */
 export function sureShare(part: number, of: number): number {
@@ -141,9 +149,10 @@ export function sureShare(part: number, of: number): number {
   return (p + (z * z) / (2 * of) - z * Math.sqrt((p * (1 - p)) / of + (z * z) / (4 * of * of))) / (1 + (z * z) / of)
 }
 
-export type Evidence = 'good' | 'ok' | 'low'
-export const evidence = (rounds: number): Evidence => (rounds >= 40 ? 'good' : rounds >= 20 ? 'ok' : 'low')
-export const EVIDENCE_TEXT: Readonly<Record<Evidence, string>> = { good: 'Good data', ok: 'Some data', low: 'Few rounds' }
+export type Evidence = 'good' | 'ok' | 'few' | 'low' | 'none'
+export const evidence = (rounds: number): Evidence =>
+  rounds >= 40 ? 'good' : rounds >= 20 ? 'ok' : rounds >= LOW_SAMPLE_THRESHOLD ? 'few' : rounds >= INSUFFICIENT_DATA_THRESHOLD ? 'low' : 'none'
+export const EVIDENCE_TEXT: Readonly<Record<Evidence, string>> = { good: 'Good data', ok: 'Some data', few: 'Few rounds', low: 'Low sample', none: 'Insufficient data' }
 
 const fits = (f: ScoutFilter, side: Side, player: number, agent: string) =>
   side === f.side && (f.player === null || f.player === player) && (f.agent === null || f.agent === agent)
@@ -218,6 +227,20 @@ export function spotPoint(map: MapTactics, slice: Slice, side: Side, spot: SpotC
   const here = cells.filter((c) => near(c.at).name === spot.place)
   if (here.length > 0) return here.reduce((a, b) => (b.rounds > a.rounds ? b : a)).at
   return map.places.find((p) => p.name === spot.place)!.position
+}
+
+/** A spot with its place on the map and its text. */
+export interface MapSpot {
+  readonly spot: SpotCount
+  readonly at: Vec2
+  readonly label: string
+}
+
+export function mapSpots(map: MapTactics, data: TeamMapScout, slice: Slice, side: Side, spots: readonly SpotCount[]): readonly MapSpot[] {
+  return spots.map((spot) => ({
+    spot, at: spotPoint(map, slice, side, spot),
+    label: `${data.players[spot.player]!}, ${agentName(spot.agent)} ${spot.ability === null ? gunName(spot.gun!) : abilityName(spot.ability)}, ${spot.place}: ${spot.rounds} of ${spot.of} rounds`,
+  }))
 }
 
 const gap = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y)

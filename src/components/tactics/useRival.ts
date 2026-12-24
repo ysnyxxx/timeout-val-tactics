@@ -1,0 +1,121 @@
+import { useMemo, useState } from 'react'
+
+import type { ScoutFilter, ScoutTeam, SpotCount } from '../../data/scout.ts'
+import { heatCells, ideas, insights, isOwnTeam, mapSpots, SCOUT_TEAMS, sliceOf, spotCounts } from '../../data/scout.ts'
+import { enemySpots } from '../../data/proPlay.ts'
+import type { MapTactics, Phase } from '../../data/tactics.ts'
+import { useTeamScout } from '../../hooks/useTeamScout.ts'
+import type { Side } from '../../types/tactics.ts'
+
+/** Whose habits the tactics screen shows. Kept while the map changes. */
+export interface RivalChoice {
+  /** Cloud9's own setup instead of the enemy's. */
+  readonly mine: boolean
+  /** Null for all pro teams together. */
+  readonly enemyId: string | null
+  /** Null for the first Cloud9 team with data on the map. */
+  readonly ownId: string | null
+  readonly heat: boolean
+  readonly numbers: boolean
+}
+export const FIRST_CHOICE: RivalChoice = { mine: false, enemyId: null, ownId: null, heat: true, numbers: true }
+
+export type SkillFilterState = Omit<ScoutFilter, 'side' | 'window'>
+const NO_FILTER: SkillFilterState = { show: 'all', ability: null, player: null, agent: null }
+
+/** Middle of the round covers two parts of the scout data. */
+export type MidWindow = 2 | 3
+
+/** The parts of the scout data (`WINDOWS`) in a phase. Moments that can come at any time have none. */
+export const PHASE_WINDOWS: Readonly<Partial<Record<Phase, readonly number[]>>> = {
+  setup: [0], start: [1], mid: [2, 3], late: [4], postplant: [5],
+}
+
+const MAP_SPOTS = 5
+const PHASE_SPOTS = 3
+const NONE: readonly never[] = []
+
+/** The enemy team, or Cloud9 itself: where they stand and where they use skills, for the phase shown. */
+export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, choice: RivalChoice) {
+  const { rivals, ours } = useMemo(() => {
+    const here = SCOUT_TEAMS.filter((t) => t.maps.some(([id]) => id === map.id))
+    return { rivals: here.filter((t) => !isOwnTeam(t)), ours: here.filter(isOwnTeam) }
+  }, [map])
+  const mine = choice.mine && ours.length > 0
+  const team: ScoutTeam | null = mine
+    ? (ours.find((t) => t.id === choice.ownId) ?? ours[0]!)
+    : (rivals.find((t) => t.id === choice.enemyId) ?? null)
+  const side: Side = mine ? ourSide : ourSide === 'attack' ? 'defense' : 'attack'
+  const { loaded, failed } = useTeamScout(team?.id ?? null, map.id)
+
+  const [mid, setMid] = useState<MidWindow>(2)
+  const [insightId, setInsightId] = useState<string | null>(null)
+  // A roster belongs to one team, and a player or skill to one team and side.
+  const [match, setMatch] = useState({ of: '', id: 'all' })
+  const [picked, setPicked] = useState({ of: '', filter: NO_FILTER })
+  const teamKey = team?.id ?? ''
+  const sideKey = `${teamKey}-${side}`
+  const matches = match.of === teamKey ? match.id : 'all'
+  const filter = picked.of === sideKey ? picked.filter : NO_FILTER
+
+  const data = loaded?.data ?? null
+  const slice = useMemo(() => (data === null ? null : sliceOf(data, matches)), [data, matches])
+  const window = phase === null ? null : phase === 'mid' ? mid : (PHASE_WINDOWS[phase]?.[0] ?? null)
+  const full = useMemo((): ScoutFilter => ({ ...filter, side, window }), [filter, side, window])
+
+  /** The clearest skill spots in one part of the round. */
+  const spotsIn = useMemo(() => {
+    const kept = new Map<number, readonly SpotCount[]>()
+    if (data !== null && slice !== null) {
+      for (const w of Object.values(PHASE_WINDOWS).flat()) {
+        kept.set(w, spotCounts(data, slice, { ...filter, side, window: w }).slice(0, PHASE_SPOTS))
+      }
+    }
+    return kept
+  }, [data, slice, filter, side])
+  const allSpots = useMemo(() => (data === null || slice === null ? NONE : spotCounts(data, slice, full)), [data, slice, full])
+  const pins = useMemo(
+    () => (data === null || slice === null ? NONE : mapSpots(map, data, slice, side, allSpots.slice(0, MAP_SPOTS))),
+    [map, data, slice, side, allSpots],
+  )
+  const cells = useMemo(() => (slice === null ? NONE : heatCells(slice, full)), [slice, full])
+
+  const found = useMemo(
+    () => (data === null || slice === null ? NONE : insights(data, slice, { ...NO_FILTER, side, window: null, player: filter.player })),
+    [data, slice, side, filter.player],
+  )
+  const insight = found.find((i) => i.id === insightId) ?? null
+  const plan = useMemo(
+    () => (data === null || slice === null || insight === null ? NONE : ideas({ data, slice, map, side, insight, own: mine })),
+    [data, slice, map, side, insight, mine],
+  )
+
+  // Where they stand: this team, or all pro teams when none is picked.
+  const comp = matches.startsWith('comp-') ? data?.comps[Number(matches.slice(5))]?.agents.join() : undefined
+  const positions = team === null ? map.proPlay.positions : (loaded?.play[comp ?? 'all'] ?? null)
+  const placesIn = (p: Phase) => (positions === null ? NONE : enemySpots({ positions }, side === 'attack' ? 'defense' : 'attack', p))
+
+  return {
+    rivals, ours, mine, team, side, data, slice, failed, matches, filter, full, window, mid, setMid,
+    spotsIn, allSpots, pins, cells, found, insight, plan, placesIn,
+    roundsIn: (p: Phase) => positions?.[side][p]?.rounds ?? 0,
+    setMatches: (id: string) => {
+      setMatch({ of: teamKey, id })
+      setPicked({ of: sideKey, filter: NO_FILTER })
+      setInsightId(null)
+    },
+    setFilter: (change: Partial<ScoutFilter>) => {
+      const next = { ...full, ...change }
+      setPicked({ of: sideKey, filter: { show: next.show, ability: next.ability, player: next.player, agent: next.agent } })
+    },
+    /** Some skills or players are filtered out. */
+    filtered: filter.show !== 'all' || filter.ability !== null || filter.player !== null || filter.agent !== null,
+    clearFilter: () => {
+      setPicked({ of: sideKey, filter: NO_FILTER })
+      setInsightId(null)
+    },
+    setInsightId,
+  }
+}
+
+export type Rival = ReturnType<typeof useRival>

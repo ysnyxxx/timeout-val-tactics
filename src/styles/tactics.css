@@ -350,6 +350,40 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-timeline .tac-phase { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .tac-enemy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-2); font-size: 13px; }
 .tac-enemy-row[data-on='true'] { border-color: var(--tac-enemy); }
-.tac-enemy-row > b { color: var(--tac-enemy); }
+.tac-enemy-row > span > b { color: var(--tac-enemy); }
 .tac-enemy-row__agents { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
 .tac-enemy-row__agents span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* The enemy team, or Cloud9 itself, in the timeline. */
+.tac-mine { --tac-enemy: var(--tac-plan); }
+.tac-rival { display: grid; gap: 8px; margin: 0 0 14px; padding: 10px; border: 1px solid var(--line); border-left: 3px solid var(--tac-enemy); border-radius: var(--radius-sm); }
+.tac-rival p { margin: 0; }
+.tac-rival__who { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.tac-rival__who button[aria-pressed='true'], .tac-rival__rosters button[aria-pressed='true'] { border-color: var(--tac-enemy); background: var(--bg-3); }
+.tac-rival__rosters { display: grid; gap: 4px; }
+.tac-rival__rosters button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; font-size: 12px; }
+.tac-rival details { border-top: 1px solid var(--line); padding-top: 7px; }
+.tac-rival summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.tac-rival details[open] > :not(summary) { margin-top: 10px; }
+.tac-rival-phase { margin-top: 8px; padding-left: 9px; border-left: 2px solid var(--tac-enemy); }
+.tac-rival-phase p { margin: 0; }
+:is(.tac-rival-phase, .tac-rival-skills) h5 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; font-size: 12px; color: var(--tac-enemy); }
+.tac-rival-phase__places { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.tac-rival-phase__places span { display: inline-flex; align-items: center; gap: 4px; }
+.tac-rival-phase__places span[data-on='true'] { text-decoration: underline; }
+.tac-rival-skills { margin-top: 8px; }
+.tac-rival-skills ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tac-rival-skills li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 7px; border-radius: var(--radius-sm); background: var(--bg-2); font-size: 12px; }
+.tac-rival-skills li[data-on='true'] { background: var(--bg-3); }
+.tac-rival-skills li .tac-dim { display: block; }
+.tac-heat-key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tac-heat-key i { width: 80px; height: 10px; border-radius: 3px; }
+.tac-view .canvas-toolbar { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 110px); }
+@media (max-width: 600px) {
+  /* The map gets the full width, with its buttons above and its key below. */
+  .tac-view > section.panel { height: auto; }
+  .tac-view .canvas-wrap { flex-direction: column; }
+  .tac-view .canvas-svg { flex: none; height: auto; aspect-ratio: 1; }
+  .tac-view .canvas-toolbar { order: -1; position: static; justify-content: flex-start; max-width: none; padding-top: 56px; }
+  .tac-view .tac-foot { position: static; max-width: none; }
+}

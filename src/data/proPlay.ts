@@ -29,24 +29,26 @@ export interface UsualSpot {
   readonly pct: number
   /** The busiest part of the place, in GRID x, y. */
   readonly pos: readonly number[]
-  /** How often each agent is there while alive. Highest first. */
-  readonly agents: readonly { readonly agent: string; readonly pct: number }[]
+  /** How often each agent is there while alive, from `n` rounds. Highest first. */
+  readonly agents: readonly { readonly agent: string; readonly pct: number; readonly n: number }[]
 }
+
+/** Phases with too few rounds are left out. */
+export type Positions = Readonly<Record<Side, Partial<Record<Phase, {
+  readonly rounds: number
+  readonly places: readonly UsualSpot[]
+}>>>>
 
 export interface ProPlay {
   /** Pro maps behind the line-ups. */
   readonly maps: number
   /** Most played first. */
   readonly lineups: readonly Lineup[]
-  /** Phases with too few rounds are left out. */
-  readonly positions: Readonly<Record<Side, Partial<Record<Phase, {
-    readonly rounds: number
-    readonly places: readonly UsualSpot[]
-  }>>>>
+  readonly positions: Positions
 }
 
 /** Where the other side usually is, most common place first. */
-export function enemySpots(play: ProPlay, side: Side, phase: Phase): readonly UsualSpot[] {
+export function enemySpots(play: Pick<ProPlay, 'positions'>, side: Side, phase: Phase): readonly UsualSpot[] {
   return play.positions[side === 'attack' ? 'defense' : 'attack'][phase]?.places ?? []
 }
 
