@@ -6,6 +6,8 @@ import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { Clip } from '../../data/cloud.ts'
 import { Clips } from './Clips.tsx'
+import { ABILITY_REACH } from '../../data/abilityReach.ts'
+import { sizeOnly } from '../../engine/cast.ts'
 import type { MapTactics, Phase, Tactic } from '../../data/tactics.ts'
 import {
   abilityName,
@@ -86,6 +88,9 @@ export function TacticDetail({ map, tactic: t, comboIndex, clips, onCombo, onBac
         <p>
           {t.aim === null ? 'No set aim. Stand at the marker.' : `${aimText(t.aim)}, follow the arrow.`}
         </p>
+        {sizeOnly(ABILITY_REACH[t.ability]!, t.aim === null ? null : 0) && (
+          <p className="tac-note">The area on the map shows its real size. The match data does not say where it lands.</p>
+        )}
         <ReachNote ability={t.ability} />
       </section>
 

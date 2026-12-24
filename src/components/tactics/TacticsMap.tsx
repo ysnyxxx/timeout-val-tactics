@@ -10,14 +10,15 @@ import { AbilityMark } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
 import type { SkyPlace } from '../../engine/sky.ts'
 import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
-import { proUse } from '../../engine/cast.ts'
+import { proUse, sizeOnly } from '../../engine/cast.ts'
 import type { ReachMap } from '../../engine/reach.ts'
-import { distance } from '../../engine/reach.ts'
+import { distance, nearestFloor } from '../../engine/reach.ts'
 import type { LineMark, Mark, MarkPart } from './board.ts'
 import { simplify } from './board.ts'
 import type { UsualSpot } from '../../data/proPlay.ts'
 import { AgentPin, LineShape, MarkView } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
+import { makePlanItem } from './plan.ts'
 import { PlaceHint } from './PlaceHint.tsx'
 import { PlanMarker } from './PlanMarker.tsx'
 import { CastLayer, ReachArea, SkyLayer } from './ReachLayer.tsx'
@@ -162,6 +163,14 @@ export function TacticsMap(props: TacticsMapProps) {
     () => (selected === null ? null : proUse(ABILITY_REACH[selected.ability]!, toMap(map.geometry, selected.pos), aimAngle(selected), props.reach.metre)),
     [selected, map, props.reach],
   )
+  // The data says where the agent stands, not where a smoke lands. So show its size in front of the agent.
+  const sample = useMemo(() => {
+    if (selected === null || !sizeOnly(ABILITY_REACH[selected.ability]!, aimAngle(selected))) return null
+    const at = toMap(map.geometry, selected.pos)
+    const from = nearestFloor(props.reach, at, 3 * props.reach.metre) ?? at
+    const ahead = aimAngle(selected) ?? (selected.side === 'attack' ? -Math.PI / 2 : Math.PI / 2)
+    return makePlanItem(props.reach, 'sample', selected.agent, selected.ability, from, ahead)
+  }, [selected, map, props.reach])
   // A teammate standing on the same spot still needs its own marker.
   const partnerPoint =
     partner === null || origin === null
@@ -289,10 +298,10 @@ export function TacticsMap(props: TacticsMapProps) {
           <BlueprintWalls geometry={map.geometry} />
           <MapLabels places={map.places} activeId={place?.id ?? null} onPoint={pointAt} />
           {origin !== null && selected !== null && (
-            <ReachArea map={props.reach} ability={selected.ability} from={origin} />
+            <ReachArea map={props.reach} ability={selected.ability} from={origin} size={size} />
           )}
           {active !== null && (
-            <ReachArea map={props.reach} ability={active.ability} from={active.from} choice={active.choice} />
+            <ReachArea map={props.reach} ability={active.ability} from={active.from} choice={active.choice} size={size} />
           )}
 
           {order.map((i) => {
@@ -380,6 +389,7 @@ export function TacticsMap(props: TacticsMapProps) {
           })}
 
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
+          {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}
           {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.places} size={size} />}
           {props.marks.filter((mark) => mark.kind === 'line').map(markView)}
           {props.plan.map((item) => (

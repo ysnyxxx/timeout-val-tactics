@@ -252,10 +252,14 @@
 .tac-svg--placing, .tac-svg--placing .tac-node { cursor: crosshair; }
 .tac-handle { cursor: move; }
 .tac-handle:focus-visible circle { stroke: #fff; }
-.tac-reach { pointer-events: none; fill: #fff; fill-opacity: 0.24; } .tac-reach :not([stroke="none"]) { stroke: #fff; stroke-opacity: 0.75; stroke-width: 1.5; }
-.tac-reach__edge { fill: none; stroke-dasharray: 6 6; }
+.tac-reach { pointer-events: none; fill: #fff; fill-opacity: 0.07; }
+.tac-reach :is(path, circle):not([stroke='none']) { stroke: #fff; stroke-opacity: 0.35; stroke-width: 1.2; stroke-dasharray: 3 7; }
+.tac-reach__edge { fill: none; }
+.tac-map-note { fill: #fff; fill-opacity: 1; stroke: #0b0f18; stroke-width: 4; paint-order: stroke; font-size: 12px; font-weight: 650; }
+/* A smoke hides what is behind it, so it is drawn solid like in the game. */
 .tac-cast { pointer-events: none; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .tac-cast__area { fill: var(--tac-plan); fill-opacity: 0.26; stroke: var(--tac-plan); stroke-width: 1.5; }
+.tac-cast__area.tac-cast__smoke { fill: #dfe5f0; fill-opacity: 0.72; stroke-width: 2.5; }
 .tac-cast__flash { fill: #fff3b0; fill-opacity: 0.3; }
 .tac-cast__wall { stroke: var(--tac-plan); stroke-width: 6; }
 .tac-cast__pop { fill: #fffbe0; stroke: #0b0f18; stroke-width: 1.5; }

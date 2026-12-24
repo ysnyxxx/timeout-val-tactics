@@ -258,6 +258,10 @@ export const ABILITY_REACH: Readonly<Record<string, AbilityReach>> = {
   fakeout: reach('slide', 60, 0, false, { time: ['Runs for', 10] }),
 }
 
+/** A distance in words, with "about" when it is this app's estimate. */
+export const metres = (n: number, known: boolean) =>
+  `${known ? '' : 'about '}${n < 10 ? Math.round(n * 10) / 10 : Math.round(n)} m`
+
 /** A throw up and over walls. */
 export const SKY_THROW = 'Sky throw, over walls'
 

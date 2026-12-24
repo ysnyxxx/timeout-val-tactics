@@ -8,7 +8,7 @@ import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import { abilityName, TACTIC_MAPS, toMap } from '../../data/tactics.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import type { Cast } from '../cast.ts'
-import { cast } from '../cast.ts'
+import { cast, proUse, sizeOnly } from '../cast.ts'
 import { BOUNCES, clampTarget, distance, onFloor, reachMap } from '../reach.ts'
 import type { SkyPlace } from '../sky.ts'
 import { popHeight, seenFromSky, skyAt } from '../sky.ts'
@@ -186,4 +186,28 @@ describe('shipped maps', async () => {
       }
     }
   }, 20_000) // About 2 s alone, but slow computers and busy CI need longer.
+})
+
+describe('pro spots', () => {
+  it('draw every smoke at its published size', () => {
+    const wide = (ability: string) => {
+      const x = xs(run(ability, { x: 250, y: 250 }))
+      return (Math.max(...x) - Math.min(...x)) / 10
+    }
+    expect(wide('dark-cover')).toBeCloseTo(8.2, 1)
+    expect(wide('sky-smoke')).toBeCloseTo(8.3, 1)
+    expect(wide('nebula-dissipate')).toBeCloseTo(9.5, 1)
+  })
+
+  it('show only the size when the data does not say where it lands', () => {
+    const size = (ability: string, angle: number | null) => sizeOnly(ABILITY_REACH[ability]!, angle)
+    expect(size('dark-cover', null)).toBe(true)
+    expect(size('snake-bite', 0)).toBe(true)
+    // The direction is enough here, and the drone covers nothing.
+    expect(size('paranoia', 0)).toBe(false)
+    expect(size('owl-drone', 0)).toBe(false)
+    for (const spec of Object.values(ABILITY_REACH)) {
+      expect(sizeOnly(spec, 0) && proUse(spec, from, 0, 10) !== null).toBe(false)
+    }
+  })
 })

@@ -1,5 +1,6 @@
+import { abilityFamily } from '../../data/tactics.ts'
 import type { AbilityReach, ReachMode } from '../../data/abilityReach.ts'
-import { ABILITY_REACH, isSky, withChoice } from '../../data/abilityReach.ts'
+import { ABILITY_REACH, isSky, metres, withChoice } from '../../data/abilityReach.ts'
 
 const TRAVEL: Readonly<Record<ReachMode, string>> = {
   map: 'Goes over walls.',
@@ -31,8 +32,6 @@ function travel(spec: AbilityReach): string {
   }
   return TRAVEL[spec.mode] + (spec.mode === 'beam' && spec.bends ? ' You can bend it.' : '')
 }
-
-const metres = (n: number, known: boolean) => `${known ? '' : 'about '}${n < 10 ? Math.round(n * 10) / 10 : Math.round(n)} m`
 
 function covers(spec: AbilityReach): string | null {
   const known = spec.rough !== true
@@ -72,7 +71,7 @@ export function ReachNote({ ability, choice = 0 }: { readonly ability: string; r
     spec.mode === 'self' ? null : spec.range === Infinity ? 'Reaches the whole map.'
     : spec.everyHit ? null : `Reaches ${metres(spec.range, spec.known)}.`
   const flat = sky || spec.flat === undefined ? null : `A flat throw lands ${metres(spec.flat, false)} away.`
-  const lines = [sky ? 'Goes up and over walls. A roof stops it.' : travel(spec), [far, flat].filter(Boolean).join(' '), covers(spec), spec.time && `${spec.time[0]} ${spec.time[1]} s.`]
+  const lines = [sky ? 'Goes up and over walls. A roof stops it.' : travel(spec), [far, flat].filter(Boolean).join(' '), abilityFamily(ability) === 'smoke' && spec.shape === undefined ? `The smoke is ${metres(2 * spec.size, spec.rough !== true)} wide.` : covers(spec), spec.time && `${spec.time[0]} ${spec.time[1]} s.`]
   return (
     <>
       <ul className="tac-facts">{lines.map((line) => (line ? <li key={line}>{line}</li> : null))}</ul>

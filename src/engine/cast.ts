@@ -130,6 +130,13 @@ export function proUse(spec: AbilityReach, from: Vec2, angle: number | null, met
   return { from, to: { x: from.x + Math.cos(a) * far, y: from.y + Math.sin(a) * far }, choice: 0, bend: 0 }
 }
 
+/**
+ * True when a pro spot can only show how big the skill is, not where it lands:
+ * it covers an area, and `proUse` can't tell where.
+ */
+export const sizeOnly = (spec: AbilityReach, angle: number | null): boolean =>
+  proUse(spec, { x: 0, y: 0 }, angle, 1) === null && spec.size >= 1 && spec.shape === undefined
+
 const NO_FLOOR = 'There is no floor to land on there.'
 
 /** Four walls from the middle, each stopped by the first real wall. */
