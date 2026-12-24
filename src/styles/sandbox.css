@@ -47,9 +47,9 @@
 .loss-list button { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 9px; width: 100%; padding: 5px 8px 5px 5px; text-align: left; font-size: 12px; }
 .loss-list button[aria-pressed='true'] { border-color: var(--accent); background: var(--bg-3); }
 .loss-list .map-thumb { border-radius: 4px; background: var(--bp-bg); }
-.loss-list__text { display: grid; gap: 2px; min-width: 0; }
-.loss-list__text > span:first-child { display: flex; justify-content: space-between; gap: 6px; }
-.loss-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.loss-list__text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.loss-list__text > span:first-child { display: flex; align-items: center; gap: 6px; }
+.loss-list strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .loss-list b { color: var(--tac-enemy); font-size: 13px; font-variant-numeric: tabular-nums; }
 .loss-list__faces { display: flex; gap: 2px; }
 

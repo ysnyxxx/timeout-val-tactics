@@ -28,7 +28,7 @@
 .teams__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .teams__list button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   gap: 4px 10px;
   align-items: center;
   width: 100%;
@@ -36,7 +36,8 @@
   font-size: 13px;
 }
 .teams__list strong { overflow-wrap: anywhere; }
-.teams__when { grid-column: 1 / -1; font-size: 11px; }
+.teams__list .team-badge { grid-row: 1 / span 3; align-self: start; }
+.teams__when { grid-column: 2 / -1; font-size: 11px; }
 .teams__list button[aria-pressed='true'] { border-color: var(--accent); background: var(--bg-3); }
 .teams__meter { position: relative; display: block; height: 7px; border-radius: 4px; background: var(--bg-3); }
 .teams__list button[aria-pressed='true'] .teams__meter { background: var(--bg-1); }
@@ -44,9 +45,10 @@
 .teams__meter u { position: absolute; top: -3px; width: 2px; height: 13px; background: #fff; }
 
 .team { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 1180px; padding: 6px 8px; }
-.team__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 24px; }
+.team__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .team__head h2 { font-size: 24px; line-height: 1.2; }
 .team__head p { margin: 2px 0 0; }
+.team__head .team__rate { margin-left: auto; }
 .team__rate { font-size: 13px; text-align: right; }
 .team__rate .rate b { font-size: 26px; }
 .team__rate > span:last-child { display: block; color: var(--fg-1); font-size: 12px; }

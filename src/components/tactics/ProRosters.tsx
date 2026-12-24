@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react'
+import { CalendarClock } from 'lucide-react'
 
 import type { ProRoster, RosterFilter } from '../../data/proPlay.ts'
 import { ALL_ROSTERS, filterRosters, teamKey } from '../../data/proPlay.ts'
 import { agentName } from '../../data/tactics.ts'
 import { isCloud9, LEAGUES, monthText } from '../../data/teams.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { TeamBadge } from '../common/TeamBadge.tsx'
+import { TeamSelect } from '../common/TeamSelect.tsx'
+import { SORT_ICONS, TeamTagIcon } from '../teams/TeamIcons.tsx'
 import { SampleTag, WinRate } from '../teams/WinRate.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 
@@ -41,28 +45,27 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
       <h3 className="panel__title"><GameIcon name="combo" size={13} /> Use a pro roster</h3>
       <div className="tac-chips" role="group" aria-label="Team type">
         {TAGS.map(([id, label]) => (
-          <button key={id} aria-pressed={filter.tag === id} onClick={() => change({ tag: id, team: null })}>{label}</button>
+          <button key={id} aria-pressed={filter.tag === id} onClick={() => change({ tag: id, team: null })}><TeamTagIcon tag={id} /> {label}</button>
         ))}
       </div>
       <div className="tac-chips scout-gap" role="group" aria-label="Order">
         {SORTS.map(([id, label]) => (
-          <button key={id} aria-pressed={filter.sort === id} onClick={() => change({ sort: id })}>{label}</button>
+          <button key={id} aria-pressed={filter.sort === id} onClick={() => change({ sort: id })}>{SORT_ICONS[id]} {label}</button>
         ))}
       </div>
       <div className="tac-pro-rosters__more">
         <select aria-label="Lowest win rate" value={filter.minRate} onChange={(event) => change({ minRate: Number(event.target.value) })}>
           {RATES.map((r) => <option key={r} value={r}>{r === 0 ? 'Any win rate' : `Wins ${r}% or more`}</option>)}
         </select>
-        <select aria-label="Team" value={filter.team ?? ''} onChange={(event) => change({ team: event.target.value === '' ? null : event.target.value, tag: 'all' })}>
-          <option value="">Any team</option>
-          {teams.map((t) => {
-            const twice = teams.some((o) => o !== t && o.name === t.name)
-            return <option key={teamKey(t)} value={teamKey(t)}>{t.name}{twice && ` (${LEAGUES.find((l) => l.id === t.league)?.name})`}</option>
-          })}
-        </select>
         <button aria-pressed={filter.recentOnly} title="Played in the last 3 months of its league's data" onClick={() => change({ recentOnly: !filter.recentOnly })}>
-          Recent only
+          <CalendarClock size={13} /> Recent only
         </button>
+        <TeamSelect
+          label="Team" value={filter.team} anyLabel="Any team" onChange={(team) => change({ team, tag: 'all' })}
+          groups={LEAGUES.map((l) => ({
+            name: l.name, teams: teams.filter((t) => t.league === l.id).map((t) => ({ value: teamKey(t), name: t.name })),
+          }))}
+        />
       </div>
       {found.length === 0 && (
         <p className="tac-dim">
@@ -79,7 +82,7 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
                 aria-label={`Use ${r.name}: ${r.agents.map(agentName).join(', ')}`} title={r.agents.map(agentName).join(', ')}
               >
                 <span className="tac-pro-rosters__team">
-                  <strong>{r.name}</strong>
+                  <strong className="with-badge"><TeamBadge name={r.name} /> {r.name}</strong>
                   <em className="team-tag" data-own={isCloud9(r) || undefined}>{isCloud9(r) ? 'Cloud9 team' : 'Other team'}</em>
                 </span>
                 <span className="tac-lineup__agents">{r.agents.map((id) => <AgentPortrait key={id} agent={id} size={32} />)}</span>

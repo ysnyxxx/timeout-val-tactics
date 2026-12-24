@@ -4,6 +4,7 @@ import type { Match } from '../../data/losses.ts'
 import { dayText, OWN_TEAMS } from '../../data/losses.ts'
 import type { MapGeometry } from '../../data/maps/types.ts'
 import { mapName } from '../../data/teams.ts'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 import { MapThumb } from './MapThumb.tsx'
 
@@ -27,7 +28,7 @@ export function LossPicker({ matches, teamId, onTeam, matchId, onMatch, mapId, d
   return (
     <div className="loss-picker">
       <div className="segmented sbx-wide" role="group" aria-label="Which team lost">
-        {OWN_TEAMS.map((t) => <button key={t.id} aria-pressed={t.id === teamId} onClick={() => onTeam(t.id)}>{t.name}</button>)}
+        {OWN_TEAMS.map((t) => <button key={t.id} aria-pressed={t.id === teamId} onClick={() => onTeam(t.id)}><TeamBadge name={t.name} size={20} /> {t.name}</button>)}
       </div>
       {matches === null ? <p className="tac-dim">Loading matches</p> : (
         <>
@@ -42,7 +43,7 @@ export function LossPicker({ matches, teamId, onTeam, matchId, onMatch, mapId, d
                 <button aria-pressed={m.id === matchId} onClick={() => onMatch(m)}>
                   <MapThumb drawing={drawings[m.map]} size={46} />
                   <span className="loss-list__text">
-                    <span><strong>{m.against.name}</strong> <b>{m.score[0]}-{m.score[1]}</b></span>
+                    <span><TeamBadge name={m.against.name} size={20} /> <strong>{m.against.name}</strong> <b>{m.score[0]}-{m.score[1]}</b></span>
                     <span className="tac-dim">{mapName(m.map)}, {dayText(m.date)}</span>
                     <span className="loss-list__faces">{m.enemies.map((id) => <AgentPortrait key={id} agent={id} size={20} />)}</span>
                   </span>

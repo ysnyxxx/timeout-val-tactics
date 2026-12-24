@@ -8,11 +8,14 @@ import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { FewRounds } from '../scout/ScoutReport.tsx'
 import { hint } from '../common/hint.ts'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 
 interface EnemyPhasesProps {
   /** Whose places these are, as in "Where defenders usually are". */
   readonly who: string
+  /** The team, when one is picked. */
+  readonly badge: string | undefined
   /** Cloud9's own places. */
   readonly mine: boolean
   readonly placesIn: (phase: Phase) => readonly UsualSpot[]
@@ -30,7 +33,7 @@ interface EnemyPhasesProps {
 }
 
 /** Where enemies usually are in each phase, and which agents. */
-export function EnemyPhases({ who, mine, placesIn, roundsIn, side, phase: shown, onPhase, hovered, onHover, extra }: EnemyPhasesProps) {
+export function EnemyPhases({ who, badge, mine, placesIn, roundsIn, side, phase: shown, onPhase, hovered, onHover, extra }: EnemyPhasesProps) {
   const section = (phases: readonly Phase[], rail: boolean) => (
     <ol className={rail ? 'tac-timeline tac-timeline--rail' : 'tac-timeline'}>
       {phases.map((phase) => {
@@ -70,7 +73,7 @@ export function EnemyPhases({ who, mine, placesIn, roundsIn, side, phase: shown,
   )
   return (
     <section className={mine ? 'tac-mine' : undefined} aria-label={mine ? 'Where Cloud9 is' : 'Where enemies are'}>
-      <h2 className="tac-heading">Where {who} usually are</h2>
+      <h2 className="tac-heading">{badge !== undefined && <TeamBadge name={badge} size={26} />} Where {who} usually are</h2>
       <p className="tac-dim">
         Scroll to change the phase on the map. The big % is how often at least one of them is there. An agent's % is how often that agent is there, when picked and alive.
       </p>

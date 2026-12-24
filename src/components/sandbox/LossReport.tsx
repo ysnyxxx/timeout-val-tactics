@@ -5,6 +5,7 @@ import type { Loss, LossesFile, LostAt, MapResult, Reason } from '../../data/los
 import { costly, dayText, detail, helpful, isLowSample, OWN_TEAMS, proHelp, REASONS, reasons, total } from '../../data/losses.ts'
 import type { MapTactics, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName, phaseLabel } from '../../data/tactics.ts'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { mapName } from '../../data/teams.ts'
 import type { Side } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
@@ -38,7 +39,7 @@ export function LossReport({ file, loss, map, picked, onPick, onAgent, onOpen }:
   return (
     <div className="scout-report">
       <header>
-        <h2>Lost to {loss.against.name} <span>{mapName(loss.map)} {loss.score[0]}-{loss.score[1]}</span></h2>
+        <h2><TeamBadge name={loss.against.name} size={26} /> Lost to {loss.against.name} <span>{mapName(loss.map)} {loss.score[0]}-{loss.score[1]}</span></h2>
         <p className="tac-dim">
           {loss.event}, {loss.stage}. {dayText(loss.date)}. Match: {loss.series[0]}-{loss.series[1]} in maps.
         </p>
@@ -189,7 +190,7 @@ function LineupRow({ name, agents, onAgent, enemy = false }: {
 }) {
   return (
     <div className="loss-lineup" data-enemy={enemy}>
-      <span>{name}</span>
+      <span className="with-badge"><TeamBadge name={name} size={24} /> {name}</span>
       <Agents>
         {agents.map((id) => (
           <button key={id} aria-label={`Put ${enemy ? 'enemy ' : ''}${agentName(id)} on the map`} title={agentName(id)} onClick={() => onAgent(id)}>
@@ -211,7 +212,7 @@ function Results({ heading, results }: { readonly heading: string; readonly resu
       <ul className="loss-results">
         {results.map((r) => (
           <li key={`${r.team} ${r.against} ${r.date}`}>
-            <span><strong>{r.team}</strong> {r.score[0]}-{r.score[1]} {r.against}</span>
+            <span><TeamBadge name={r.team} size={20} /> <strong>{r.team}</strong> {r.score[0]}-{r.score[1]} <TeamBadge name={r.against} size={20} /> {r.against}</span>
             <span className="tac-dim">{dayText(r.date)}</span>
             <Agents>{r.agents.map((id) => <span key={id} title={agentName(id)}><AgentPortrait agent={id} size={26} /></span>)}</Agents>
           </li>

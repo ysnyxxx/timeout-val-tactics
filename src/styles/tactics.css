@@ -370,6 +370,7 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-rival { display: grid; gap: 8px; margin: 0 0 14px; padding: 10px; border: 1px solid var(--line); border-left: 3px solid var(--tac-enemy); border-radius: var(--radius-sm); }
 .tac-rival p { margin: 0; }
 .tac-rival__who { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.tac-rival__who button { display: flex; align-items: center; justify-content: center; gap: 7px; }
 .tac-rival__who button[aria-pressed='true'], .tac-rival__rosters button[aria-pressed='true'] { border-color: var(--tac-enemy); background: var(--bg-3); }
 .tac-rival__rosters { display: grid; gap: 4px; }
 .tac-rival__rosters button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; font-size: 12px; }
@@ -405,7 +406,8 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 /* Pro rosters under the user's own team. */
 .tac-pro-rosters__more { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
 .tac-pro-rosters__more > * { min-width: 0; padding: 6px; font-size: 12px; }
-.tac-pro-rosters__more button { grid-column: 1 / -1; }
+.tac-pro-rosters__more > button { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.tac-pro-rosters__more .team-select { grid-column: 1 / -1; padding: 0; }
 .tac-pro-rosters ol { display: grid; gap: 6px; margin: 10px 0 6px; padding: 0; list-style: none; }
 .tac-pro-rosters li button { display: grid; gap: 6px; width: 100%; padding: 8px; text-align: left; font-size: 12px; }
 .tac-pro-rosters li button[aria-pressed='true'] { border-color: var(--tac-plan); background: var(--bg-3); }

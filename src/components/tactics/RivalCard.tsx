@@ -7,6 +7,9 @@ import type { Tactic } from '../../data/tactics.ts'
 import { agentName } from '../../data/tactics.ts'
 import { LEAGUES, monthText } from '../../data/teams.ts'
 import { MatchFilter, PersonFilter, SkillFilter, TimeFilter } from '../scout/ScoutFilters.tsx'
+import { GameIcon } from '../common/GameIcons.tsx'
+import { TeamBadge } from '../common/TeamBadge.tsx'
+import { TeamSelect } from '../common/TeamSelect.tsx'
 import { GunPanel, IdeaList, InsightList, SpotTable } from '../scout/ScoutReport.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { Rival, RivalChoice } from './useRival.ts'
@@ -36,31 +39,29 @@ export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow
   }
   // The opened habit stays in the short list.
   const habits = allHabits ? rival.found : rival.found.filter((h, i) => i < HABITS || h === rival.insight)
-  const options = (teams: readonly ScoutTeam[]) => teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)
+  const options = (teams: readonly ScoutTeam[]) => teams.map((t) => ({ value: t.id, name: t.name }))
   const [rounds = 0, won = 0] = slice?.rounds[rival.side] ?? []
   return (
     <section className={`tac-rival${mine ? ' tac-mine' : ''}`} aria-label="Team to look at">
       <div className="tac-rival__who">
-        <button aria-pressed={!mine} onClick={() => onChoice({ mine: false })}>Enemy team</button>
+        <button aria-pressed={!mine} onClick={() => onChoice({ mine: false })}><GameIcon name="kill" size={17} /> Enemy team</button>
         <button
           aria-pressed={mine} disabled={ours.length === 0} onClick={() => onChoice({ mine: true })}
           title={ours.length === 0 ? `No Cloud9 data on ${mapName}` : 'What Cloud9 does itself'}
         >
-          Cloud9 setup
+          <TeamBadge name="Cloud9" size={20} /> Cloud9 setup
         </button>
       </div>
       {mine ? (
-        <select className="scout-select" aria-label="Cloud9 team" value={team!.id} onChange={(event) => onChoice({ ownId: event.target.value })}>
-          {options(ours)}
-        </select>
+        <TeamSelect
+          label="Cloud9 team" value={team!.id} groups={[{ name: 'Cloud9', teams: options(ours) }]}
+          onChange={(id) => onChoice({ ownId: id! })}
+        />
       ) : (
-        <select
-          className="scout-select" aria-label="Enemy team" value={team?.id ?? ''}
-          onChange={(event) => onChoice({ enemyId: event.target.value === '' ? null : event.target.value })}
-        >
-          <option value="">All pro teams</option>
-          {LEAGUES.map((l) => <optgroup key={l.id} label={l.name}>{options(rivals.filter((t) => t.league === l.id))}</optgroup>)}
-        </select>
+        <TeamSelect
+          label="Enemy team" value={team?.id ?? null} anyLabel="All pro teams" onChange={(enemyId) => onChoice({ enemyId })}
+          groups={LEAGUES.map((l) => ({ name: l.name, teams: options(rivals.filter((t) => t.league === l.id)) }))}
+        />
       )}
       {rival.swapped && <p className="tac-dim">The team you picked has too few {mapName} maps, so this is {team!.name}.</p>}
       {team === null && <p className="tac-dim">Pick a team to see its rosters and where it uses skills.</p>}
@@ -70,7 +71,7 @@ export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow
         <>
           <div className="tac-rival__rosters" role="group" aria-label="Roster">
             <button aria-pressed={matches === 'all'} onClick={() => rival.setMatches('all')}>
-              <span>All rosters</span> <span>{data.all.maps} maps, won {data.all.won}</span>
+              <span className="with-badge"><GameIcon name="combo" size={16} /> All rosters</span> <span>{data.all.maps} maps, won {data.all.won}</span>
             </button>
             {data.comps.map((c, i) => (
               <button

@@ -5,7 +5,9 @@ import {
   ALL_TEAMS, dayText, daysText, ENOUGH_MAPS, filterTeams, isCloud9, LEAGUES, loadTeams, mapName, MIN_SAMPLE_MAPS, monthText, recentSince, winPct,
 } from '../../data/teams.ts'
 import type { TacticsStart } from '../tactics/TacticsView.tsx'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { TeamDetail } from './TeamDetail.tsx'
+import { TeamTagIcon } from './TeamIcons.tsx'
 import { SampleTag, WinRate } from './WinRate.tsx'
 
 interface TeamsViewProps {
@@ -60,6 +62,7 @@ export function TeamsView({ onOpenTactics }: TeamsViewProps) {
             {found.map(({ team, played, won }) => (
               <li key={team.id}>
                 <button aria-pressed={team === picked?.team} onClick={() => setTeamId(team.id)}>
+                  <TeamBadge name={team.name} size={34} />
                   <strong>{team.name} {isCloud9(team) && <em className="team-tag" data-own>Cloud9</em>} <SampleTag played={played} /></strong>
                   <WinRate played={played} won={won} />
                   {played < MIN_SAMPLE_MAPS ? <span /> : <i className="teams__meter"><b style={{ width: `${winPct({ played, won })}%` }} /></i>}
@@ -113,7 +116,7 @@ function TeamFilters({ file, filter, onFilter }: {
             key={id} aria-pressed={filter.tag === id}
             onClick={() => onFilter(id === 'cloud9' ? { tag: id, league: 'all', scope: null } : { tag: id })}
           >
-            {name}
+            <TeamTagIcon tag={id} /> {name}
           </button>
         ))}
       </div>

@@ -5,6 +5,7 @@ import type { League, Team, TeamsFile } from '../../data/teams.ts'
 import {
   daysText, isCloud9, LEAGUES, mapName, monthsText, monthText, STYLE_ROWS, traitTexts,
 } from '../../data/teams.ts'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 import type { TacticsStart } from '../tactics/TacticsView.tsx'
 import { TeamRosters } from './TeamRosters.tsx'
@@ -24,6 +25,7 @@ export function TeamDetail({ team, file, onOpenTactics }: {
   return (
     <div className="team">
       <header className="team__head">
+        <TeamBadge name={team.name} size={52} />
         <div>
           <h2>
             {team.name} <em className="team-tag" data-own={isCloud9(team) || undefined}>{isCloud9(team) ? 'Cloud9 team' : 'Other team'}</em> <SampleTag played={team.played} />

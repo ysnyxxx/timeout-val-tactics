@@ -4,7 +4,9 @@ import type { Phase } from '../../data/tactics.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
 import { FewRounds } from '../scout/ScoutReport.tsx'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
+import { GameIcon } from '../common/GameIcons.tsx'
 import { hint } from '../common/hint.ts'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { MidWindow, Rival } from './useRival.ts'
@@ -69,7 +71,12 @@ export function RivalPhase({ rival, phase, hovered, onHover, hoveredPlace, onPla
   const rounds = rival.roundsIn(phase)
   return (
     <div className={`tac-rival-phase${rival.mine ? ' tac-mine' : ''}`}>
-      <h5>{rival.mine ? rival.team!.name : rival.team === null ? 'Enemies are at' : `${rival.team.name} are at`}</h5>
+      <h5>
+        <span className="with-badge">
+          {rival.team === null ? <GameIcon name="kill" size={14} /> : <TeamBadge name={rival.team.name} size={20} />}
+          {rival.mine ? rival.team!.name : rival.team === null ? 'Enemies are at' : `${rival.team.name} are at`}
+        </span>
+      </h5>
       {places.length === 0 ? <p className="tac-dim">Insufficient data</p> : (
         <p className="tac-rival-phase__places">
           {places.map((spot) => (

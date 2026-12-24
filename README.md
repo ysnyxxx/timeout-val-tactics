@@ -205,6 +205,9 @@ Where the map, icons and sample data come from:
   design belongs to Riot Games. Agent and ability pictures also belong to Riot
   Games. See [`NOTICE`](./NOTICE).
 - Icons are [lucide-react](https://lucide.dev/) (ISC).
+- **Team badges are drawn by this app**: a shield with a short name and a color. They are not the teams' logos,
+  which are trademarks we have no permission to show. If a team gives permission, add its picture to
+  `TEAM_LOGOS` in `src/data/teamBadge.ts` and it replaces the badge everywhere.
 - **Scout, Agent tactics and Teams** use totals counted from the hackathon's GRID data.
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.

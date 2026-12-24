@@ -17,6 +17,9 @@ interface ScoutFiltersProps {
 
 const GROUP_ICONS = { trap: 'trap', recon: 'recon', smoke: 'smoke', stall: 'slow', flash: 'flash' } as const
 
+/** One for each of WINDOWS, as on the round timeline. */
+const WINDOW_ICONS = ['setup', 'start', 'mid', 'mid', 'late', 'postplant'] as const
+
 /** Which skills or guns to show. */
 export function SkillFilter({ slice, filter, onFilter }: Pick<ScoutFiltersProps, 'slice' | 'filter' | 'onFilter'>) {
   const uses = slice.uses.filter((u) => u[0] === filter.side)
@@ -29,7 +32,7 @@ export function SkillFilter({ slice, filter, onFilter }: Pick<ScoutFiltersProps,
     <section className="panel__section">
       <h3 className="panel__title">Show</h3>
       <div className="tac-chips">
-        <button aria-pressed={filter.show === 'all'} onClick={() => onFilter({ show: 'all', ability: null })}>All skills</button>
+        <button aria-pressed={filter.show === 'all'} onClick={() => onFilter({ show: 'all', ability: null })}><GameIcon name="all" size={13} /> All skills</button>
         {GROUPS.map((g) => (
           <button
             key={g.id} aria-pressed={filter.show === g.id} disabled={!uses.some((u) => groupOf(u[3]) === g.id)}
@@ -46,7 +49,7 @@ export function SkillFilter({ slice, filter, onFilter }: Pick<ScoutFiltersProps,
             title={guns.some((x) => x[0] === g.id) ? undefined : `No ${g.name} rounds on this side`}
             onClick={() => onFilter({ show: g.id, ability: null, window: filter.window === 0 ? null : filter.window })}
           >
-            {g.id === 'operator' && <GameIcon name="operator" size={13} />} {g.name}
+            <GameIcon name={g.id} size={g.id === 'odin' ? 16 : 13} /> {g.name}
           </button>
         ))}
       </div>
@@ -131,10 +134,10 @@ export function TimeFilter({ filter, onFilter }: Pick<ScoutFiltersProps, 'filter
     <section className="panel__section">
       <h3 className="panel__title">Time in the round</h3>
       <div className="tac-chips">
-        <button aria-pressed={filter.window === null} onClick={() => onFilter({ window: null })}>Any</button>
+        <button aria-pressed={filter.window === null} onClick={() => onFilter({ window: null })}><GameIcon name="all" size={12} /> Any</button>
         {WINDOWS.map((name, i) => (
           <button key={name} aria-pressed={filter.window === i} disabled={i === 0 && isGun(filter.show)} onClick={() => onFilter({ window: i })}>
-            {name}
+            <GameIcon name={WINDOW_ICONS[i]!} size={12} /> {name}
           </button>
         ))}
       </div>

@@ -2,6 +2,7 @@ import { agentName, ROSTER_SIZE } from '../../data/tactics.ts'
 import type { Lineup, ProPlay } from '../../data/proPlay.ts'
 import { lineupOf, winPct } from '../../data/proPlay.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 
 const TEAMS_SHOWN = 3
@@ -15,7 +16,7 @@ interface LineupListProps {
 
 function Teams({ teams }: Pick<Lineup, 'teams'>) {
   const row = (t: Lineup['teams'][number]) => (
-    <li key={t.name}><span>{t.name}</span> <span className="mono">{t.won} of {t.played} won</span></li>
+    <li key={t.name}><span className="with-badge"><TeamBadge name={t.name} size={20} /> {t.name}</span> <span className="mono">{t.won} of {t.played} won</span></li>
   )
   return (
     <>

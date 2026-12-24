@@ -25,6 +25,7 @@ import type { Side, Vec2 } from '../../types/tactics.ts'
 import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { TeamBadge } from '../common/TeamBadge.tsx'
 import { useHints } from '../common/hint.ts'
 import { Hints } from '../common/Hints.tsx'
 import { SideSwitch } from '../common/SideSwitch.tsx'
@@ -663,6 +664,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               )}
               {skillsShown && (choice.heat || choice.numbers) && (
                 <span className="tac-heat-key">
+                  <TeamBadge name={rival.team!.name} size={20} />
                   <GameIcon name={rival.mine ? 'combo' : 'clutch'} size={14} />
                   Where {rival.mine ? 'your team' : 'enemies'} {isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'} ({rival.team!.name}, {rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}):
                   {choice.heat && <HeatLegend color={rival.mine ? 'own' : 'enemy'} />}
@@ -785,7 +787,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             <>
               {card}
               <EnemyPhases
-                who={rival.team?.name ?? (side === 'attack' ? 'defenders' : 'attackers')} mine={rival.mine} placesIn={rival.placesIn} roundsIn={rival.roundsIn}
+                badge={rival.team?.name} who={rival.team?.name ?? (side === 'attack' ? 'defenders' : 'attackers')} mine={rival.mine} placesIn={rival.placesIn} roundsIn={rival.roundsIn}
                 side={side} phase={enemyPhase} onPhase={setNear}
                 hovered={hoveredEnemy} onHover={setHoveredEnemy}
                 extra={(p) => <RivalSkills rival={rival} phase={p} hovered={hoveredSkill} onHover={setHoveredSkill} />}

@@ -218,3 +218,24 @@ kbd {
 }
 
 .tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* Team badges, and the team list that shows them. */
+.team-badge { flex: none; vertical-align: middle; object-fit: contain; }
+.with-badge { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.team-select { position: relative; }
+.team-select__button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px; text-align: left; }
+.team-select__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-select__any { display: grid; place-items: center; width: 22px; height: 22px; color: var(--fg-1); }
+.team-select__pop {
+  position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; padding: 6px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / 55%);
+}
+.team-select__pop input {
+  width: 100%; margin-bottom: 6px; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--bg-2); color: var(--fg-0); font: inherit; font-size: 13px;
+}
+.team-select__pop [role='listbox'] { position: relative; max-height: 300px; overflow-y: auto; outline: none; }
+.team-select__pop p { margin: 0; padding: 8px 7px 4px; color: var(--fg-1); font-size: 11px; font-weight: 700; }
+.team-select__pop [role='option'] { display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+.team-select__pop [role='option'][data-active] { background: var(--bg-3); }
+.team-select__pop [role='option'][aria-selected='true'] { font-weight: 700; box-shadow: inset 3px 0 var(--accent); }
