@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import type { ReactNode, Ref } from 'react'
+import type { ReactNode, Ref, SVGProps } from 'react'
 
 import type { Aim, MapTactics, Phase, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } from '../../data/tactics.ts'
@@ -21,10 +21,11 @@ import { isUndoKey } from './tools.ts'
 import type { HeatCell, MapSpot } from '../../data/scout.ts'
 import { HeatCells, HeatLayer, SpotPins } from '../scout/ScoutLayers.tsx'
 import type { HeatColor } from '../scout/heat.ts'
-import type { AgentPlaces, UsualSpot } from '../../data/proPlay.ts'
+import type { AgentPlaces, EnemyPin } from '../../data/proPlay.ts'
 import { AgentPin, LineShape, MarkView } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
 import { makePlanItem } from './plan.ts'
+import type { InspectAt } from './InspectCard.tsx'
 import { PlaceHint } from './PlaceHint.tsx'
 import { PlanMarker } from './PlanMarker.tsx'
 import { CastLayer, ReachArea, SkyLayer } from './ReachLayer.tsx'
@@ -102,22 +103,22 @@ interface TacticsMapProps {
   readonly lit: ReadonlySet<string> | null
   /** The user's own agents are on the map, so every pro spot steps back. */
   readonly faded: boolean
-  /** Where enemies usually are, and the place being pointed at. */
-  readonly enemies: readonly UsualSpot[]
+  /** Where enemies usually are, and the key of the one being pointed at. */
+  readonly enemies: readonly EnemyPin[]
   readonly hoveredEnemy: string | null
   /** Whose places these are and in which part of the round, for the hints. */
   readonly enemyWho: string
   readonly enemyWhen: string
   /** Where each of their agents usually is in that part of the round. */
   readonly enemyAgents: Readonly<Record<string, AgentPlaces>>
-  readonly onEnemyHover: (place: string | null) => void
+  readonly onEnemyHover: (key: string | null) => void
+  /** A marker of the team was clicked. Left out when there are no rosters to pick from. */
+  readonly onInspect: ((at: InspectAt) => void) | undefined
   readonly heatColor: HeatColor
   /** What the heatmap counts, as "Enemies used skills". */
   readonly heatAbout: string
   /** Explain places while they are pointed at. */
   readonly hints: boolean
-  /** Rounds their numbers are counted from. */
-  readonly enemyRounds: number
   /** Their colour: red for enemies, green for the user's own team. */
   readonly enemyColor: string
   /** A team's skill use: the heatmap and the clearest spots. */
@@ -274,7 +275,7 @@ export function TacticsMap(props: TacticsMapProps) {
   // The agent being pointed at, and the places marked for it.
   const watched = !props.hints ? undefined
     : props.hoveredSkill !== null ? props.skillSpots.find((s) => s.spot.key === props.hoveredSkill)?.spot.agent
-    : props.enemies.find((e) => e.place === props.hoveredEnemy)?.agents[0]?.agent
+    : props.enemies.find((e) => e.key === props.hoveredEnemy)?.agent
   const usualAt = (watched === undefined ? undefined : props.enemyAgents[watched])?.places.flatMap(([name, pct], i) => {
     const at = map.places.find((p) => p.name === name)?.position
     return at === undefined ? [] : [{ at, name, text: `${i + 1}. ${pct}%` }]
@@ -285,6 +286,23 @@ export function TacticsMap(props: TacticsMapProps) {
       onPick={props.onMark} onMove={props.onMarkMove} onDelete={props.onDelete}
     />
   )
+
+  const { onInspect } = props
+  const openAt = (marker: Element) => {
+    const wrap = marker.closest('.canvas-wrap')!.getBoundingClientRect()
+    const pin = marker.getBoundingClientRect()
+    onInspect?.({ x: pin.x + pin.width / 2 - wrap.x, y: pin.y + pin.height / 2 - wrap.y, width: wrap.width, height: wrap.height })
+  }
+  // While something is being drawn or placed, a click belongs to that.
+  const inspect: SVGProps<SVGGElement> = onInspect === undefined || props.placing || props.carrying || props.drawing !== null ? { role: 'img' } : {
+    role: 'button', tabIndex: 0,
+    onClick: (event) => !panned.current && openAt(event.currentTarget),
+    onKeyDown: (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      openAt(event.currentTarget)
+    },
+  }
 
   // Draw the selected marker last so nothing covers it.
   const order = tactics.map((_, i) => i).sort((a, b) => Number(a === selectedIndex) - Number(b === selectedIndex))
@@ -437,26 +455,26 @@ export function TacticsMap(props: TacticsMapProps) {
           )}
 
           {props.enemies.map((e, i) => {
-            const label = `${e.place}: someone there ${e.pct}% of the time, n=${props.enemyRounds}. ${e.agents.map((a) => `${agentName(a.agent)} ${a.pct}%, n=${a.n}`).join(', ')}`
-            const on = e.place === props.hoveredEnemy
+            const who = e.alone ? agentName(e.agent) : 'someone'
+            const on = e.key === props.hoveredEnemy
             return (
               <g
-                key={e.place} className="tac-usual" role="img" aria-label={label}
+                key={e.key} className="tac-usual" aria-label={`${e.place}: ${who} there ${e.pct}% of the time, n=${e.n}`} {...inspect}
                 data-hint={hint(
-                  `${e.pct}% at ${e.place}`, `${props.enemyWho}: someone is here ${e.pct}% of the time (n=${props.enemyRounds}).`,
-                  e.agents[0] !== undefined && usualText(e.agents[0].agent),
+                  `${e.pct}% at ${e.place}`, `${props.enemyWho}: ${who} is here ${e.pct}% of the time (n=${e.n}).`,
+                  e.agent !== '' && usualText(e.agent), props.onInspect !== undefined && 'Click to choose the roster.',
                 )}
                 opacity={props.hoveredEnemy === null || on ? 1 : 0.4}
                 data-hint-aside=""
-                onPointerEnter={() => props.onEnemyHover(e.place)} onPointerLeave={() => props.onEnemyHover(null)}
+                onPointerEnter={() => props.onEnemyHover(e.key)} onPointerLeave={() => props.onEnemyHover(null)}
                 transform={`translate(${enemyPoints[i]!.x} ${enemyPoints[i]!.y}) scale(${size})`}
               >
-                <AgentPin agent={e.agents[0]?.agent ?? ''} tag={`${e.pct}%`} color={props.enemyColor} thick={on} />
+                <AgentPin agent={e.agent} tag={`${e.pct}%`} color={props.enemyColor} thick={on} />
               </g>
             )
           })}
 
-          <SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} />
+          <SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} pinProps={inspect} />
 
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
           {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}

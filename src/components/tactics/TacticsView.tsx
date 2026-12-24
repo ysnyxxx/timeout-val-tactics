@@ -46,6 +46,8 @@ import { FIRST_CHOICE, PHASE_WINDOWS, useRival } from './useRival.ts'
 import { HeatLegend } from '../scout/ScoutLayers.tsx'
 import { gunName, isGun, WINDOWS } from '../../data/scout.ts'
 import { usePhaseScroll } from '../../hooks/usePhaseScroll.ts'
+import type { InspectAt } from './InspectCard.tsx'
+import { InspectCard } from './InspectCard.tsx'
 import { LayerMenu } from './LayerMenu.tsx'
 import { MarkTools } from './MarkTools.tsx'
 import type { Tool } from './tools.ts'
@@ -270,6 +272,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   /** The phase scrolled to on the right. It lights up spots, but hides none. */
   const [near, setNear] = useState<Phase | null>(null)
   const [hoveredEnemy, setHoveredEnemy] = useState<string | null>(null)
+  /** An enemy on the map was clicked: its team's rosters are open there. */
+  const [inspectAt, setInspectAt] = useState<InspectAt | null>(null)
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null)
   /** A pro spot opened as an answer to a habit. It shows also when its agent isn't on the team. */
   const [idea, setIdea] = useState<Tactic | null>(null)
@@ -328,7 +332,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   // The enemy list always starts on a phase. The timeline starts on the whole round.
   const enemyPhase = now ?? 'setup'
   const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice)
-  const enemies = showEnemies && tab !== 'rosters' ? rival.placesIn(enemyPhase) : NO_ENEMIES
+  const enemies = showEnemies && tab !== 'rosters' ? rival.pinsIn(enemyPhase) : NO_ENEMIES
   const skillsShown = rival.data !== null && tab !== 'rosters'
   const rivalColor = rival.mine ? 'var(--tac-plan)' : 'var(--tac-enemy)'
   const guide = phase === null || agent === null ? null : phaseGuide(map, agent, side, phase)
@@ -359,6 +363,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     setMarkId(null)
     setComboIndex(0)
     setHoveredId(null)
+    setInspectAt(null)
   }
 
   const pickPhase = (next: Phase | null) => {
@@ -376,6 +381,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     setPhase(null)
     setHoveredId(null)
     setHoveredEnemy(null)
+    setInspectAt(null)
     setTab(next)
   }
   const pickRoster = (next: readonly string[]) => {
@@ -576,10 +582,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           faded={dragging || marks.some((m) => m.kind === 'ally')}
           enemies={enemies}
           hoveredEnemy={hoveredEnemy}
-          enemyRounds={rival.roundsIn(enemyPhase)}
           enemyWho={rival.team?.name ?? 'Enemies'}
           enemyAgents={rival.agentsIn(enemyPhase)}
           onEnemyHover={setHoveredEnemy}
+          onInspect={rival.data === null ? undefined : setInspectAt}
           heatColor={rival.mine ? 'own' : 'enemy'}
           enemyWhen={phaseLabel(enemyPhase, side)}
           heatAbout={`${rival.mine ? 'Your team' : 'Enemies'} ${isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'}`}
@@ -622,6 +628,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           carrying={carried !== null}
           onPlace={place}
         >
+          {inspectAt !== null && <InspectCard key={`${inspectAt.x} ${inspectAt.y}`} at={inspectAt} rival={rival} mapName={map.name} onClose={() => setInspectAt(null)} />}
           <MarkTools
             tool={tool} onTool={pickTool}
             color={drawn === null ? color : (drawn.color ?? null)} onColor={pickColor}
@@ -659,7 +666,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
                     <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-enemy)" strokeWidth="2.4" />
                   </svg>
-                  {enemies.length === 0 ? 'Enemy' : `${rival.team?.name ?? 'Enemy'}, and how often one is there: ${phaseLabel(enemyPhase, side).toLowerCase()}, n=${rival.roundsIn(enemyPhase)}`}
+                  {enemies.length === 0 ? 'Enemy' : `${rival.team?.name ?? 'Enemy'}, and how often ${rival.roster === null ? 'one' : 'each agent'} is there: ${phaseLabel(enemyPhase, side).toLowerCase()}, n=${rival.roundsIn(enemyPhase)}`}
                 </span>
               )}
               {skillsShown && (choice.heat || choice.numbers) && (
@@ -694,7 +701,9 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 },
                 {
                   name: rival.mine ? 'Cloud9' : 'Enemies', icon: <GameIcon name="clutch" size={16} />, on: showEnemies, onChange: onShowEnemies,
-                  about: `Where ${rival.mine ? 'your team' : 'enemies'} usually stand. 40% = someone is there 40% of the time.`,
+                  about: rival.roster === null
+                    ? `Where ${rival.mine ? 'your team' : 'enemies'} usually stand. 40% = someone is there 40% of the time.`
+                    : `The five agents of the roster you picked, each where it usually stands. 40% = it is there 40% of the time.`,
                 },
                 {
                   name: 'Heatmap', icon: <Flame size={16} />, on: choice.heat, onChange: (heat) => onChoice({ heat }), disabled: rival.team === null,
@@ -787,7 +796,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             <>
               {card}
               <EnemyPhases
-                badge={rival.team?.name} who={rival.team?.name ?? (side === 'attack' ? 'defenders' : 'attackers')} mine={rival.mine} placesIn={rival.placesIn} roundsIn={rival.roundsIn}
+                badge={rival.team?.name} who={rival.team?.name ?? (side === 'attack' ? 'defenders' : 'attackers')} mine={rival.mine}
+                roster={rival.roster} agentsIn={rival.agentsIn} placesIn={rival.placesIn} roundsIn={rival.roundsIn}
                 side={side} phase={enemyPhase} onPhase={setNear}
                 hovered={hoveredEnemy} onHover={setHoveredEnemy}
                 extra={(p) => <RivalSkills rival={rival} phase={p} hovered={hoveredSkill} onHover={setHoveredSkill} />}

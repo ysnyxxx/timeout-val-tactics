@@ -42,13 +42,14 @@ does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 | --- | --- |
 | Where abilities are used, traps first | Heatmap and spot list: Traps, Recon, Smokes, Stall, Flashes |
 | Operator and Odin: who, how often, where, when | Has it, has it when they can pay, wins with and without, changes hands, usual place and "far forward" for each part of the round |
+| Rosters | A team opens on its most used five agents, and the same five show in every phase. Click an enemy on the map, or use the panel, to pick another roster or mix them all |
 | Filters | Team, map, side, player, agent, skill, weapon, time in the round, and patch or line-up |
 | Density and hard numbers | Light to dark heat, red for the enemy and green for Cloud9, plus `47/69` on the map |
 | Evidence | Every card shows rounds out of rounds and a Good data / Some data / Few rounds label |
 | Anti-strats | "What Cloud9 can do": a pro spot that aims at the trap or Operator, opened on the tactics map, and the sites where they win fewest rounds after a plant |
 | Self-scouting | Pick **Cloud9** or **Cloud9 GC** to see what others can read in us |
 
-Two examples from the data:
+Two examples from the data, with **All rosters mixed**:
 
 - **Leviatán, Haven defense:** tex places Cypher's Trapwire from C Garage in **47 of 69 rounds (68%)**.
 - **G2, Lotus defense:** JAWGEMO holds the Operator at A Main in **10 of 27 rounds (37%)** in the first 20 s,
@@ -61,10 +62,12 @@ How it is counted (`scripts/build_scout.py`):
 - Before the round, only the last placement counts, because traps get picked up and moved.
 - The Operator and Odin are read when the barriers drop. The feed has no gun pick-ups during the round.
 - "Far forward" means closer to the enemy than two in three pro holders of that gun at that time.
-- A spot needs 2 or more rounds, a patch or line-up 3 or more maps, a team 4 or more maps on that map.
+- A spot needs 2 or more rounds, a patch 3 or more maps, a line-up 2 or more, a team 4 or more maps on that map.
+  For a line-up with 2 maps, every count of wins is left out, for maps and rounds, because it would tell how a match ended.
 - VCT data ends in August 2025. Game Changers data runs into 2026. It is the hackathon's GRID data for 7 maps and 53 teams.
 
-Each phase of the round shows where that team stands (`scripts/build_proplay.py`) and which skills it uses from where. Switch
+Each phase of the round shows where that team stands (`scripts/build_proplay.py`) and which skills it uses from where. For one
+roster, each of the five agents stands at the place where it is most, and its % is how often it is there while alive. Switch
 to **Cloud9 setup** to see our own. **Show** opens a small panel that turns the pro spots, the places, the heatmap, the numbers and the hints
 on or off. Hints explain every number and marker you point at. Pointing at an enemy also shows the
 top 4 places where that agent is in that part of the round. The heatmap is red for the enemy and green for Cloud9. **Use a pro roster**

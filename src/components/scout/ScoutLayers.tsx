@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { SVGProps } from 'react'
 
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import type { HeatCell, MapSpot } from '../../data/scout.ts'
@@ -45,7 +46,7 @@ export function HeatCells({ map, cells, about }: {
 }
 
 /** The clearest spots, each with its rounds out of rounds. */
-export function SpotPins({ spots, points, usual, hovered, onHover, size, color = '#fff' }: {
+export function SpotPins({ spots, points, usual, hovered, onHover, size, color = '#fff', pinProps }: {
   readonly spots: readonly MapSpot[]
   /** Where to draw each one, moved apart when they are close. */
   readonly points: readonly Vec2[]
@@ -55,10 +56,12 @@ export function SpotPins({ spots, points, usual, hovered, onHover, size, color =
   readonly onHover: (key: string | null) => void
   readonly size: number
   readonly color?: string
+  /** Says whether a pin can be clicked, and what that does. */
+  readonly pinProps: SVGProps<SVGGElement>
 }) {
   return spots.map(({ spot, label, player }, i) => (
     <g
-      key={spot.key} className="scout-spot" role="img" aria-label={label}
+      key={spot.key} className="scout-spot" aria-label={label} {...pinProps}
       data-hint={hint(
         `${spot.rounds}/${spot.of} at ${spot.place}`,
         `${player} (${agentName(spot.agent)}) ${spot.ability === null ? `held the ${gunName(spot.gun!)}` : `used ${abilityName(spot.ability)}`} from here in ${spot.rounds} of ${spot.of} rounds.`,

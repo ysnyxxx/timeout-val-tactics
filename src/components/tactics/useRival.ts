@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 
 import type { ScoutFilter, ScoutTeam, SpotCount } from '../../data/scout.ts'
 import { heatCells, ideas, insights, isOwnTeam, mapSpots, SCOUT_TEAMS, sliceOf, spotCounts } from '../../data/scout.ts'
-import type { AgentPlaces } from '../../data/proPlay.ts'
-import { enemySpots } from '../../data/proPlay.ts'
+import type { AgentPlaces, EnemyPin } from '../../data/proPlay.ts'
+import { enemySpots, placePins, rosterPins } from '../../data/proPlay.ts'
 import type { MapTactics, Phase } from '../../data/tactics.ts'
 import { useTeamScout } from '../../hooks/useTeamScout.ts'
 import type { Side } from '../../types/tactics.ts'
@@ -60,15 +60,16 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
 
   const [mid, setMid] = useState<MidWindow>(2)
   const [insightId, setInsightId] = useState<string | null>(null)
-  // A roster belongs to one team, and a player or skill to one team and side.
-  const [match, setMatch] = useState({ of: '', id: 'all' })
+  // A roster belongs to one team on one map, and a player or skill to one team and side.
+  const [match, setMatch] = useState({ of: '', id: '' })
   const [picked, setPicked] = useState({ of: '', filter: NO_FILTER })
-  const teamKey = team?.id ?? ''
+  const teamKey = team === null ? '' : `${team.id}-${map.id}`
   const sideKey = `${teamKey}-${side}`
-  const matches = match.of === teamKey ? match.id : 'all'
   const filter = picked.of === sideKey ? picked.filter : NO_FILTER
 
   const data = loaded?.data ?? null
+  // The most used roster, unless the user picked something else.
+  const matches = match.of === teamKey ? match.id : (data?.comps.length ?? 0) > 0 ? 'comp-0' : 'all'
   const slice = useMemo(() => (data === null ? null : sliceOf(data, matches)), [data, matches])
   const window = phase === null ? null : phase === 'mid' ? mid : (PHASE_WINDOWS[phase]?.[0] ?? null)
   const full = useMemo((): ScoutFilter => ({ ...filter, side, window }), [filter, side, window])
@@ -101,13 +102,16 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
   )
 
   // Where they stand: this team, or all pro teams when none is picked.
-  const comp = matches.startsWith('comp-') ? data?.comps[Number(matches.slice(5))]?.agents.join() : undefined
-  const positions = team === null ? map.proPlay.positions : (loaded?.play[comp ?? 'all'] ?? null)
+  const roster = matches.startsWith('comp-') ? (data?.comps[Number(matches.slice(5))]?.agents ?? null) : null
+  const positions = team === null ? map.proPlay.positions : (loaded?.play[roster?.join() ?? 'all'] ?? null)
+  const pinsIn = (p: Phase): readonly EnemyPin[] => (roster === null ? placePins(positions, side, p) : rosterPins(positions, roster, side, p))
   const placesIn = (p: Phase) => (positions === null ? NONE : enemySpots({ positions }, side === 'attack' ? 'defense' : 'attack', p))
 
   return {
     rivals, ours, mine, team, swapped, side, data, slice, failed, matches, filter, full, window, mid, setMid,
-    spotsIn, allSpots, pins, cells, found, insight, plan, placesIn,
+    spotsIn, allSpots, pins, cells, found, insight, plan, placesIn, pinsIn,
+    /** The five agents shown, or null when line-ups are mixed. */
+    roster,
     /** Where each of their agents usually is. */
     agentsIn: (p: Phase) => positions?.[side][p]?.agents ?? NO_AGENTS,
     roundsIn: (p: Phase) => positions?.[side][p]?.rounds ?? 0,

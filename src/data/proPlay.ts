@@ -53,6 +53,8 @@ export interface AgentPlaces {
   /** Rounds behind it. */
   readonly n: number
   readonly places: readonly (readonly [place: string, pct: number])[]
+  /** Where it stands in the first place, in GRID x, y. Only for one roster of one team. */
+  readonly pos?: readonly number[]
 }
 
 /** Phases with too few rounds are left out. */
@@ -76,6 +78,38 @@ export interface ProPlay {
 /** Where the other side usually is, most common place first. */
 export function enemySpots(play: Pick<ProPlay, 'positions'>, side: Side, phase: Phase): readonly UsualSpot[] {
   return play.positions[side === 'attack' ? 'defense' : 'attack'][phase]?.places ?? []
+}
+
+/** A marker for the other side: one agent of a roster, or the agent seen most at a place. */
+export interface EnemyPin {
+  /** The agent's id for a roster, else the place. */
+  readonly key: string
+  readonly agent: string
+  readonly place: string
+  readonly pct: number
+  /** Rounds behind `pct`. */
+  readonly n: number
+  readonly pos: readonly number[]
+  /** `pct` is this agent alone, not anyone of the side. */
+  readonly alone: boolean
+}
+
+export function placePins(positions: Positions | null, side: Side, phase: Phase): readonly EnemyPin[] {
+  const seen = positions?.[side][phase]
+  return seen?.places.map((spot) => ({
+    key: spot.place, agent: spot.agents[0]?.agent ?? '', place: spot.place, pct: spot.pct, n: seen.rounds, pos: spot.pos, alone: false,
+  })) ?? []
+}
+
+/** One marker for each agent of a roster, at its usual place. Agents with too few rounds have none. */
+export function rosterPins(positions: Positions | null, roster: readonly string[], side: Side, phase: Phase): readonly EnemyPin[] {
+  return roster.flatMap((agent) => {
+    const usual = positions?.[side][phase]?.agents[agent]
+    const top = usual?.places[0]
+    return usual?.pos === undefined || top === undefined ? [] : [{
+      key: agent, agent, place: top[0], pct: top[1], n: usual.n, pos: usual.pos, alone: true,
+    }]
+  })
 }
 
 export interface RosterFilter {

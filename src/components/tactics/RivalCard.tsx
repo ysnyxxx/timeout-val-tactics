@@ -4,14 +4,13 @@ import { X } from 'lucide-react'
 import type { ScoutFilter, ScoutTeam } from '../../data/scout.ts'
 import { gunReport, isGun } from '../../data/scout.ts'
 import type { Tactic } from '../../data/tactics.ts'
-import { agentName } from '../../data/tactics.ts'
 import { LEAGUES, monthText } from '../../data/teams.ts'
 import { MatchFilter, PersonFilter, SkillFilter, TimeFilter } from '../scout/ScoutFilters.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { TeamSelect } from '../common/TeamSelect.tsx'
-import { GunPanel, IdeaList, InsightList, SpotTable } from '../scout/ScoutReport.tsx'
-import { AgentPortrait } from './AgentPortrait.tsx'
+import { FewRounds, GunPanel, IdeaList, InsightList, SpotTable } from '../scout/ScoutReport.tsx'
+import { RosterPicker } from './RosterPicker.tsx'
 import type { Rival, RivalChoice } from './useRival.ts'
 
 const LISTED = 12
@@ -41,6 +40,8 @@ export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow
   const habits = allHabits ? rival.found : rival.found.filter((h, i) => i < HABITS || h === rival.insight)
   const options = (teams: readonly ScoutTeam[]) => teams.map((t) => ({ value: t.id, name: t.name }))
   const [rounds = 0, won = 0] = slice?.rounds[rival.side] ?? []
+  // Two maps: saying how many they won would tell how each match ended.
+  const winsKnown = slice?.won !== null
   return (
     <section className={`tac-rival${mine ? ' tac-mine' : ''}`} aria-label="Team to look at">
       <div className="tac-rival__who">
@@ -69,22 +70,9 @@ export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow
       {team !== null && data === null && !rival.failed && <p className="tac-dim">Loading team</p>}
       {team !== null && data !== null && slice !== null && (
         <>
-          <div className="tac-rival__rosters" role="group" aria-label="Roster">
-            <button aria-pressed={matches === 'all'} onClick={() => rival.setMatches('all')}>
-              <span className="with-badge"><GameIcon name="combo" size={16} /> All rosters</span> <span>{data.all.maps} maps, won {data.all.won}</span>
-            </button>
-            {data.comps.map((c, i) => (
-              <button
-                key={c.agents.join()} aria-pressed={matches === `comp-${i}`} aria-label={`${c.agents.map(agentName).join(', ')}, ${c.data.maps} maps`}
-                onClick={() => rival.setMatches(`comp-${i}`)}
-              >
-                <span className="tac-lineup__agents">{c.agents.map((a) => <AgentPortrait key={a} agent={a} size={26} />)}</span>
-                <span>{c.data.maps} maps, won {c.data.won}</span>
-              </button>
-            ))}
-          </div>
+          <RosterPicker rival={rival} mapName={mapName} />
           <p className="tac-dim">
-            {rounds} {rival.side === 'defense' ? 'defense' : 'attack'} rounds, won {won}. Last seen {monthText(team.to)}.
+            {rounds} {rival.side === 'defense' ? 'defense' : 'attack'} rounds{winsKnown && `, won ${won}`}. Last seen {monthText(team.to)}. <FewRounds rounds={rounds} />
             {matches.startsWith('patch-') && ' Places are from all patches.'}
           </p>
           {rival.filtered && (

@@ -3,12 +3,17 @@
 Input is the hackathon GRID data plus the private extracts from
 extract_casts.py. Both are licensed and must never be committed. Output holds
 totals per team only: no match, no round, no exact position and no exact time.
-A spot is listed only when a player used it in 2 or more rounds, and a patch or
-line-up only when the team played 3 or more maps with it.
+A spot is listed only when a player used it in 2 or more rounds, a patch only
+when the team played 3 or more maps on it, and a line-up from 2 maps. Under
+3 maps every count of wins is left out, for maps and for rounds, because it
+would tell how each match ended.
 
 Everything is counted in rounds, not casts: a skill used twice at one place in
 one round counts once. The place is where the player STOOD. GRID does not say
 where a skill landed.
+
+Teams: those already in <out dir>/index.json. Delete that file to take every team in
+<teams.json> with enough maps.
 
 Usage: python3 build_scout.py <path to stl-hackathon-2026-grid-starter> <maps.json> <teams.json> <tactics dir> <out dir> <map>=<extract.pkl>...
 """
@@ -24,7 +29,7 @@ import sys
 DATA, MAPS, TEAMS, TACTICS, OUT = sys.argv[1:6]
 EXTRACTS = dict(a.split("=", 1) for a in sys.argv[6:])
 
-MIN_MAPS, MIN_SLICE_MAPS, MIN_SPOT, MIN_KEY_ROUNDS = 4, 3, 2, 10
+MIN_MAPS, MIN_PATCH_MAPS, MIN_COMP_MAPS, MIN_WON_MAPS, MIN_SPOT, MIN_KEY_ROUNDS = 4, 3, 2, 3, 2, 10
 CELL_CM = 300
 STEP_S = 2
 PRICE = {"operator": 4700, "odin": 3200}  # valorant-api.com, read 24 December 2026
@@ -49,6 +54,9 @@ games = {g["game_id"]: g for g in table("games") if g["session_valid"] == "True"
 player_name = {p["player_id"]: p["name"] for p in table("players")}
 active = {(r["game_id"], r["player_id"]) for r in table("rosters") if r["participation_status"] == "active"}
 teams = {t["id"]: t for t in json.load(open(TEAMS))["teams"]}
+if os.path.exists(f"{OUT}/index.json"):
+    listed = {t["id"] for t in json.load(open(f"{OUT}/index.json"))}
+    teams = {i: t for i, t in teams.items() if i in listed}
 matrix = {m["id"]: m["gameToAttack"] for m in json.load(open(MAPS))["maps"]}
 
 
@@ -98,35 +106,38 @@ class Slice:
 
 def compact(s, places, names):
     """JSON-ready rows. Players and places become numbers."""
+    hide = len(s.games) < MIN_WON_MAPS
+    # The same row with its count of wins, at place i, left out when there are too few maps.
+    kept = lambda v, i=1: [None if hide and j == i else x for j, x in enumerate(v)]
     who = lambda k: [k[0], names.index(k[1]), *k[2:]]
     uses, seen = [], collections.defaultdict(list)
     heat = collections.defaultdict(list)
     for (key, place), v in s.place.items():
         if v[0] >= MIN_SPOT:
-            seen[key].append([places.index(place), *v])
+            seen[key].append([places.index(place), *kept(v)])
     for (key, c), v in s.cells.items():
         if v[0] >= MIN_SPOT:
             heat[key].append([*c, *v[1:]])
     for key, n in s.used.items():
         if s.agent[key[:3]][0] >= MIN_KEY_ROUNDS and seen[key]:
-            uses.append([*who(key), n, sorted(seen[key], key=lambda x: -x[1]), sorted(heat[key])])
+            uses.append([*who(key), n, sorted(seen[key], key=lambda x: (-x[1], x[0])), sorted(heat[key])])
     guns = []
     for key, v in s.gun.items():
-        spots = sorted(([places.index(p), *x] for (k, p), x in s.gun_place.items() if k == key and x[0] >= MIN_SPOT), key=lambda x: -x[1])
+        spots = sorted(([places.index(p), *kept(x)] for (k, p), x in s.gun_place.items() if k == key and x[0] >= MIN_SPOT), key=lambda x: (-x[1], x[0]))
         cells = sorted([*c, *x[1:]] for (k, c), x in s.gun_cells.items() if k == key and x[0] >= MIN_SPOT)
         # Rounds alive with the gun in each part of the round, which the shares are counted from.
         alive = [sum(x[2 + w] for (k, _), x in s.gun_place.items() if k == key) for w in range(6)]
-        guns.append([key[0], *who(key[1:]), *v, alive, s.gun_front[key], spots, cells])
+        guns.append([key[0], *who(key[1:]), *kept(v), alive, s.gun_front[key], spots, cells])
     return {
-        "maps": len(s.games), "won": len(s.won_games),
-        "rounds": {side: v for side, v in s.rounds.items()},
-        "agents": sorted([*who(k), *v] for k, v in s.agent.items()),
-        "uses": sorted(uses, key=lambda u: -u[4]),
-        "guns": sorted(guns, key=lambda g: -g[4]),
-        "gunTeam": {f"{g}-{side}": v for (g, side), v in s.gun_team.items()},
+        "maps": len(s.games), "won": None if hide else len(s.won_games),
+        "rounds": {side: kept(v) for side, v in s.rounds.items()},
+        "agents": sorted([*who(k), *kept(v)] for k, v in s.agent.items()),
+        "uses": sorted(uses, key=lambda u: (-u[4], u[:4])),
+        "guns": sorted(guns, key=lambda g: (-g[4], g[:4])),
+        "gunTeam": {f"{g}-{side}": kept(v) for (g, side), v in s.gun_team.items()},
         "gunCells": {f"{g}-{side}": sorted([*c, *x[1:]] for (gg, ss, c), x in s.gun_all.items() if (gg, ss) == (g, side) and x[0] >= MIN_SPOT)
                      for g, side in s.gun_team},
-        "plants": {f"{side}-{site}": v for (side, site), v in sorted(s.plants.items())},
+        "plants": {f"{side}-{site}": kept(v) for (side, site), v in sorted(s.plants.items())},
     }
 
 
@@ -166,7 +177,8 @@ for MAP, path in EXTRACTS.items():
         by = collections.Counter(("patch", patch_group(games[g]["patch"])) for g in gs)
         by.update(("comp", lineup[t, g]) for g in gs if len(lineup[t, g]) == 5)
         for k, n in by.items():
-            if n >= MIN_SLICE_MAPS and k[1] is not None and n < len(gs):
+            # A team that never changed its agents still has that line-up in the list.
+            if (n >= MIN_COMP_MAPS) if k[0] == "comp" else (n >= MIN_PATCH_MAPS and k[1] is not None and n < len(gs)):
                 slices[t, k] = Slice()
 
     # --- how far forward: distance to both spawns -------------------------
@@ -251,7 +263,8 @@ for MAP, path in EXTRACTS.items():
                     # is counted as holding it until they die. Guns picked up later are not seen.
                     held = {p: min(end, dead.get(p, math.inf)) for p in squad if gun in gear1.get(p, ((), 0))[0]}
                     start = set(held)
-                    main = max(start, key=lambda p: held[p], default=None)
+                    # Sorted, so two players who held it equally long always give the same one.
+                    main = max(sorted(start), key=lambda p: held[p], default=None)
                     pays = any(gun in g[0] or (g[1] or 0) >= PRICE[gun] for p, g in gear0.items() if p in squad)
                     before = last_holder.get((t, gun))
                     for s in mine:
@@ -316,11 +329,12 @@ for MAP, path in EXTRACTS.items():
             for w in fwd:
                 v[1 + w] += 1
 
-    for t in {k[0] for k in slices}:
+    for t in sorted({k[0] for k in slices}):
         whole = slices[t, "all"]
         names = sorted({k[1] for k in whole.agent})
-        last = {p["name"] for p in teams[t]["roster"]}
+        last = {p["name"] for r in teams[t]["rosters"] if r.get("latest") for p in r["players"]}
         rows = {"players": names, "current": [i for i, n in enumerate(names) if n in last], "places": names_of_places, "all": compact(whole, names_of_places, names), "patches": [], "comps": []}
+        last_used = {}
         for (tt, k), s in slices.items():
             if tt != t or k == "all":
                 continue
@@ -329,7 +343,10 @@ for MAP, path in EXTRACTS.items():
                 rows["patches"].append({"from": PATCHES[k[1]][0], "to": PATCHES[k[1]][1], "data": data})
             else:
                 rows["comps"].append({"agents": list(k[1]), "data": data})
+                last_used[k[1]] = max(games[g]["started_at"] for g in s.games)
         rows["patches"].sort(key=lambda p: p["from"])
+        # Most used first, and the newest of two used as often.
+        rows["comps"].sort(key=lambda c: last_used[tuple(c["agents"])], reverse=True)
         rows["comps"].sort(key=lambda c: -c["data"]["maps"])
         out[t][MAP] = rows
     print(MAP, len(rounds), "maps", sum(k[1] == "all" for k in slices), "teams", flush=True)

@@ -358,6 +358,16 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-lineup summary { cursor: pointer; padding: 2px 0; color: var(--accent); }
 
 .tac-usual { cursor: help; }
+:is(.tac-usual, .scout-spot)[role='button'] { cursor: pointer; }
+/* Rosters to pick from, next to an enemy on the map. */
+.tac-inspect {
+  position: absolute; z-index: 20; display: grid; align-content: start; gap: 8px; padding: 10px; overflow-y: auto;
+  border: 1px solid var(--tac-enemy); border-radius: var(--radius); background: var(--bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / 55%); outline: none;
+}
+.tac-inspect header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tac-inspect header button { display: grid; padding: 5px; }
+.tac-inspect p { margin: 0; font-size: 12px; }
+.tac-rival__record { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tac-timeline .tac-phase { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .tac-enemy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-2); font-size: 13px; }
 .tac-enemy-row[data-on='true'] { border-color: var(--tac-enemy); }

@@ -84,7 +84,9 @@ export function GunPanel({ report, data }: { readonly report: GunReport; readonl
   const stats: readonly (readonly [string, string, string])[] = [
     [`Has the ${name}`, pctText(report.had, report.rounds), `${report.had} of ${report.rounds} rounds`],
     ['Has it when they can pay', pctText(report.hadWhenPaying, report.couldPay), `${report.hadWhenPaying} of ${report.couldPay} rounds with ${price} credits or the gun`],
-    ['Wins with it', pctText(report.wonWith, report.had), `${report.wonWith} of ${report.had} rounds. Without: ${pctText(report.won - report.wonWith, without)}`],
+    ['Wins with it', ...(report.wins === null
+      ? ['-', 'Insufficient data'] as const
+      : [pctText(report.wins.withGun, report.had), `${report.wins.withGun} of ${report.had} rounds. Without: ${pctText(report.wins.all - report.wins.withGun, without)}`] as const)],
     ['Changes hands', report.carried === 0 ? '-' : pctText(report.newHolder, report.carried), report.carried === 0 ? 'Not enough rounds' : `New holder ${report.newHolder} of ${report.carried} times`],
   ]
   return (
@@ -102,7 +104,7 @@ export function GunPanel({ report, data }: { readonly report: GunReport; readonl
             <AgentPortrait agent={h.agent} size={30} />
             <span>
               <strong>{data.players[h.player]}</strong> on {agentName(h.agent)}
-              <span className="tac-dim">{h.rounds} of {report.held} {name} rounds. Bought {h.bought}, kept {h.kept}. Won {h.won}</span>
+              <span className="tac-dim">{h.rounds} of {report.held} {name} rounds. Bought {h.bought}, kept {h.kept}{h.won !== null && `. Won ${h.won}`}</span>
             </span>
             <EvidencePill rounds={h.rounds} />
           </p>
@@ -159,7 +161,7 @@ export function SpotTable({ spots, data, filter, hovered, onHover }: {
                 </span>
               ))}
             </span>
-            <span className="tac-dim scout-won">Won {s.won} of {s.wonOf} rounds from here</span>
+            {s.won !== null && <span className="tac-dim scout-won">Won {s.won} of {s.wonOf} rounds from here</span>}
           </li>
         )
       })}

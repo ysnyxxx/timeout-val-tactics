@@ -14,7 +14,9 @@ how often at least one living player of the side is at the place, with every
 round counting the same. An agent's "pct" is how often that agent is there
 while alive, in rounds where it was picked. "agents" lists the places each
 agent is at most, out of all places. The same is counted for each team
-on the Scout screen, and for each of its line-ups there.
+on the Scout screen, and for each of its line-ups there. A line-up also has the
+point where each agent stands in its top place, so the app can show the same
+five agents in every phase.
 
 Usage: python3 build_proplay.py <path to stl-hackathon-2026-grid-starter> <extract.pkl> <maps.json> <tactics/map.json> <scout dir from build_scout.py> <teams.json from build_teams.py> <out.json> <teams out.json>
 """
@@ -36,6 +38,7 @@ MIN_TEAM_LINEUP = 2      # maps one team played with the same five agents
 MIN_ROUNDS = 40          # rounds behind a phase before it is given
 MIN_AGENT_ROUNDS, MIN_AGENT_SERIES, MIN_AGENT_SHARE = 30, 6, 0.1
 MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS = 8, 8  # for one team; the app shows the round count next to it
+MIN_COMP_ROUNDS, MIN_COMP_SERIES = 3, 2  # for one line-up of one team; the app marks under 8 as a low sample
 MIN_PCT, TOP_PLACES, TOP_AGENTS = 8, 6, 3
 AGENT_PLACES, MIN_AGENT_PCT = 4, 3  # where one agent usually is
 # Same phases as build_tactics.py. Seconds since the barriers drop, or since the plant.
@@ -158,18 +161,23 @@ class Tally:
         self.agent_rounds = collections.defaultdict(float)  # side, phase, agent -> rounds alive
         self.agent_series = collections.defaultdict(set)
         self.total = collections.Counter()                  # side, phase -> rounds
+        self.agent_bins = collections.defaultdict(lambda: collections.defaultdict(float))
+        self.phase_series = collections.defaultdict(set)
         self.bins = collections.defaultdict(lambda: collections.defaultdict(float))
 
     def add(self, side, phase, seen, agent_of, series):
         """One phase of one round. `seen` has player -> (place, position) for each moment."""
         self.total[side, phase] += 1
+        self.phase_series[side, phase].add(series)
         w = 1 / len(seen)
         for spots in seen:
             for name in {n for n, _ in spots.values()}:
                 self.there[side, phase, name] += w
             for p, (name, q) in spots.items():
                 self.agent_there[side, phase, name, agent_of[p]] += w
-                self.bins[side, phase, name][round(q[0] / BIN_CM), round(q[1] / BIN_CM)] += w
+                spot = round(q[0] / BIN_CM), round(q[1] / BIN_CM)
+                self.bins[side, phase, name][spot] += w
+                self.agent_bins[side, phase, name, agent_of[p]][spot] += w
         for p in {p for spots in seen for p in spots}:
             self.agent_rounds[side, phase, agent_of[p]] += sum(p in spots for spots in seen) * w
             self.agent_series[side, phase, agent_of[p]].add(series)
@@ -227,8 +235,8 @@ def busiest(cells):
 PHASES = ("setup", "start", "mid", "late", "postplant", "clutch", "overtime", "rush", "firstblood")
 
 
-def summary(tally, min_rounds, min_agent_rounds, min_agent_series):
-    """side -> phase -> {rounds, places, agents}, clearest places first."""
+def summary(tally, min_rounds, min_agent_rounds, min_agent_series, comp=False):
+    """side -> phase -> {rounds, places, agents}, clearest places first. `comp` is one line-up of one team."""
     positions = {}
     for side, label in (("attacker", "attack"), ("defender", "defense")):
         positions[label] = {}
@@ -236,14 +244,19 @@ def summary(tally, min_rounds, min_agent_rounds, min_agent_series):
             n = tally.total[side, phase]
             if n < min_rounds:
                 continue
+            # A few rounds from one match would tell about that match.
+            if comp and n < MIN_TEAM_ROUNDS and len(tally.phase_series[side, phase]) < MIN_COMP_SERIES:
+                continue
             rows = []
             known_agents = {a: rounds for (s, w, a), rounds in tally.agent_rounds.items()
-                            if (s, w) == (side, phase) and rounds >= max(min_agent_rounds, MIN_AGENT_SHARE * n)
+                            if (s, w) == (side, phase) and rounds >= max(min_agent_rounds, 0 if comp else MIN_AGENT_SHARE * n)
                             and len(tally.agent_series[s, w, a]) >= min_agent_series}
             usual = {}
             for a, rounds in sorted(known_agents.items()):
                 top = sorted(((-round(100 * tally.agent_there[side, phase, name, a] / rounds), name) for name, _, _ in PLACES))
                 usual[a] = {"n": round(rounds), "places": [[name, -pct] for pct, name in top[:AGENT_PLACES] if -pct >= MIN_AGENT_PCT]}
+                if comp and usual[a]["places"]:
+                    usual[a]["pos"] = busiest(tally.agent_bins[side, phase, top[0][1], a])
             for name, _, _ in PLACES:
                 share = 100 * tally.there[side, phase, name] / n
                 if share < MIN_PCT:
@@ -263,5 +276,5 @@ def save(data, path):
 
 save({"map": MAP, "maps": len(games), "lineups": lineups, "rosters": rosters,
       "positions": summary(everyone, MIN_ROUNDS, MIN_AGENT_ROUNDS, MIN_AGENT_SERIES)}, OUT)
-save({t: {k: summary(v, MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS, 1) for k, v in by.items()} for t, by in sorted(scouted.items())}, TEAMS_OUT)
+save({t: {k: summary(v, MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS, 1) if k == "all" else summary(v, MIN_COMP_ROUNDS, MIN_COMP_ROUNDS, 1, comp=True) for k, v in by.items()} for t, by in sorted(scouted.items())}, TEAMS_OUT)
 print(MAP, len(games), "maps", len(lineups), "line-ups", len(scouted), "teams", dict(everyone.total))

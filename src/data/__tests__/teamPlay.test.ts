@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 
 import { AGENT_SKILLS } from '../agentSkills.ts'
-import { enemySpots } from '../proPlay.ts'
+import { enemySpots, rosterPins } from '../proPlay.ts'
 import { loadScout, SCOUT_TEAMS } from '../scout.ts'
 import { loadTeamPlay } from '../teamPlay.ts'
 import { TACTIC_MAPS } from '../tactics.ts'
@@ -17,12 +17,13 @@ it.each(maps.map((m) => [m.name, m] as const))('%s has places for every scouted 
     const { comps } = (await loadScout(team.id)).maps[map.id]!
     // The app looks a roster up by its agents, so both files must agree.
     expect(Object.keys(play[team.id]!).sort()).toEqual(['all', ...comps.map((c) => c.agents.join())].sort())
-    for (const positions of Object.values(play[team.id]!)) {
+    for (const [roster, positions] of Object.entries(play[team.id]!)) {
+      const least = roster === 'all' ? 8 : 3
       expect(enemySpots({ positions }, 'attack', 'setup').length).toBeGreaterThan(0)
       for (const phase of Object.values(positions).flatMap((side) => Object.values(side))) {
-        expect(phase.rounds).toBeGreaterThanOrEqual(8)
+        expect(phase.rounds).toBeGreaterThanOrEqual(least)
         for (const { n, places } of Object.values(phase.agents)) {
-          expect(n).toBeGreaterThanOrEqual(8)
+          expect(n).toBeGreaterThanOrEqual(least)
           expect(places.length).toBeLessThanOrEqual(4)
           expect(places.every(([name]) => names.has(name))).toBe(true)
           expect(places.map(([, pct]) => pct)).toEqual(places.map(([, pct]) => pct).sort((a, b) => b - a))
@@ -31,6 +32,16 @@ it.each(maps.map((m) => [m.name, m] as const))('%s has places for every scouted 
           expect(names.has(spot.place)).toBe(true)
           expect(spot.pct).toBeLessThanOrEqual(100)
           expect(spot.agents.every((a) => a.agent in AGENT_SKILLS && a.pct <= 100)).toBe(true)
+        }
+      }
+    }
+    // The point of picking a roster: the same five agents, from the buy to the middle of the round.
+    for (const { agents } of comps) {
+      for (const side of ['attack', 'defense'] as const) {
+        for (const phase of ['setup', 'start', 'mid'] as const) {
+          const pins = rosterPins(play[team.id]![agents.join()]!, agents, side, phase)
+          expect(pins.map((p) => p.agent), `${team.name} ${side} ${phase}`).toEqual(agents)
+          expect(pins.every((p) => names.has(p.place) && p.pct > 0)).toBe(true)
         }
       }
     }

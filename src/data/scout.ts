@@ -28,15 +28,16 @@ type Row = readonly number[]
 /** side, player, agent, ability, rounds used, [place, rounds, won, one per window], [x, y, one per window] */
 type RawUse = readonly [Side, number, string, string, number, readonly Row[], readonly Row[]]
 /** gun, side, player, agent, rounds, won, bought, kept, alive per window, forward [rounds, one per window], places, cells */
-type RawGun = readonly [Gun, Side, number, string, number, number, number, number, Row, Row, readonly Row[], readonly Row[]]
+type RawGun = readonly [Gun, Side, number, string, number, number | null, number, number, Row, Row, readonly Row[], readonly Row[]]
 
 /** Totals over some of a team's maps. */
 export interface Slice {
   readonly maps: number
-  readonly won: number
+  /** Null under 3 maps. Then every count of wins below is null too, since it would tell how a match ended. */
+  readonly won: number | null
   readonly rounds: Readonly<Partial<Record<Side, Row>>>
   /** side, player, agent, rounds, won */
-  readonly agents: readonly (readonly [Side, number, string, number, number])[]
+  readonly agents: readonly (readonly [Side, number, string, number, number | null])[]
   readonly uses: readonly RawUse[]
   readonly guns: readonly RawGun[]
   /** had it, won with it, could pay, had it then, carried on, new holder */
@@ -54,6 +55,7 @@ export interface TeamMapScout {
   readonly places: readonly string[]
   readonly all: Slice
   readonly patches: readonly { readonly from: string; readonly to: string; readonly data: Slice }[]
+  /** Line-ups used on 2 or more maps, most used first. */
   readonly comps: readonly { readonly agents: readonly string[]; readonly data: Slice }[]
 }
 
@@ -130,8 +132,8 @@ export interface SpotCount {
   readonly place: string
   readonly rounds: number
   readonly of: number
-  /** Rounds the team won when they were here, whatever the window. */
-  readonly won: number
+  /** Rounds the team won when they were here, whatever the window. Null when the wins are left out. */
+  readonly won: number | null
   readonly wonOf: number
   /** One count per window. */
   readonly windows: Row
@@ -173,7 +175,7 @@ export function agentRounds(slice: Slice, side: Side, player: number, agent: str
 /** Every place that fits the filter, clearest habit first. */
 export function spotCounts(data: TeamMapScout, slice: Slice, f: ScoutFilter): readonly SpotCount[] {
   const make = (raw: Row, base: Omit<SpotCount, 'key' | 'place' | 'rounds' | 'won' | 'wonOf' | 'windows'>): SpotCount => {
-    const [place, all, won, ...windows] = raw as [number, number, number, ...number[]]
+    const [place, all, won, ...windows] = raw as unknown as [number, number, number | null, ...number[]]
     return {
       ...base,
       key: [base.player, base.agent, base.ability ?? base.gun, place].join('|'),
@@ -261,7 +263,7 @@ export interface GunHolder {
   readonly player: number
   readonly agent: string
   readonly rounds: number
-  readonly won: number
+  readonly won: number | null
   readonly bought: number
   readonly kept: number
   readonly windows: readonly GunWindow[]
@@ -271,9 +273,9 @@ export interface GunReport {
   readonly gun: Gun
   readonly side: Side
   readonly rounds: number
-  readonly won: number
+  /** Rounds won, in all and with the gun. Null when the wins are left out. */
+  readonly wins: { readonly all: number; readonly withGun: number } | null
   readonly had: number
-  readonly wonWith: number
   readonly couldPay: number
   readonly hadWhenPaying: number
   readonly carried: number
@@ -299,7 +301,7 @@ export function gunReport(data: TeamMapScout, slice: Slice, gun: Gun, f: ScoutFi
     }),
   })).sort((a, b) => b.rounds - a.rounds)
   const held = slice.guns.reduce((sum, g) => sum + (g[0] === gun && g[1] === f.side ? g[4] : 0), 0)
-  return { gun, side: f.side, held, rounds, won, had, wonWith, couldPay, hadWhenPaying, carried, newHolder, holders }
+  return { gun, side: f.side, held, rounds, wins: slice.won === null ? null : { all: won, withGun: wonWith }, had, couldPay, hadWhenPaying, carried, newHolder, holders }
 }
 
 // --- what stands out --------------------------------------------------------
@@ -383,8 +385,8 @@ export function insights(data: TeamMapScout, slice: Slice, f: ScoutFilter): read
 export interface SiteCount {
   readonly site: string
   readonly plants: number
-  /** Rounds the scouted team won after a plant here. */
-  readonly won: number
+  /** Rounds the scouted team won after a plant here. Null when the wins are left out. */
+  readonly won: number | null
   readonly fast: number
 }
 
@@ -392,7 +394,7 @@ export interface SiteCount {
 export function siteCounts(slice: Slice, side: Side): readonly SiteCount[] {
   return Object.entries(slice.plants)
     .filter(([key]) => key.startsWith(`${side}-`))
-    .map(([key, [plants, won, fast]]) => ({ site: key.slice(side.length + 1), plants: plants!, won: won!, fast: fast! }))
+    .map(([key, [plants, won, fast]]) => ({ site: key.slice(side.length + 1), plants: plants!, won: slice.won === null ? null : won!, fast: fast! }))
     .sort((a, b) => b.plants - a.plants)
 }
 
@@ -504,22 +506,23 @@ export function ideas({ data, slice, map, side, insight, own }: IdeaInput): read
       }
     }
     const without = report.rounds - report.had
-    if (report.had >= 10 && without >= 10) {
-      const better = report.wonWith / report.had - (report.won - report.wonWith) / without
+    if (report.wins !== null && report.had >= 10 && without >= 10) {
+      const { all, withGun } = report.wins
+      const better = withGun / report.had - (all - withGun) / without
       out.push({
         id: 'gun-worth', tactic: null,
         text: Math.abs(better) < CLEAR_GAP
           ? `The ${gunName(gun)} makes no clear difference to their win rate`
           : better > 0 ? `They win more with it. ${own ? 'Buy it when we can' : 'Kill the holder first'}` : `They win less with it. ${own ? 'Check if it is worth the credits' : "Don't change your plan for it"}`,
-        proof: `Won ${report.wonWith} of ${report.had} with it (${pctText(report.wonWith, report.had)}), ${report.won - report.wonWith} of ${without} without (${pctText(report.won - report.wonWith, without)})`,
+        proof: `Won ${withGun} of ${report.had} with it (${pctText(withGun, report.had)}), ${all - withGun} of ${without} without (${pctText(all - withGun, without)})`,
       })
     }
   }
   const sites = siteCounts(slice, side)
-  const enough = sites.filter((s) => s.plants >= MIN_PLANTS)
-  const list = (rows: readonly SiteCount[]) => rows.map((s) => `${s.site.toUpperCase()}: won ${s.won} of ${s.plants}`).join(', ')
+  const enough = sites.flatMap((s) => (s.won !== null && s.plants >= MIN_PLANTS ? [{ ...s, won: s.won }] : []))
+  const list = (rows: typeof enough) => rows.map((s) => `${s.site.toUpperCase()}: won ${s.won} of ${s.plants}`).join(', ')
   if (side === 'defense' && enough.length > 1) {
-    const rate = (s: SiteCount) => s.won / s.plants
+    const rate = (s: (typeof enough)[number]) => s.won / s.plants
     const worst = Math.min(...enough.map(rate))
     // Sites this close to the worst one are just as good to hit.
     const weak = enough.filter((s) => rate(s) < worst + CLEAR_GAP)

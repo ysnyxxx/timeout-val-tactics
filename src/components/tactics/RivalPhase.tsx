@@ -66,7 +66,9 @@ export function RivalPhase({ rival, phase, hovered, onHover, hoveredPlace, onPla
   readonly hoveredPlace: string | null
   readonly onPlace: (place: string | null) => void
 }) {
-  const places = rival.placesIn(phase).slice(0, PLACES)
+  const pins = rival.pinsIn(phase)
+  const places = rival.roster === null ? pins.slice(0, PLACES) : pins
+  const missing = rival.roster?.filter((agent) => !pins.some((p) => p.agent === agent)) ?? []
   if (rival.team !== null && rival.data === null) return null
   const rounds = rival.roundsIn(phase)
   return (
@@ -81,15 +83,21 @@ export function RivalPhase({ rival, phase, hovered, onHover, hoveredPlace, onPla
         <p className="tac-rival-phase__places">
           {places.map((spot) => (
             <span
-              key={spot.place} data-on={spot.place === hoveredPlace} onPointerEnter={() => onPlace(spot.place)} onPointerLeave={() => onPlace(null)}
-              data-hint={hint(`${spot.pct}% at ${spot.place}`, `At least one of them is here ${spot.pct}% of the time in this part of the round.`, `Counted from ${rounds} real rounds.`)}
+              key={spot.key} data-on={spot.key === hoveredPlace} onPointerEnter={() => onPlace(spot.key)} onPointerLeave={() => onPlace(null)}
+              data-hint={hint(
+                `${spot.pct}% at ${spot.place}`,
+                spot.alone ? `${agentName(spot.agent)} is here ${spot.pct}% of the time in this part of the round, while alive.`
+                  : `At least one of them is here ${spot.pct}% of the time in this part of the round.`,
+                `Counted from ${spot.n} real rounds.`,
+              )}
             >
-              {spot.agents[0] !== undefined && <AgentPortrait agent={spot.agents[0].agent} size={22} />} {spot.place} <b>{spot.pct}%</b>
+              {spot.agent !== '' && <AgentPortrait agent={spot.agent} size={22} />} {spot.place} <b>{spot.pct}%</b>
             </span>
           ))}
           <SampleCountBadge n={rounds} /> <FewRounds rounds={rounds} />
         </p>
       )}
+      {places.length > 0 && missing.length > 0 && <p className="tac-dim">{missing.map(agentName).join(', ')}: Insufficient data</p>}
       <RivalSkills rival={rival} phase={phase} hovered={hovered} onHover={onHover} />
     </div>
   )

@@ -26,7 +26,15 @@ describe('shipped scouting data', () => {
     for (const file of files) {
       expect(JSON.stringify(file)).not.toMatch(/series_?id|game_?id|player_?id|occurred|\d{4}-\d\d-\d\d/i)
       for (const { slice } of everySlice(file)) {
-        expect(slice.maps).toBeGreaterThanOrEqual(3)
+        expect(slice.maps).toBeGreaterThanOrEqual(2)
+        // Wins on two maps would give away how each one ended.
+        const hidden = slice.maps < 3
+        const wins = [
+          slice.won, ...Object.values(slice.rounds).map((r) => r[1]), ...slice.agents.map((a) => a[4]),
+          ...slice.uses.flatMap((u) => u[5].map((s) => s[2])), ...slice.guns.flatMap((g) => [g[5], ...g[10].map((s) => s[2])]),
+          ...Object.values(slice.gunTeam).map((g) => g[1]), ...Object.values(slice.plants).map((p) => p[1]),
+        ]
+        expect(wins.every((w) => (w === null) === hidden)).toBe(true)
         for (const u of slice.uses) for (const spot of u[5]) expect(spot[1]).toBeGreaterThanOrEqual(2)
         for (const g of slice.guns) for (const spot of g[10]) expect(spot[1]).toBeGreaterThanOrEqual(2)
       }
@@ -41,7 +49,7 @@ describe('shipped scouting data', () => {
           expect(used).toBeLessThanOrEqual(played)
           for (const [, rounds, won, ...windows] of spots as readonly number[][]) {
             expect(rounds).toBeLessThanOrEqual(used)
-            expect(won).toBeLessThanOrEqual(rounds!)
+            expect(won ?? 0).toBeLessThanOrEqual(rounds!)
             expect(Math.max(...windows)).toBeLessThanOrEqual(rounds!)
           }
         }
@@ -63,6 +71,15 @@ describe('shipped scouting data', () => {
       }
     }
   })
+})
+
+it('lists the rosters of a team with the most used one first', () => {
+  for (const file of files) {
+    for (const { comps } of Object.values(file.maps)) {
+      expect(comps.map((c) => c.data.maps)).toEqual(comps.map((c) => c.data.maps).sort((a, b) => b - a))
+      for (const c of comps) expect(new Set(c.agents).size).toBe(5)
+    }
+  }
 })
 
 describe('filters', () => {
