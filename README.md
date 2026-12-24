@@ -75,9 +75,10 @@ How it is counted (`scripts/build_scout.py`):
 - VCT data ends in August 2025. Game Changers data runs into 2026. It is the hackathon's GRID data for 7 maps and 53 teams.
 
 Each phase of the round shows where that team stands (`scripts/build_proplay.py`) and which skills it uses from where. Switch
-to **Cloud9 setup** to see our own. The places, the heatmap and the numbers can each be switched off. **Use a pro roster**
-lists what Cloud9 and other teams played on the map, by win rate, by date or by use. The drawing tools there have line
-colors, `Ctrl+Z`, and enemy smoke, fire, flash, stun, slow and wall marks. Those marks are the coach's own what-if, not
+to **Cloud9 setup** to see our own. **Show** opens a small panel that turns the pro spots, the places, the heatmap, the numbers and the hints
+on or off. Hints explain every number and marker you point at. **Use a pro roster**
+lists what Cloud9 and other teams played on the map, by win rate, by date or by use. The drawing tools have seven
+colors for every tool, `Ctrl+Z`, and enemy smoke, fire, flash, stun, slow and wall marks. Those marks are the coach's own what-if, not
 match data.
 
 ---

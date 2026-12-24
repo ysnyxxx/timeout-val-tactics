@@ -13,9 +13,11 @@ import { nearestFloor, reachMap } from '../../engine/reach.ts'
 import { useDrawings } from '../../hooks/useDrawings.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
+import { useHints } from '../common/hint.ts'
+import { Hints } from '../common/Hints.tsx'
 import { AgentMarkDetail } from '../tactics/AgentMarkDetail.tsx'
-import type { AgentMark, Board, BoardState, LineColor } from '../tactics/board.ts'
-import { allyOf, changeBoard, EMPTY_BOARD, isAgentMark, moveMark, putAlly, removeFrom, undoBoard } from '../tactics/board.ts'
+import type { AgentMark, Board, BoardState, MarkColor } from '../tactics/board.ts'
+import { allyOf, changeBoard, EMPTY_BOARD, isAgentMark, moveMark, putAlly, recolor, removeFrom, tint, undoBoard } from '../tactics/board.ts'
 import { MarkTools } from '../tactics/MarkTools.tsx'
 import { choosePlanItem, makePlanItem, movePlanItem, ownerOf, proSpotNear } from '../tactics/plan.ts'
 import { PlanDetail } from '../tactics/PlanDetail.tsx'
@@ -56,12 +58,13 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const [agent, setAgent] = useState<string | null>(null)
   const [armed, setArmed] = useState<string | null>(null)
   const [tool, setTool] = useState<Tool>('move')
-  const [color, setColor] = useState<LineColor>('white')
+  const [color, setColor] = useState<MarkColor | null>(null)
   const [markId, setMarkId] = useState<string | null>(null)
   const [planId, setPlanId] = useState<string | null>(null)
   /** The reason that is open in the report. Undefined opens the most costly one. */
   const [reason, setReason] = useState<Reason | null | undefined>(undefined)
   const dragged = useRef<string | null>(null)
+  const [hints, setHints] = useHints()
   const drawings = useDrawings()
   const view = useViewport(MAP_SIZE)
 
@@ -108,7 +111,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const mark = shown.marks.find((m) => m.id === markId) ?? null
   const planItem = shown.plan.find((item) => item.id === planId) ?? null
   const agentMark = mark !== null && isAgentMark(mark) ? mark : null
-  const line = mark?.kind === 'line' && mark.wall !== true ? mark : null
+  const drawn = mark !== null && mark.kind !== 'ally' ? mark : null
 
   const onBoard = (change: (state: BoardState) => BoardState) =>
     setBoards((all) => ({ ...all, [mapId]: change(all[mapId] ?? EMPTY_BOARD) }))
@@ -138,7 +141,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
 
   const effect = effectTool(tool)
   const look = lineTool(tool)
-  const drawing = look === null || look.wall ? look : { ...look, color }
+  const drawing = look === null ? null : { ...look, ...tint(color) }
   const pickTool = (next: Tool) => {
     setTool(next)
     setArmed(null)
@@ -149,9 +152,9 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     if (next !== 'move') select({})
   }
   const pickAgent = (id: string, whose: Owner) => pickTool(whose === 'ally' ? { ally: id } : { enemy: id })
-  const pickColor = (next: LineColor) => {
+  const pickColor = (next: MarkColor | null) => {
     setColor(next)
-    if (line !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === line.id ? { ...line, color: next } : m)) }))
+    if (drawn !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === drawn.id ? recolor(m, next) : m)) }))
   }
 
   /** Puts an agent down, with a skill when one is given. */
@@ -160,7 +163,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     const at = nearestFloor(reach, point, 2 * reach.metre)
     if (at === null) return
     const there = whose === 'ally' ? allyOf(board, id) : undefined
-    const added: AgentMark = { id: there?.id ?? newId(), kind: whose, agent: id, at }
+    const added: AgentMark = { id: there?.id ?? newId(), kind: whose, agent: id, at, ...(whose === 'enemy' ? tint(color) : {}) }
     update((b) => (whose === 'ally' ? putAlly(reach, b, added.id, id, at) : { ...b, marks: [...b.marks, added] }))
     stop()
     select({ mark: added.id })
@@ -191,8 +194,8 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   }
   const place = (at: Vec2) => {
     if (armed !== null && agent !== null) putAgent(agent, owner, at, armed)
-    else if (tool === 'kill' || tool === 'cross') update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: tool, at }] }))
-    else if (effect !== null) update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'effect', effect, at }] }))
+    else if (tool === 'kill' || tool === 'cross') update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: tool, at, ...tint(color) }] }))
+    else if (effect !== null) update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'effect', effect, at, ...tint(color) }] }))
     else if (typeof tool === 'object') {
       if ('ally' in tool) putAgent(tool.ally, 'ally', at, null)
       else putAgent(tool.enemy, 'enemy', at, null)
@@ -286,6 +289,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
 
   return (
     <div className="sandbox scout">
+      {hints && <Hints />}
       <SandboxPanel
         mapId={mapId} onMap={pickMap} drawings={drawings} side={side} onSide={setSide}
         owner={owner}
@@ -302,6 +306,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
         }}
         hint={hint}
         layers={layers} onLayers={(change) => setLayers((l) => ({ ...l, ...change }))}
+        hints={hints} onHints={setHints}
       >
         <LossPicker
           matches={losses.matches} teamId={losses.teamId} matchId={losses.match?.id ?? null} mapId={mapId} drawings={drawings}
@@ -343,7 +348,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
           >
             <MarkTools
               tool={tool} onTool={pickTool}
-              color={line?.color ?? (line === null ? color : 'white')} onColor={pickColor} linePicked={line !== null}
+              color={drawn === null ? color : (drawn.color ?? null)} onColor={pickColor}
               canUndo={board.past.length > 0} onUndo={undo}
               canClear={board.plan.length + board.marks.length > 0}
               onClear={() => {

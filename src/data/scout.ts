@@ -233,12 +233,13 @@ export function spotPoint(map: MapTactics, slice: Slice, side: Side, spot: SpotC
 export interface MapSpot {
   readonly spot: SpotCount
   readonly at: Vec2
+  readonly player: string
   readonly label: string
 }
 
 export function mapSpots(map: MapTactics, data: TeamMapScout, slice: Slice, side: Side, spots: readonly SpotCount[]): readonly MapSpot[] {
   return spots.map((spot) => ({
-    spot, at: spotPoint(map, slice, side, spot),
+    spot, at: spotPoint(map, slice, side, spot), player: data.players[spot.player]!,
     label: `${data.players[spot.player]!}, ${agentName(spot.agent)} ${spot.ability === null ? gunName(spot.gun!) : abilityName(spot.ability)}, ${spot.place}: ${spot.rounds} of ${spot.of} rounds`,
   }))
 }

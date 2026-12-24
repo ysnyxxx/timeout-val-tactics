@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowLeft, Eye, EyeOff, Minus, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 
 import type { MapTactics, Phase, Tactic, TacticSite } from '../../data/tactics.ts'
 import {
@@ -25,14 +25,16 @@ import type { Side, Vec2 } from '../../types/tactics.ts'
 import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { useHints } from '../common/hint.ts'
+import { Hints } from '../common/Hints.tsx'
 import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import { roofOf } from '../../data/roofs.ts'
 import { nearestFloor, onFloor, reachMap } from '../../engine/reach.ts'
 import { PlanDetail } from './PlanDetail.tsx'
-import type { AgentMark, Board, BoardState, LineColor } from './board.ts'
-import { allyOf, changeBoard, EMPTY_BOARD, isAgentMark, keepTeam, moveMark, putAlly, removeFrom, undoBoard } from './board.ts'
+import type { AgentMark, Board, BoardState, MarkColor } from './board.ts'
+import { allyOf, changeBoard, EMPTY_BOARD, isAgentMark, keepTeam, moveMark, putAlly, recolor, removeFrom, tint, undoBoard } from './board.ts'
 import { AgentMarkDetail } from './AgentMarkDetail.tsx'
 import { EnemyPhases } from './EnemyPhases.tsx'
 import { LineupList } from './LineupList.tsx'
@@ -41,8 +43,9 @@ import { RivalPhase, RivalSkills } from './RivalPhase.tsx'
 import type { RivalChoice } from './useRival.ts'
 import { FIRST_CHOICE, PHASE_WINDOWS, useRival } from './useRival.ts'
 import { HeatLegend } from '../scout/ScoutLayers.tsx'
-import { WINDOWS } from '../../data/scout.ts'
+import { gunName, isGun, WINDOWS } from '../../data/scout.ts'
 import { usePhaseScroll } from '../../hooks/usePhaseScroll.ts'
+import { LayerMenu } from './LayerMenu.tsx'
 import { MarkTools } from './MarkTools.tsx'
 import type { Tool } from './tools.ts'
 import { effectTool, isUndoKey, lineTool } from './tools.ts'
@@ -198,24 +201,6 @@ export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared 
   )
 }
 
-/** Shows or hides one layer of the map. */
-function LayerSwitch({ name, on, onChange, disabled = false }: {
-  readonly name: string
-  readonly on: boolean
-  readonly onChange: (on: boolean) => void
-  readonly disabled?: boolean
-}) {
-  return (
-    <button
-      className="tac-pros" role="switch" aria-checked={on && !disabled} disabled={disabled}
-      title={disabled ? 'Pick a team on the right first' : `${on ? 'Hide' : 'Show'} ${name}`}
-      onClick={() => onChange(!on)}
-    >
-      {on && !disabled ? <Eye size={14} /> : <EyeOff size={14} />} {name} {on && !disabled ? 'on' : 'off'}
-    </button>
-  )
-}
-
 /** True when the user already has their own plan on the shared plan's map and side. */
 function hasPlan({ side, saved }: SharedPlan): boolean {
   const own = loadSaved()?.boards[boardKey(saved.mapId, side)]
@@ -266,6 +251,7 @@ interface LoadedTacticsProps {
 
 function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros, showEnemies, onShowEnemies, choice, onChoice, cloud, shareText, notice, firstId }: LoadedTacticsProps) {
   const view = useViewport(MAP_SIZE)
+  const [hints, onHints] = useHints()
   const { plan, marks } = board
   /** Changes the board; pass `remember` false for the later steps of one drag. */
   const update = (change: (board: Board) => Board, remember = true) =>
@@ -295,7 +281,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const [armed, setArmed] = useState<Armed | null>(null)
   const [planId, setPlanId] = useState<string | null>(null)
   const [tool, setTool] = useState<Tool>('move')
-  const [color, setColor] = useState<LineColor>('white')
+  const [color, setColor] = useState<MarkColor | null>(null)
   const [markId, setMarkId] = useState<string | null>(null)
   const nextId = useRef(0)
 
@@ -343,11 +329,12 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice)
   const enemies = showEnemies && tab !== 'rosters' ? rival.placesIn(enemyPhase) : NO_ENEMIES
   const skillsShown = rival.data !== null && tab !== 'rosters'
+  const who = rival.team?.name ?? 'enemies'
   const rivalColor = rival.mine ? 'var(--tac-plan)' : 'var(--tac-enemy)'
   const guide = phase === null || agent === null ? null : phaseGuide(map, agent, side, phase)
   const planItem = plan.find((item) => item.id === planId) ?? null
   const mark = marks.find((m) => m.id === markId) ?? null
-  const line = mark?.kind === 'line' && mark.wall !== true ? mark : null
+  const drawn = mark !== null && mark.kind !== 'ally' ? mark : null
   const marked = mark !== null && isAgentMark(mark) ? mark : null
   const listed = selected === null && planItem === null && marked === null
   const { ref: listRef, onScroll, scrollTo } = usePhaseScroll<Phase>(listed ? (tab === 'timeline' ? `timeline ${agent} ${phase}` : tab) : null, setNear)
@@ -412,25 +399,25 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     setArmed(null)
     if (next !== 'move') select(null)
   }
-  const pickColor = (next: LineColor) => {
+  const pickColor = (next: MarkColor | null) => {
     setColor(next)
-    if (line !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === line.id ? { ...line, color: next } : m)) }))
+    if (drawn !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === drawn.id ? recolor(m, next) : m)) }))
   }
   const effect = effectTool(tool)
   const carried = typeof tool === 'object' && 'ally' in tool ? tool.ally : null
   const look = lineTool(tool)
-  const drawing = look === null || look.wall ? look : { ...look, color }
+  const drawing = look === null ? null : { ...look, ...tint(color) }
   const place = (at: Vec2) => {
     if (armed !== null) {
       addItem(armed.agent, armed.ability, at, side === 'attack' ? UP : -UP)
     } else if (tool === 'kill' || tool === 'cross') {
-      update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: tool, at }] }))
+      update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: tool, at, ...tint(color) }] }))
     } else if (effect !== null) {
-      update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'effect', effect, at }] }))
+      update((b) => ({ ...b, marks: [...b.marks, { id: newId(), kind: 'effect', effect, at, ...tint(color) }] }))
     } else if (carried !== null) {
       putOnMap(carried, at)
     } else if (typeof tool === 'object' && 'enemy' in tool && onFloor(reach, at)) {
-      const added: AgentMark = { id: newId(), kind: 'enemy', agent: tool.enemy, at }
+      const added: AgentMark = { id: newId(), kind: 'enemy', agent: tool.enemy, at, ...tint(color) }
       update((b) => ({ ...b, marks: [...b.marks, added] }))
       setTool('move')
       setMarkId(added.id)
@@ -511,6 +498,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
 
   return (
     <div className="sandbox tac-view">
+      {hints && <Hints />}
       <aside className="panel">
         <div className="panel__body">
           {notice}
@@ -589,6 +577,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           enemies={enemies}
           hoveredEnemy={hoveredEnemy}
           enemyRounds={rival.roundsIn(enemyPhase)}
+          enemyWho={rival.team?.name ?? 'The enemy side'}
+          enemyWhen={phaseLabel(enemyPhase, side)}
+          heatAbout={`${rival.team?.name ?? ''} ${isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'}`}
+          hints={hints}
           enemyColor={rivalColor}
           heat={skillsShown && choice.heat ? rival.cells : NO_ENEMIES}
           skillSpots={skillsShown && choice.numbers ? rival.pins : NO_ENEMIES}
@@ -629,7 +621,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
         >
           <MarkTools
             tool={tool} onTool={pickTool}
-            color={line?.color ?? (line === null ? color : 'white')} onColor={pickColor} linePicked={line !== null}
+            color={drawn === null ? color : (drawn.color ?? null)} onColor={pickColor}
             canUndo={board.past.length > 0} onUndo={() => onBoard(undoBoard)}
             canClear={plan.length + marks.length > 0}
             onClear={clear}
@@ -685,16 +677,34 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             </p>
           </div>
           <div className="canvas-toolbar">
-            <LayerSwitch
-              name="Pro tactics" on={showPros}
-              onChange={(on) => {
-                onShowPros(on)
-                if (selected !== null) select(null)
-              }}
+            <LayerMenu
+              layers={[
+                {
+                  name: 'Pro tactics', icon: <GameIcon name="combo" size={16} />, on: showPros,
+                  about: 'Where pros use each skill of your team, and when.',
+                  onChange: (on) => {
+                    onShowPros(on)
+                    if (selected !== null) select(null)
+                  },
+                },
+                {
+                  name: rival.mine ? 'Cloud9' : 'Enemies', icon: <GameIcon name="clutch" size={16} />, on: showEnemies, onChange: onShowEnemies,
+                  about: `Where ${who} usually stand. The % is how much of the time someone is there.`,
+                },
+                {
+                  name: 'Heatmap', icon: <Flame size={16} />, on: choice.heat, onChange: (heat) => onChoice({ heat }), disabled: rival.team === null,
+                  about: rival.team === null ? 'Pick a team on the right first.' : `Blue where ${who} use their skills. Darker = more often.`,
+                },
+                {
+                  name: 'Numbers', icon: <Hash size={16} />, on: choice.numbers, onChange: (numbers) => onChoice({ numbers }), disabled: rival.team === null,
+                  about: rival.team === null ? 'Pick a team on the right first.' : `The most used skill spots of ${who}. 42/69 = in 42 of 69 rounds.`,
+                },
+                {
+                  name: 'Hints', icon: <MessageCircleQuestion size={16} />, on: hints, onChange: onHints,
+                  about: 'These boxes that explain what you point at.',
+                },
+              ]}
             />
-            <LayerSwitch name={rival.mine ? 'Cloud9' : 'Enemies'} on={showEnemies} onChange={onShowEnemies} />
-            <LayerSwitch name="Heatmap" on={choice.heat} onChange={(heat) => onChoice({ heat })} disabled={rival.team === null} />
-            <LayerSwitch name="Numbers" on={choice.numbers} onChange={(numbers) => onChoice({ numbers })} disabled={rival.team === null} />
             <button onClick={view.zoomIn} aria-label="Zoom in" title="Zoom in"><Plus size={14} /></button>
             <button onClick={view.zoomOut} aria-label="Zoom out" title="Zoom out"><Minus size={14} /></button>
             <button onClick={view.reset} aria-label="Reset view" title="Reset zoom and pan"><RotateCcw size={14} /></button>

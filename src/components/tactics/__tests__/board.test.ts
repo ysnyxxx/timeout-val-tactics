@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { MapGeometry } from '../../../data/maps/types.ts'
 import { reachMap } from '../../../engine/reach.ts'
 import type { Board, BoardState, Mark } from '../board.ts'
-import { arrowHead, changeBoard, EMPTY_BOARD, keepTeam, linePath, moveMark, putAlly, removeFrom, simplify, undoBoard } from '../board.ts'
+import { arrowHead, changeBoard, EMPTY_BOARD, keepTeam, linePath, moveMark, putAlly, recolor, removeFrom, simplify, undoBoard } from '../board.ts'
 import type { PlanItem } from '../plan.ts'
 import { makePlanItem } from '../plan.ts'
 
@@ -118,4 +118,12 @@ describe("the user's own agents on the map", () => {
     expect(keepTeam(own, ['sova'])).toEqual({ marks: [enemy], plan: [own.plan[2]] })
     expect(keepTeam(own, ['kay/o'])).toBe(own)
   })
+})
+
+it('gives any drawing another color and back, but not your own agents', () => {
+  const kill: Mark = { id: 'k', kind: 'kill', at: { x: 1, y: 1 } }
+  expect(recolor(kill, 'blue')).toEqual({ ...kill, color: 'blue' })
+  expect(recolor(recolor(kill, 'blue'), null)).toEqual(kill)
+  const own: Mark = { id: 'a', kind: 'ally', agent: 'sova', at: { x: 1, y: 1 } }
+  expect(recolor(own, 'blue')).toBe(own)
 })

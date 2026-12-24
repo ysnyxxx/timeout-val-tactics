@@ -8,10 +8,11 @@ import { distance } from '../../engine/reach.ts'
 import type { SkyPlace } from '../../engine/sky.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
 import type { Vec2 } from '../../types/tactics.ts'
+import { hint } from '../common/hint.ts'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
 import { MapBase, MapLabels } from '../map/MapBase.tsx'
 import type { Mark, MarkPart } from '../tactics/board.ts'
-import { simplify } from '../tactics/board.ts'
+import { colorOfOwner, simplify } from '../tactics/board.ts'
 import { LineShape, MarkView } from '../tactics/MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from '../tactics/plan.ts'
 import { PlanMarker } from '../tactics/PlanMarker.tsx'
@@ -189,8 +190,10 @@ export function SandboxMap(props: SandboxMapProps) {
           <MapBase idPrefix="tac" geometry={map.geometry} />
           <BlueprintWalls geometry={map.geometry} />
           {spots.map(({ name, deaths: n, first, at }) => (
-            <g key={name} className="loss-spot" transform={`translate(${at.x} ${at.y}) scale(${size})`}>
-              <title>{`${name}: ${n} deaths${first > 0 ? `, ${first} of them first in the round` : ''}`}</title>
+            <g
+              key={name} className="loss-spot" transform={`translate(${at.x} ${at.y}) scale(${size})`}
+              data-hint={hint(`${name}: ${n} deaths`, `Cloud9 players died here ${n} times on this side of the lost match.`, first > 0 && `${first} of them ${first === 1 ? 'was' : 'were'} the first death of the round.`)}
+            >
               <circle r={deathRadius(n)} />
               {first > 1 && <circle className="loss-spot__first" r={deathRadius(n) + 4} />}
             </g>
@@ -207,7 +210,7 @@ export function SandboxMap(props: SandboxMapProps) {
           {props.marks.filter(under).map(markView)}
           {props.plan.map((item) => (
             <PlanMarker
-              key={item.id} item={item} active={item.id === props.planId} size={size} map={props.reach} places={props.sky}
+              key={item.id} item={item} color={colorOfOwner(props.marks, item)} active={item.id === props.planId} size={size} map={props.reach} places={props.sky}
               toMapPoint={toMapPoint} onPick={props.onPlan} onMove={props.onPlanMove} onDelete={props.onDelete}
               dimmed={props.planId !== null && item.id !== props.planId}
             />

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useRef } from 'react'
-import { MapPin, Pencil } from 'lucide-react'
+import { MapPin, MessageCircleQuestion, Pencil } from 'lucide-react'
 
 import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import { MAP_IDS } from '../../data/allMaps.ts'
@@ -41,6 +41,9 @@ interface SandboxPanelProps {
   readonly hint: string
   readonly layers: Layers
   readonly onLayers: (change: Partial<Layers>) => void
+  /** Hover text for what is on the map. */
+  readonly hints: boolean
+  readonly onHints: (on: boolean) => void
   /** The list of lost matches, shown under its switch. */
   readonly children: ReactNode
 }
@@ -109,6 +112,7 @@ export function SandboxPanel(props: SandboxPanelProps) {
           <div className="sbx-layers">
             <LayerSwitch icon={<Pencil size={20} />} name="My plan" on={layers.board} onChange={(board) => onLayers({ board })} />
             <LayerSwitch icon={<MapPin size={20} />} name="Place names" on={layers.names} onChange={(names) => onLayers({ names })} />
+            <LayerSwitch icon={<MessageCircleQuestion size={20} />} name="Hints" on={props.hints} onChange={props.onHints} />
             <LayerSwitch
               icon={<GameIcon name="kill" size={20} />} name="Lost matches" on={layers.losses}
               onChange={(losses) => {

@@ -68,8 +68,16 @@
 }
 
 .tac-svg { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.canvas-toolbar .tac-pros { display: inline-flex; align-items: center; gap: 5px; width: auto; font-size: 12px; white-space: nowrap; }
-.canvas-toolbar .tac-pros[aria-checked='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+/* What the map shows: opens under its button, like the drawing tools. */
+.tac-layers__open { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.tac-layers { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 4px; width: 196px; padding: 5px; background: rgb(10 14 20 / 94%); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.tac-layers button { display: grid; grid-template-columns: 18px 1fr auto 22px; align-items: center; gap: 8px; padding: 7px 8px; font-size: 12px; text-align: left; color: var(--fg-1); }
+.tac-layers button[aria-checked='true'] { border-color: var(--accent); background: #10303f; color: var(--fg-0); }
+.tac-layers em { font-size: 11px; font-style: normal; font-weight: 600; }
+.sbx-layers i, .tac-layers i { position: relative; width: 28px; height: 16px; border-radius: 8px; background: var(--line-strong); }
+.sbx-layers i::after, .tac-layers i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left 120ms ease; }
+:is(.sbx-layers, .tac-layers) [aria-checked='true'] i { background: var(--accent); }
+:is(.sbx-layers, .tac-layers) [aria-checked='true'] i::after { left: 14px; }
 .tac-svg:active { cursor: grabbing; }
 .tac-node { cursor: pointer; outline: none; }
 .tac-node:hover .tac-ring, .tac-node--hover .tac-ring, .tac-node:focus-visible .tac-ring { stroke-width: 5; }
@@ -283,9 +291,9 @@
 .tac-tools__agents button { padding: 2px; line-height: 0; }
 .tac-tools__agents button:hover { border-color: var(--tac-enemy); }
 .tac-tools .tac-tools__hint { padding: 7px 10px; font-size: 12px; pointer-events: none; }
-.tac-tools__colors { display: flex; gap: 6px; margin-top: 7px; pointer-events: auto; }
-.tac-tools__colors button { width: 24px; height: 24px; padding: 0; border: 2px solid #0b0f18; border-radius: 50%; }
-.tac-tools__colors button[aria-pressed='true'] { outline: 2px solid var(--accent); }
+.tac-tools__colors { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px 0 1px; border-top: 1px solid var(--line); }
+.tac-tools__grid .tac-tools__colors button { width: 100%; height: 19px; border: 2px solid #0b0f18; border-radius: 5px; }
+.tac-tools__grid .tac-tools__colors button[aria-pressed='true'] { border-color: #0b0f18; outline: 2px solid var(--accent); }
 .tac-tools__skills { display: grid; gap: 4px; padding: 5px; }
 .tac-tools__skills button { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; font-size: 12px; }
 .tac-tools__skills button:hover { border-color: var(--tac-enemy); }
@@ -298,6 +306,7 @@
 .tac-effect--slow { fill: #6fd3ff; }
 
 @media (max-width: 480px) {
+  .tac-tools .tac-tools__hint { margin-top: 48px; max-width: 200px; }
   .tac-tools__agents { margin-top: 48px; max-height: 210px; overflow-y: auto; }
 }
 .tac-saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 12px; }
@@ -313,6 +322,7 @@
 .map-place { pointer-events: auto; outline: none; }
 .map-place:focus-visible circle { stroke: #fff; }
 .tac-hint { position: absolute; z-index: 3; width: max-content; max-width: 250px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: rgb(10 14 20 / 95%); font-size: 12px; line-height: 1.4; pointer-events: none; }
+.hint-box { position: fixed; z-index: 60; }
 .tac-hint strong { font-size: 14px; }
 .tac-hint p { margin: 3px 0 0; color: var(--fg-1); }
 .tac-hint ul { display: grid; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
@@ -381,10 +391,10 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-view .canvas-toolbar { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 110px); }
 @media (max-width: 600px) {
   /* The map gets the full width, with its buttons above and its key below. */
+  .tac-view .canvas-wrap { padding-top: 54px; }
   .tac-view > section.panel { height: auto; }
   .tac-view .canvas-wrap { flex-direction: column; }
   .tac-view .canvas-svg { flex: none; height: auto; aspect-ratio: 1; }
-  .tac-view .canvas-toolbar { order: -1; position: static; justify-content: flex-start; max-width: none; padding-top: 56px; }
   .tac-view .tac-foot { position: static; max-width: none; }
 }
 

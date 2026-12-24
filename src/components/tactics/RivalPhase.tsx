@@ -4,6 +4,7 @@ import type { Phase } from '../../data/tactics.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
 import { FewRounds } from '../scout/ScoutReport.tsx'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
+import { hint } from '../common/hint.ts'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { MidWindow, Rival } from './useRival.ts'
@@ -22,7 +23,14 @@ export function RivalSkills({ rival, phase, hovered, onHover }: HoverProps) {
   const windows = PHASE_WINDOWS[phase]
   if (team === null || data === null || windows === undefined) return null
   const row = (s: SpotCount) => (
-    <li key={s.key} data-on={s.key === hovered} onPointerEnter={() => onHover(s.key)} onPointerLeave={() => onHover(null)}>
+    <li
+      key={s.key} data-on={s.key === hovered}
+      data-hint={hint(
+        `${pctText(s.rounds, s.of)}, ${s.rounds}/${s.of}`,
+        `${data.players[s.player]} did this in ${s.rounds} of the ${s.of} rounds they could.`, 'It is also on the map.',
+      )}
+      onPointerEnter={() => onHover(s.key)} onPointerLeave={() => onHover(null)}
+    >
       {s.ability === null ? <AgentPortrait agent={s.agent} size={26} /> : <AbilityIcon ability={s.ability} size={26} />}
       <span>
         <strong>{s.ability === null ? gunName(s.gun!) : abilityName(s.ability)}</strong> from {s.place}
@@ -65,7 +73,10 @@ export function RivalPhase({ rival, phase, hovered, onHover, hoveredPlace, onPla
       {places.length === 0 ? <p className="tac-dim">Insufficient data</p> : (
         <p className="tac-rival-phase__places">
           {places.map((spot) => (
-            <span key={spot.place} data-on={spot.place === hoveredPlace} onPointerEnter={() => onPlace(spot.place)} onPointerLeave={() => onPlace(null)}>
+            <span
+              key={spot.place} data-on={spot.place === hoveredPlace} onPointerEnter={() => onPlace(spot.place)} onPointerLeave={() => onPlace(null)}
+              data-hint={hint(`${spot.pct}% at ${spot.place}`, `At least one of them is here ${spot.pct}% of the time in this part of the round.`, `Counted from ${rounds} real rounds.`)}
+            >
               {spot.agents[0] !== undefined && <AgentPortrait agent={spot.agents[0].agent} size={22} />} {spot.place} <b>{spot.pct}%</b>
             </span>
           ))}

@@ -4,26 +4,34 @@ import type { Vec2 } from '../../types/tactics.ts'
 import type { PlanItem } from './plan.ts'
 import { movePlanItem, ownerOf } from './plan.ts'
 
-/** The colours a line can have. The first one is the default. */
-export const LINE_COLORS = {
+/** The colours a drawing can have. Without one, lines are white and enemies red. */
+export const MARK_COLORS = {
   white: '#ffffff', yellow: '#ffd43b', orange: '#ff9f43', red: '#ff5c69', pink: '#f783ff', blue: '#4dabf7', green: '#4ade80',
 } as const
-export type LineColor = keyof typeof LINE_COLORS
+export type MarkColor = keyof typeof MARK_COLORS
+
+interface Colored {
+  /** Left out for the normal colour, as in older saves. */
+  color?: MarkColor
+}
+
+/** The colour to store on a new mark. Null is the normal colour. */
+export const tint = (color: MarkColor | null): Colored => (color === null ? {} : { color })
+/** What to draw a mark with, or its normal colour. */
+export const inkOf = (color: MarkColor | undefined, normal: string) => (color === undefined ? normal : MARK_COLORS[color])
 
 /** A drawn path: a solid arrow to go, a dashed one to walk, a plain line, or an enemy wall. */
-export interface LineMark {
+export interface LineMark extends Colored {
   readonly id: string
   readonly kind: 'line'
   readonly points: readonly Vec2[]
   readonly arrow: boolean
   readonly dashed: boolean
-  /** White when left out, as in older saves. */
-  readonly color?: LineColor
   /** An enemy skill that blocks the way, like a wall of smoke or fire. */
   readonly wall?: boolean
 }
 
-export interface StampMark {
+export interface StampMark extends Colored {
   readonly id: string
   readonly kind: 'kill' | 'cross'
   readonly at: Vec2
@@ -32,7 +40,7 @@ export interface StampMark {
 /** Enemy skills that can be put on the map without picking an agent. */
 export type Effect = 'smoke' | 'fire' | 'flash' | 'stun' | 'slow' | 'reveal'
 
-export interface EffectMark {
+export interface EffectMark extends Colored {
   readonly id: string
   readonly kind: 'effect'
   readonly effect: Effect
@@ -45,8 +53,8 @@ export const EFFECT_SIZES: Readonly<Record<Effect, number>> = {
 }
 export const isEffect = (v: unknown): v is Effect => typeof v === 'string' && Object.hasOwn(EFFECT_SIZES, v)
 
-/** An agent, the user's own or an enemy. Its skills are plan items whose `ally` or `enemy` is this mark's id. */
-export interface AgentMark {
+/** An agent, the user's own or an enemy. Only enemies can have another colour. Its skills are plan items whose `ally` or `enemy` is this mark's id. */
+export interface AgentMark extends Colored {
   readonly id: string
   readonly kind: 'ally' | 'enemy'
   readonly agent: string
@@ -59,6 +67,19 @@ export type Mark = LineMark | StampMark | EffectMark | AgentMark
 export type MarkPart = 'all' | 'start' | 'end'
 
 export const isAgentMark = (mark: Mark): mark is AgentMark => mark.kind === 'ally' || mark.kind === 'enemy'
+
+/** The same mark in another colour. The user's own agents keep theirs. */
+export function recolor(mark: Mark, color: MarkColor | null): Mark {
+  if (mark.kind === 'ally') return mark
+  const next = { ...mark, ...tint(color) }
+  if (color === null) delete next.color
+  return next
+}
+
+/** The colour of the agent that a skill belongs to. */
+export function colorOfOwner(marks: readonly Mark[], item: PlanItem): MarkColor | undefined {
+  return item.enemy === undefined ? undefined : marks.find((mark) => mark.id === item.enemy)?.color
+}
 
 /** Everything the user put on one map and side. */
 export interface Board {

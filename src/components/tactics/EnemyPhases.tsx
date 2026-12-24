@@ -7,6 +7,7 @@ import type { Side } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { FewRounds } from '../scout/ScoutReport.tsx'
+import { hint } from '../common/hint.ts'
 import { AgentPortrait } from './AgentPortrait.tsx'
 
 interface EnemyPhasesProps {
@@ -48,6 +49,7 @@ export function EnemyPhases({ who, mine, placesIn, roundsIn, side, phase: shown,
               {places.map((spot) => (
                 <div
                   key={spot.place} className="tac-enemy-row" data-on={phase === shown && spot.place === hovered}
+                  data-hint={hint(`${spot.pct}% at ${spot.place}`, `At least one of them is here ${spot.pct}% of the time in this part of the round.`, 'The small % is one agent, when picked and alive.')}
                   onPointerEnter={() => phase === shown && onHover(spot.place)}
                   onPointerLeave={() => onHover(null)}
                 >

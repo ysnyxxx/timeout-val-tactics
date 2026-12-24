@@ -21,14 +21,10 @@
 .sbx-skills button[aria-pressed='true'] { border-color: var(--owner); background: var(--bg-3); }
 .sbx-agents .tac-dim { margin: 7px 0 0; }
 
-.sbx-layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.sbx-layers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .sbx-layers button { display: grid; justify-items: center; gap: 5px; padding: 9px 2px 8px; font-size: 11.5px; color: var(--fg-1); }
 .sbx-layers button[aria-checked='true'] { border-color: var(--accent); background: #10303f; color: var(--fg-0); }
 .sbx-layers em { display: flex; align-items: center; gap: 5px; font-size: 11px; font-style: normal; font-weight: 600; }
-.sbx-layers i { position: relative; width: 28px; height: 16px; border-radius: 8px; background: var(--line-strong); }
-.sbx-layers i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left 120ms ease; }
-.sbx-layers button[aria-checked='true'] i { background: var(--accent); }
-.sbx-layers button[aria-checked='true'] i::after { left: 14px; }
 
 .sbx-start, .sbx-board { display: grid; gap: 14px; align-content: start; }
 .sbx-start h2, .sbx-board h2 { font-size: 18px; line-height: 1.25; }

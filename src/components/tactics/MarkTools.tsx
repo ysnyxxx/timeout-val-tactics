@@ -6,8 +6,8 @@ import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import { agentName } from '../../data/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
-import type { Effect, LineColor } from './board.ts'
-import { EFFECT_SIZES, LINE_COLORS } from './board.ts'
+import type { Effect, MarkColor } from './board.ts'
+import { EFFECT_SIZES, MARK_COLORS } from './board.ts'
 import { EFFECT_ICONS, EFFECT_NAMES } from './effects.ts'
 import type { Tool } from './tools.ts'
 import { effectTool, lineTool } from './tools.ts'
@@ -33,11 +33,9 @@ const TOOLS: readonly { id: Exclude<Tool, object>; label: string; icon: ReactNod
 interface MarkToolsProps {
   readonly tool: Tool
   readonly onTool: (tool: Tool) => void
-  /** The colour of the next line, or of the picked one. */
-  readonly color: LineColor
-  readonly onColor: (color: LineColor) => void
-  /** A drawn line is picked, so its colour can be changed. */
-  readonly linePicked: boolean
+  /** The colour of what is drawn next, or of the picked drawing. Null is the normal colour. */
+  readonly color: MarkColor | null
+  readonly onColor: (color: MarkColor | null) => void
   readonly canUndo: boolean
   readonly onUndo: () => void
   readonly canClear: boolean
@@ -45,7 +43,7 @@ interface MarkToolsProps {
 }
 
 /** The drawing tools: one button until it is opened. */
-export function MarkTools({ tool, onTool, color, onColor, linePicked, canUndo, onUndo, canClear, onClear }: MarkToolsProps) {
+export function MarkTools({ tool, onTool, color, onColor, canUndo, onUndo, canClear, onClear }: MarkToolsProps) {
   const [open, setOpen] = useState(false)
   const [picker, setPicker] = useState<'agents' | 'skills' | null>(null)
   const pick = (next: Tool) => {
@@ -66,9 +64,7 @@ export function MarkTools({ tool, onTool, color, onColor, linePicked, canUndo, o
   const ally = typeof tool === 'object' && 'ally' in tool ? tool.ally : null
   const effect = effectTool(tool)
   const skillPicked = effect !== null || tool === 'wall'
-  const colorable = linePicked || (lineTool(tool) !== null && tool !== 'wall')
   const hint =
-    linePicked ? 'Pick a color for this line.' :
     ally !== null ? `Click where ${agentName(ally)} stands.`
     : enemy !== null ? `Click where enemy ${agentName(enemy)} stands.`
     : effect !== null ? `Click where the enemy ${EFFECT_NAMES[effect].toLowerCase()} lands.`
@@ -104,6 +100,15 @@ export function MarkTools({ tool, onTool, color, onColor, linePicked, canUndo, o
         </button>
         <button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={onUndo}><Undo2 size={18} /></button>
         <button aria-label="Clear the map" title="Clear the map (undo brings it back)" disabled={!canClear} onClick={onClear}><Trash2 size={18} /></button>
+        <div className="tac-tools__colors" role="group" aria-label="Color">
+          <button
+            style={{ background: `linear-gradient(105deg, #fff 50%, var(--tac-enemy) 50%)` }} aria-pressed={color === null} aria-label="Normal colors"
+            title="Normal colors: white lines, red enemies" onClick={() => onColor(null)}
+          />
+          {(Object.keys(MARK_COLORS) as MarkColor[]).map((id) => (
+            <button key={id} style={{ background: MARK_COLORS[id] }} aria-pressed={color === id} aria-label={id} title={`Draw in ${id}`} onClick={() => onColor(id)} />
+          ))}
+        </div>
         <button
           className="tac-tools__close" aria-label="Close drawing tools" title="Close drawing tools"
           onClick={() => {
@@ -134,13 +139,6 @@ export function MarkTools({ tool, onTool, color, onColor, linePicked, canUndo, o
       {hint !== null && picker === null && (
         <div className="tac-tools__hint">
           <span role="status">{hint}</span>
-          {colorable && (
-            <span className="tac-tools__colors" role="group" aria-label="Line color">
-              {(Object.keys(LINE_COLORS) as LineColor[]).map((id) => (
-                <button key={id} style={{ background: LINE_COLORS[id] }} aria-pressed={color === id} aria-label={id} title={id} onClick={() => onColor(id)} />
-              ))}
-            </span>
-          )}
         </div>
       )}
     </div>

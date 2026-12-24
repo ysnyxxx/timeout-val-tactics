@@ -6,6 +6,7 @@ import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } 
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
+import { hint } from '../common/hint.ts'
 import { AbilityBadge } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
 import type { SkyPlace } from '../../engine/sky.ts'
@@ -14,7 +15,7 @@ import { proUse, sizeOnly } from '../../engine/cast.ts'
 import type { ReachMap } from '../../engine/reach.ts'
 import { distance, nearestFloor } from '../../engine/reach.ts'
 import type { Mark, MarkPart } from './board.ts'
-import { simplify } from './board.ts'
+import { colorOfOwner, simplify } from './board.ts'
 import type { LineLook } from './tools.ts'
 import { isUndoKey } from './tools.ts'
 import type { HeatCell, MapSpot } from '../../data/scout.ts'
@@ -74,6 +75,21 @@ function moveApart(a: Vec2, b: Vec2, gap: number): Vec2 {
   return { x: a.x + ((b.x - a.x) * gap) / d, y: a.y + ((b.y - a.y) * gap) / d }
 }
 
+/** Explains a pro spot, also its time tag. */
+function spotHint(t: Tactic, phase: Phase | null): string {
+  const time = markerTime(t, phase)
+  return hint(
+    `${agentName(t.agent)}: ${abilityName(t.ability)}`,
+    `Pros used it near ${t.place} ${t.n} times.`,
+    time !== null && (
+      time === 'Pre' ? 'Pre = usually before the round starts.'
+      : time.startsWith('+') ? `${time} = usually that long after the bomb is planted.`
+      : `${time} = the round clock when they usually use it.`),
+    t.combos.length > 0 ? `Yellow = works with a teammate: ${agentName(t.combos[0]!.agent)} ${abilityName(t.combos[0]!.ability)}.` : 'Blue = one agent alone.',
+    'Click to see more.',
+  )
+}
+
 interface TacticsMapProps {
   readonly map: MapTactics
   readonly side: Side
@@ -88,6 +104,13 @@ interface TacticsMapProps {
   /** Where enemies usually are, and the place being pointed at. */
   readonly enemies: readonly UsualSpot[]
   readonly hoveredEnemy: string | null
+  /** Whose places these are and in which part of the round, for the hints. */
+  readonly enemyWho: string
+  readonly enemyWhen: string
+  /** What the heatmap counts, as "Leviatán used skills". */
+  readonly heatAbout: string
+  /** Explain places while they are pointed at. */
+  readonly hints: boolean
   /** Rounds their numbers are counted from. */
   readonly enemyRounds: number
   /** Their colour: red for enemies, green for the user's own team. */
@@ -137,13 +160,13 @@ export function TacticsMap(props: TacticsMapProps) {
   const layerRef = useRef<SVGGElement | null>(null)
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const panned = useRef(false)
-  const [hint, setHint] = useState<{ id: string; at: Vec2; within: DOMRect } | null>(null)
-  const place = hint === null ? null : (map.places.find((p) => p.id === hint.id) ?? null)
+  const [pointed, setPointed] = useState<{ id: string; at: Vec2; within: DOMRect } | null>(null)
+  const place = pointed === null ? null : (map.places.find((p) => p.id === pointed.id) ?? null)
   const pointAt = (target: { id: string; dot: Element } | null) => {
-    if (target === null) return setHint(null)
+    if (target === null) return setPointed(null)
     const within = svgRef.current!.getBoundingClientRect()
     const dot = target.dot.getBoundingClientRect()
-    setHint({ id: target.id, within, at: { x: dot.x + dot.width / 2 - within.x, y: dot.y + dot.height / 2 - within.y } })
+    setPointed({ id: target.id, within, at: { x: dot.x + dot.width / 2 - within.x, y: dot.y + dot.height / 2 - within.y } })
   }
   const [stroke, setStroke] = useState<readonly Vec2[] | null>(null)
 
@@ -273,7 +296,7 @@ export function TacticsMap(props: TacticsMapProps) {
           if (!d.moved && Math.hypot(event.clientX - d.x, event.clientY - d.y) < 4) return
           if (!d.moved) {
             event.currentTarget.setPointerCapture(event.pointerId)
-            setHint(null)
+            setPointed(null)
           }
           d.moved = true
           view.movePan(...toUnits(event))
@@ -314,7 +337,7 @@ export function TacticsMap(props: TacticsMapProps) {
           <MapBase idPrefix="tac" geometry={map.geometry} />
           <HeatLayer map={map} cells={props.heat} floor="tac-floor" />
           <BlueprintWalls geometry={map.geometry} />
-          <HeatCells map={map} cells={props.heat} />
+          <HeatCells map={map} cells={props.heat} about={props.heatAbout} />
           <MapLabels places={map.places} activeId={place?.id ?? null} onPoint={pointAt} />
           {origin !== null && selected !== null && (
             <ReachArea map={props.reach} ability={selected.ability} from={origin} size={size} />
@@ -345,6 +368,7 @@ export function TacticsMap(props: TacticsMapProps) {
                 tabIndex={0}
                 aria-label={label}
                 aria-pressed={isSelected}
+                data-hint={spotHint(t, phase)}
                 opacity={opacityOf(t)}
                 onClick={() => !props.placing && onSelect(t.id)}
                 onKeyDown={(event) => {
@@ -353,7 +377,6 @@ export function TacticsMap(props: TacticsMapProps) {
                   onSelect(t.id)
                 }}
               >
-                <title>{label}</title>
                 {t.aim !== null && (
                   <AimArrow from={{ x: 0, y: 0 }} aim={t.aim} length={isSelected ? 84 : r + 15} color={color} />
                 )}
@@ -398,10 +421,14 @@ export function TacticsMap(props: TacticsMapProps) {
             return (
               <g
                 key={e.place} className="tac-usual" role="img" aria-label={label}
+                data-hint={hint(
+                  `${e.pct}% at ${e.place}`, `${props.enemyWho} has someone here ${e.pct}% of the time.`,
+                  e.agents.length > 0 && `Mostly: ${e.agents.map((a) => `${agentName(a.agent)} ${a.pct}%`).join(', ')}.`,
+                  `${props.enemyWhen}, counted from ${props.enemyRounds} real rounds.`,
+                )}
                 opacity={props.hoveredEnemy === null || on ? 1 : 0.4}
                 transform={`translate(${enemyPoints[i]!.x} ${enemyPoints[i]!.y}) scale(${size})`}
               >
-                <title>{label}</title>
                 <AgentPin agent={e.agents[0]?.agent ?? ''} tag={`${e.pct}%`} color={props.enemyColor} thick={on} />
               </g>
             )
@@ -415,7 +442,7 @@ export function TacticsMap(props: TacticsMapProps) {
           {props.marks.filter((mark) => mark.kind === 'line' || mark.kind === 'effect').map(markView)}
           {props.plan.map((item) => (
             <PlanMarker
-              key={item.id} item={item} active={item.id === props.planId} size={size} map={props.reach} places={props.places}
+              key={item.id} item={item} color={colorOfOwner(props.marks, item)} active={item.id === props.planId} size={size} map={props.reach} places={props.places}
               toMapPoint={toMapPoint} onPick={props.onPlan} onMove={props.onPlanMove} onDelete={props.onDelete}
               dimmed={(selected !== null || props.planId !== null) && item.id !== props.planId}
             />
@@ -437,6 +464,7 @@ export function TacticsMap(props: TacticsMapProps) {
                 key={t.id}
                 className="tac-node"
                 aria-hidden
+                data-hint={spotHint(t, phase)}
                 opacity={opacityOf(t)}
                 transform={`translate(${p.x} ${p.y}) scale(${size})`}
                 onClick={() => !props.placing && onSelect(t.id)}
@@ -447,7 +475,7 @@ export function TacticsMap(props: TacticsMapProps) {
           })}
         </g>
       </svg>
-      {place !== null && hint !== null && <PlaceHint map={map} side={props.side} place={place} at={hint.at} within={hint.within} />}
+      {props.hints && place !== null && pointed !== null && <PlaceHint map={map} side={props.side} place={place} at={pointed.at} within={pointed.within} />}
       {props.children}
     </div>
   )

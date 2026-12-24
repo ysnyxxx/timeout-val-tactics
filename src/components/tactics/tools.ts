@@ -1,4 +1,4 @@
-import type { Effect, LineColor } from './board.ts'
+import type { Effect, MarkColor } from './board.ts'
 import { isEffect } from './board.ts'
 
 /** What the next click or drag on the map does. */
@@ -20,7 +20,7 @@ export interface LineLook {
   readonly arrow: boolean
   readonly dashed: boolean
   readonly wall?: boolean
-  readonly color?: LineColor
+  readonly color?: MarkColor
 }
 
 export const lineTool = (tool: Tool): LineLook | null =>

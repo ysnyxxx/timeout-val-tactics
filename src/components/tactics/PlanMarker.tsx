@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { PointerEvent } from 'react'
+import type { CSSProperties, PointerEvent } from 'react'
 
 import { ABILITY_REACH } from '../../data/abilityReach.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
@@ -7,9 +7,12 @@ import { bentPath } from '../../engine/cast.ts'
 import type { SkyPlace } from '../../engine/sky.ts'
 import type { ReachMap } from '../../engine/reach.ts'
 import type { Vec2 } from '../../types/tactics.ts'
+import { hint } from '../common/hint.ts'
 import { AbilityMark } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
 import { DeleteDot } from './MarkLayer.tsx'
+import type { MarkColor } from './board.ts'
+import { MARK_COLORS } from './board.ts'
 import type { PlanEnd, PlanItem } from './plan.ts'
 import { ownerOf } from './plan.ts'
 import { CastLayer } from './ReachLayer.tsx'
@@ -23,6 +26,8 @@ interface PlanMarkerProps {
   readonly item: PlanItem
   readonly active: boolean
   readonly dimmed: boolean
+  /** The colour picked for its enemy agent. */
+  readonly color?: MarkColor | undefined
   readonly size: number
   readonly map: ReachMap
   readonly places: readonly SkyPlace[]
@@ -34,7 +39,7 @@ interface PlanMarkerProps {
 }
 
 /** A skill the user placed: the agent, and a second handle for where it goes. */
-export function PlanMarker({ item, active, dimmed, size, map, places, toMapPoint, onPick, onMove, onDelete }: PlanMarkerProps) {
+export function PlanMarker({ item, active, dimmed, color, size, map, places, toMapPoint, onPick, onMove, onDelete }: PlanMarkerProps) {
   const dragging = useRef(false)
   const moved = useRef(false)
   const spec = ABILITY_REACH[item.ability]!
@@ -79,10 +84,10 @@ export function PlanMarker({ item, active, dimmed, size, map, places, toMapPoint
   })
 
   return (
-    <g opacity={dimmed ? 0.45 : 1} className={item.enemy === undefined ? undefined : 'tac-enemy'}>
+    <g opacity={dimmed ? 0.45 : 1} className={item.enemy === undefined ? undefined : 'tac-enemy'} style={color && ({ '--tac-plan': MARK_COLORS[color] } as CSSProperties)}>
       <CastLayer map={map} ability={item.ability} use={item} size={size} places={places} />
       {spec.bends && active && (
-        <g {...handle('bend')} aria-label={`Bend ${name}`}>
+        <g {...handle('bend')} aria-label={`Bend ${name}`} data-hint="Drag to bend it">
           <g transform={`translate(${middle.x} ${middle.y}) scale(${size})`}>
             <circle r="20" fill="transparent" />
             <circle r="8" fill={COLOR} stroke="#0b0f18" strokeWidth="2" />
@@ -90,7 +95,7 @@ export function PlanMarker({ item, active, dimmed, size, map, places, toMapPoint
         </g>
       )}
       {spec.mode !== 'self' && (
-        <g {...handle('to')} aria-label={`Aim ${name}`}>
+        <g {...handle('to')} aria-label={`Aim ${name}`} data-hint={hint(name, 'Drag to aim it.')}>
           <g transform={`translate(${to.x} ${to.y}) scale(${size})`}>
             <circle r="24" fill="transparent" />
             <circle r="15" fill="#0b0f18" stroke={COLOR} strokeWidth={active ? 3.4 : 2.2} />
@@ -100,7 +105,7 @@ export function PlanMarker({ item, active, dimmed, size, map, places, toMapPoint
       )}
       {/* An agent on the map has its own marker, drawn on top. Moving that moves its skills. */}
       {ownerOf(item) === undefined && (
-        <g {...handle('from')} aria-label={`Move ${name}`}>
+        <g {...handle('from')} aria-label={`Move ${name}`} data-hint={hint(name, 'You put this here. Drag it to move it.')}>
           <g transform={`translate(${from.x} ${from.y}) scale(${size})`}>
             <AgentDisc agent={item.agent} x={0} y={0} r={17} ring={COLOR} thick={active} />
           </g>

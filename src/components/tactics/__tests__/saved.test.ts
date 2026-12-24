@@ -86,7 +86,7 @@ it('keeps line colors, enemy walls and enemy skills, and drops ones it does not 
   const read = (marks: unknown[]) => readSaved(JSON.stringify({ mapId: 'bind', boards: { 'bind-attack': { plan: [], marks } } }))!.boards['bind-attack']!.marks
   const line = { id: 'l', kind: 'line', arrow: true, dashed: false, points: [{ x: 1, y: 2 }, { x: 3, y: 4 }] }
   const smoke = { id: 's', kind: 'effect', effect: 'smoke', at: { x: 1, y: 2 } }
-  const good = [line, { ...line, id: 'r', color: 'red' }, { ...line, id: 'w', arrow: false, wall: true }, smoke]
+  const good = [line, { ...line, id: 'r', color: 'red' }, { ...line, id: 'w', arrow: false, wall: true }, smoke, { ...smoke, id: 'p', color: 'pink' }]
   expect(read(good)).toEqual(good)
-  expect(read([{ ...line, color: 'url(x)' }, { ...line, wall: 1 }, { ...smoke, effect: 'nuke' }, { ...smoke, at: null }])).toEqual([])
+  expect(read([{ ...line, color: 'url(x)' }, { ...line, wall: 1 }, { ...smoke, effect: 'nuke' }, { ...smoke, at: null }, { ...smoke, color: 'url(x)' }])).toEqual([])
 })
