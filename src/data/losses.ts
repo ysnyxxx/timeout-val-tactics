@@ -10,11 +10,9 @@ import type { Side } from '../types/tactics.ts'
 import { INSUFFICIENT_DATA_THRESHOLD, LOW_SAMPLE_THRESHOLD } from '../types/tactics.ts'
 import type { PlaceFinder } from './lossFeed.ts'
 import type { Answer, Ask } from './losses.worker.ts'
-import type { MapGeometry } from './maps/types.ts'
 import type { AbilityFamily, MapTactics, Phase, Tactic } from './tactics.ts'
-import { abilityFamily, agentName, makeMapTactics, MIN_RECOMMEND_USES, TACTIC_MAPS } from './tactics.ts'
+import { abilityFamily, agentName, MIN_RECOMMEND_USES } from './tactics.ts'
 import type { League } from './teams.ts'
-import { mapName } from './teams.ts'
 
 /** [how often it went well, how often it came up] */
 export type Count = readonly [good: number, of: number]
@@ -130,26 +128,6 @@ export const loadMatches = () => ask<readonly Match[]>({ kind: 'matches' })
 export async function loadLoss(match: Match, map: MapTactics, onShare: (share: number) => void): Promise<Loss> {
   const finder = { gridToMap: map.geometry.gridToMap, places: map.places.map(({ name, position }) => ({ name, position })) }
   return { ...match, ...await ask<Detail>({ kind: 'detail', matchId: match.id, finder }, onShare) }
-}
-
-const DRAWINGS: Readonly<Record<string, () => Promise<MapGeometry>>> = {
-  fracture: async () => (await import('./maps/fractureGeometry.ts')).FRACTURE_GEOMETRY,
-  icebox: async () => (await import('./maps/iceboxGeometry.ts')).ICEBOX_GEOMETRY,
-  pearl: async () => (await import('./maps/pearlGeometry.ts')).PEARL_GEOMETRY,
-  split: async () => (await import('./maps/splitGeometry.ts')).SPLIT_GEOMETRY,
-  summit: async () => (await import('./maps/summitGeometry.ts')).SUMMIT_GEOMETRY,
-}
-
-/** The map a loss was played on. Maps without pro tactics come with an empty list of them. */
-export async function loadLossMap(id: string): Promise<MapTactics> {
-  const known = TACTIC_MAPS.find((m) => m.id === id)?.load
-  if (known !== undefined && known !== null) return known()
-  const [geometry, places] = await Promise.all([DRAWINGS[id]!(), import('./maps/places.json')])
-  return makeMapTactics(
-    id, mapName(id),
-    { source: { rounds: 0, matches: 0, events: [] }, places: (places.default as Readonly<Record<string, Parameters<typeof makeMapTactics>[2]['places']>>)[id]!, baselines: {}, spots: [] },
-    geometry, { maps: 0, lineups: [], positions: { attack: {}, defense: {} } },
-  )
 }
 
 interface ReasonInfo {

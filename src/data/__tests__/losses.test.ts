@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { loadMap, MAP_IDS } from '../allMaps.ts'
 import type { Loss, LossesFile, ReasonKey } from '../losses.ts'
-import { costly, dayText, helpful, loadLosses, loadLossMap, OWN_TEAMS, proHelp, REASONS, reasons, sideOf, total, weakSite } from '../losses.ts'
+import { costly, dayText, helpful, loadLosses, OWN_TEAMS, proHelp, REASONS, reasons, sideOf, total, weakSite } from '../losses.ts'
 
 let file: LossesFile
 beforeAll(async () => {
@@ -38,8 +39,8 @@ describe('the bundled file', () => {
 })
 
 it('opens every map with places inside the drawing', async () => {
-  const ids = ['abyss', 'ascent', 'bind', 'corrode', 'fracture', 'haven', 'icebox', 'lotus', 'pearl', 'split', 'summit', 'sunset']
-  for (const map of await Promise.all(ids.map(loadLossMap))) {
+  expect(MAP_IDS).toHaveLength(12)
+  for (const map of await Promise.all(MAP_IDS.map(loadMap))) {
     expect(map.places.filter((p) => p.name.endsWith(' Site')).length).toBeGreaterThan(1)
     for (const { position } of map.places) {
       expect(Math.min(position.x, position.y)).toBeGreaterThanOrEqual(0)
@@ -77,7 +78,7 @@ describe('reasons', () => {
   })
 
   it('offers only pro spots of the right side, kind and site', async () => {
-    const map = await loadLossMap('ascent')
+    const map = await loadMap('ascent')
     const offered = reasons(file, 'vct', LOSS.facts).flatMap((r) => proHelp(map, LOSS, r).map((t) => ({ r, t })))
     expect(offered.length).toBeGreaterThan(2)
     for (const { r, t } of offered) {

@@ -9,7 +9,7 @@ import { TopBar } from './components/TopBar.tsx'
 import type { TacticsStart } from './components/tactics/TacticsView.tsx'
 import { TacticsView } from './components/tactics/TacticsView.tsx'
 import { TeamsView } from './components/teams/TeamsView.tsx'
-import { LossesView } from './components/losses/LossesView.tsx'
+import { SandboxView } from './components/sandbox/SandboxView.tsx'
 import { TimeoutMode } from './components/timeout/TimeoutMode.tsx'
 import { HelpModal } from './components/modals/HelpModal.tsx'
 import { Toast } from './components/common/Toast.tsx'
@@ -87,7 +87,7 @@ export default function App() {
         onCallTimeout={() => setMode('timeout')}
       />
 
-      {workspace === 'sandbox' && <LossesView onOpenTactics={openTactics} />}
+      {workspace === 'sandbox' && <SandboxView onOpenTactics={openTactics} />}
       {workspace === 'tactics' && (
         <TacticsView
           // A new key starts it again, so a shared plan and your own never mix.

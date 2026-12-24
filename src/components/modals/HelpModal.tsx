@@ -18,7 +18,7 @@ export function HelpModal({ onClose }: { readonly onClose: () => void }) {
         <h3 className="panel__title">How to use</h3>
         <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
           <li><strong>Agent tactics</strong>: pick a map and your agents to see where pros use their skills. Pick a team in the Enemies tab to see what they do most.</li>
-          <li><strong>Sandbox</strong>: pick a map Cloud9 lost. Open a reason to see how to fix it, then draw your plan.</li>
+          <li><strong>Sandbox</strong>: a playground. Pick any map, put agents and skills on it, and draw. Turn on Lost matches to see why Cloud9 lost and how to fix it.</li>
           <li><strong>Teams</strong>: see each team's players, maps and wins.</li>
           <li>Press <strong>CALL TIMEOUT [60s]</strong> during a match.</li>
         </ol>

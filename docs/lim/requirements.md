@@ -69,7 +69,8 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 
 | What I want | Status |
 | --- | --- |
-| A list of the matches Cloud9 lost. | ✅ Built, in Sandbox. 22 maps for Cloud9 and 11 for Cloud9 GC. |
+| Sandbox is a playground: any map, agents, skills and drawings. | ✅ Built. Each map keeps its own board. |
+| A list of the matches Cloud9 lost. | ✅ Built, as a layer in Sandbox you can turn on and off. 22 maps for Cloud9 and 11 for Cloud9 GC. |
 | See why we lost and how to overcome it. | ✅ Built. The steps are general advice, so check them with a coach. |
 | Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |
 

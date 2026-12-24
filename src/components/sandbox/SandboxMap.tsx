@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import type { MapTactics } from '../../data/tactics.ts'
+import type { ReachMap } from '../../engine/reach.ts'
 import { distance } from '../../engine/reach.ts'
+import type { SkyPlace } from '../../engine/sky.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
@@ -11,6 +13,10 @@ import { MapBase, MapLabels } from '../map/MapBase.tsx'
 import type { Mark, MarkPart } from '../tactics/board.ts'
 import { simplify } from '../tactics/board.ts'
 import { LineShape, MarkView } from '../tactics/MarkLayer.tsx'
+import type { PlanEnd, PlanItem } from '../tactics/plan.ts'
+import { PlanMarker } from '../tactics/PlanMarker.tsx'
+import { ReachArea, SkyLayer } from '../tactics/ReachLayer.tsx'
+import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
 import type { LineLook } from '../tactics/tools.ts'
 import { isUndoKey } from '../tactics/tools.ts'
 
@@ -21,14 +27,23 @@ export interface DeathPlace {
   readonly first: number
 }
 
-interface LossMapProps {
+interface SandboxMapProps {
   readonly map: MapTactics
-  readonly metre: number
+  readonly reach: ReachMap
+  readonly sky: readonly SkyPlace[]
+  readonly showNames: boolean
+  /** Where Cloud9 players died in the lost match, or none. */
   readonly deaths: readonly DeathPlace[]
   readonly view: ReturnType<typeof useViewport>
+  readonly plan: readonly PlanItem[]
+  readonly planId: string | null
+  readonly onPlan: (id: string) => void
+  readonly onPlanMove: (id: string, end: PlanEnd, point: Vec2, first: boolean) => void
   readonly marks: readonly Mark[]
   readonly markId: string | null
-  readonly onMark: (id: string | null) => void
+  readonly onMark: (id: string) => void
+  /** A click on an empty part of the map. */
+  readonly onNothing: () => void
   readonly onMarkMove: (id: string, part: MarkPart, to: Vec2, by: Vec2, first: boolean) => void
   readonly onDelete: (id: string) => void
   /** A line tool is picked; dragging draws instead of moving the map. */
@@ -37,14 +52,16 @@ interface LossMapProps {
   /** The next click on the map puts something down. */
   readonly placing: boolean
   readonly onPlace: (point: Vec2) => void
+  /** An agent is dropped here from the sidebar. */
+  readonly onDropAgent: (point: Vec2) => void
   readonly children: ReactNode
 }
 
 /** Bigger for more deaths, by area. */
 const deathRadius = (deaths: number) => 9 + 5 * Math.sqrt(deaths)
 
-/** The map of a lost match: where players died, with the user's drawing on top. */
-export function LossMap(props: LossMapProps) {
+/** The playground's map: the user's agents, skills and drawing, with a lost match under them when it is on. */
+export function SandboxMap(props: SandboxMapProps) {
   const { map, view, deaths, drawing } = props
   const svgRef = useRef<SVGSVGElement | null>(null)
   const layerRef = useRef<SVGGElement | null>(null)
@@ -99,9 +116,10 @@ export function LossMap(props: LossMapProps) {
     return () => window.removeEventListener('keydown', listen, true)
   }, [])
 
+  const active = props.plan.find((item) => item.id === props.planId) ?? null
   const markView = (mark: Mark) => (
     <MarkView
-      key={mark.id} mark={mark} active={mark.id === props.markId} size={size} metre={props.metre} toMapPoint={toMapPoint}
+      key={mark.id} mark={mark} active={mark.id === props.markId} size={size} metre={props.reach.metre} toMapPoint={toMapPoint}
       onPick={props.onMark} onMove={props.onMarkMove} onDelete={props.onDelete}
     />
   )
@@ -110,7 +128,7 @@ export function LossMap(props: LossMapProps) {
   return (
     <div className="canvas-wrap">
       <svg
-        ref={svgRef} viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`} aria-label={`${map.name}: where Cloud9 players died`}
+        ref={svgRef} viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`} aria-label={`Map of ${map.name}`}
         className={`canvas-svg tac-svg${props.placing || drawing !== null ? ' tac-svg--placing' : ''}`}
         onPointerDown={(event) => {
           if (drawing !== null) {
@@ -147,12 +165,17 @@ export function LossMap(props: LossMapProps) {
           drag.current = null
           panned.current = moved
           view.endPan()
-          if (!moved && !props.placing && (event.target as Element).closest('.tac-node') === null) props.onMark(null)
+          if (!moved && !props.placing && (event.target as Element).closest('.tac-node') === null) props.onNothing()
         }}
         onPointerCancel={() => {
           setStroke(null)
           drag.current = null
           view.endPan()
+        }}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault()
+          props.onDropAgent(toMapPoint(event))
         }}
         onClick={(event) => {
           if (props.placing && !panned.current) props.onPlace(toMapPoint(event))
@@ -162,7 +185,8 @@ export function LossMap(props: LossMapProps) {
           <clipPath id="tac-disc" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath>
         </defs>
         <g ref={layerRef} transform={`translate(${view.viewport.tx} ${view.viewport.ty}) scale(${view.viewport.scale})`}>
-          <MapBase idPrefix="loss" geometry={map.geometry} />
+          {/* The skill layers clip to "tac-floor". */}
+          <MapBase idPrefix="tac" geometry={map.geometry} />
           <BlueprintWalls geometry={map.geometry} />
           {spots.map(({ name, deaths: n, first, at }) => (
             <g key={name} className="loss-spot" transform={`translate(${at.x} ${at.y}) scale(${size})`}>
@@ -172,13 +196,22 @@ export function LossMap(props: LossMapProps) {
             </g>
           ))}
           {/* Place names go over the circles, and the numbers over both. */}
-          <MapLabels places={map.places} />
+          {props.showNames && <MapLabels places={map.places} />}
+          {active !== null && <ReachArea map={props.reach} ability={active.ability} from={active.from} choice={active.choice} size={size} />}
           {spots.map(({ name, deaths: n, at }) => (
             <g key={name} className="loss-spot" aria-hidden transform={`translate(${at.x} ${at.y}) scale(${size})`}>
               <text y="5.5" textAnchor="middle">{n}</text>
             </g>
           ))}
+          {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.sky} size={size} />}
           {props.marks.filter(under).map(markView)}
+          {props.plan.map((item) => (
+            <PlanMarker
+              key={item.id} item={item} active={item.id === props.planId} size={size} map={props.reach} places={props.sky}
+              toMapPoint={toMapPoint} onPick={props.onPlan} onMove={props.onPlanMove} onDelete={props.onDelete}
+              dimmed={props.planId !== null && item.id !== props.planId}
+            />
+          ))}
           {props.marks.filter((mark) => !under(mark)).map(markView)}
           {stroke !== null && stroke.length > 1 && drawing !== null && (
             <LineShape line={{ ...drawing, points: simplify(stroke, 5) }} size={size} />

@@ -12,7 +12,7 @@ The dates below are a first idea. The team can change them.
 
 - The maps, agent tactics, skills, round timeline, drawing tools and pro teams are built. Esther agreed to merge everything into `main`.
 - The app is online at https://timeout-ywjweuwysq-as.a.run.app, and follows `main`.
-- Sandbox shows Cloud9's real lost matches. Only the Timeout plans are still examples we wrote.
+- Sandbox is a playground. Cloud9's real lost matches are a layer you can turn on and off. Only the Timeout plans are still examples we wrote.
 
 ## What we do next
 
@@ -25,7 +25,7 @@ The dates below are a first idea. The team can change them.
 
 - [x] Agree to merge our work into `main`.
 - [ ] Check the game art and names against the hackathon rules.
-- [ ] Ask the organizers if the Lost matches screen may read their data live from GitHub.
+- [ ] Ask the organizers if the Lost matches layer may read their data live from GitHub.
 - [x] Update the README to match the app.
 
 ### 3. Put the app online (by 2 January)

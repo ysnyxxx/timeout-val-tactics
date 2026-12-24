@@ -24,7 +24,15 @@ a match-day HUD.
 
 ### 1. Sandbox: a playground for your own plans
 
-See [Lost matches](#5-lost-matches-why-cloud9-lost-and-what-to-change) for what it shows from real matches.
+An open map to try things on. Nothing on it is a recommendation.
+
+- Pick any of the 12 maps and a side.
+- Put any agent on the map for your team or the enemy: click it, then the map, or drag it there.
+- Click a skill to see how far it goes. Walls stop it where they do in the game. The map is flat, so heights are not counted.
+- Draw arrows, kills and enemy skills with the same tools as Agent tactics. Ctrl+Z goes back a step.
+- Each map keeps its own board in your browser.
+- Three layers turn on and off: **My plan**, **Place names** and **Lost matches**
+  ([what it shows](#5-lost-matches-why-cloud9-lost-and-what-to-change)).
 
 ### 2. 60-Second Timeout HUD — match day
 
@@ -91,7 +99,7 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 
 ### 5. Lost matches: why Cloud9 lost, and what to change
 
-**Sandbox** lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
+A layer in **Sandbox**, off until you turn it on. It lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
 Pick one to see the score, both line-ups, where Cloud9 players died, and why it was lost.
 
 - **Why we lost** compares 11 things, such as rounds won after the plant, with all teams of the same league.
@@ -100,10 +108,10 @@ Pick one to see the score, both line-ups, where Cloud9 players died, and why it 
 - Every reason shows its count. Under 8 is marked **Low sample**, under 3 is not used as a reason.
 - **How to fix it** has two general steps, plus pro spots for that side, site and part of the round.
 - Deaths go to the closest named place. A place with one death is left out.
-- Draw on the map with the same tools as Agent tactics. Each map and side keeps its own drawing.
+- Draw on the map with the same tools as Agent tactics. Turning the layer off keeps your drawing.
 - Single matches are **not in this repository**. The browser reads them from the hackathon's own
   [data repository](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) when you open one (about
-  1 MB each, `src/data/lossFeed.ts`). So this screen needs internet.
+  1 MB each, `src/data/lossFeed.ts`). So this layer needs internet.
 - What teams usually do is a total over all maps, built with `scripts/extract_losses.py` (local only) and `scripts/build_losses.py`.
 - Some plants in the data have no position. When too many of a map's plants lack one, no weak site is named.
 
@@ -240,7 +248,7 @@ src/
   data/        GRID schema + validation, map geometry, sample data
   types/       strict shared domain types
   hooks/       viewport, 60s clock, team scout, toast
-  components/  TopBar, tactics/, losses/, teams/, scout/, timeout/, modals/, common/
+  components/  TopBar, tactics/, sandbox/, teams/, scout/, timeout/, modals/, common/
   styles/      design tokens, layout, components, timeout HUD
 docs/          schema notes, polish notes
 ```
