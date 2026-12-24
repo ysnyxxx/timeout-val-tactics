@@ -76,6 +76,21 @@ How it is counted (`scripts/build_scout.py`):
 
 ---
 
+### 4. Teams: every roster they used
+
+Pick a team to see each five players it used: on which maps, against whom, in which leagues, and how many maps
+they won. The most used roster comes first. Filter by Cloud9 or other teams, league, map, win rate and recent rosters.
+
+How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
+
+- Real matches from the hackathon's GRID data. Maps that GRID marks as not valid are left out.
+- Wins count maps, not matches. A roster is the five players on the server, so one stand-in makes a new roster.
+- A team needs 4 or more maps. A roster with 1 or 2 maps lists where it played without splitting the wins.
+- League dates are the first and last match day in the data, in UTC.
+- Only totals are in the app: no match list, scores or match dates.
+
+---
+
 ## Engineering honesty notes
 
 These are the decisions we are proudest of, and the ones most likely to be probed
