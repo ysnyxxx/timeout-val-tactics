@@ -292,3 +292,13 @@
 .tac-share input { width: 100%; padding: 6px 8px; font-size: 12px; color: var(--fg-0); background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .tac-clip > button { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 12px; text-align: left; }
 .tac-clip video { display: block; width: 100%; margin-top: 6px; border-radius: var(--radius-sm); background: #000; }
+
+.map-place { pointer-events: auto; outline: none; }
+.map-place:focus-visible circle { stroke: #fff; }
+.tac-hint { position: absolute; z-index: 3; width: max-content; max-width: 250px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: rgb(10 14 20 / 95%); font-size: 12px; line-height: 1.4; pointer-events: none; }
+.tac-hint strong { font-size: 14px; }
+.tac-hint p { margin: 3px 0 0; color: var(--fg-1); }
+.tac-hint ul { display: grid; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
+.tac-hint li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.tac-hint b { display: grid; justify-items: end; font-family: var(--mono); line-height: 1.15; }
+.tac-hint small { color: var(--fg-1); font: 400 10px var(--font); }

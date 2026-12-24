@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { Aim, MapTactics, Phase, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } from '../../data/tactics.ts'
 import { MAP_SIZE } from '../../data/sampleData.ts'
-import type { Vec2 } from '../../types/tactics.ts'
+import type { Side, Vec2 } from '../../types/tactics.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
 import { AbilityMark } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
@@ -17,6 +17,7 @@ import type { LineMark, Mark, MarkPart } from './board.ts'
 import { simplify } from './board.ts'
 import { LineShape, MarkView } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
+import { PlaceHint } from './PlaceHint.tsx'
 import { PlanMarker } from './PlanMarker.tsx'
 import { CastLayer, ReachArea, SkyLayer } from './ReachLayer.tsx'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
@@ -84,6 +85,7 @@ function moveApart(a: Vec2, b: Vec2, gap: number): Vec2 {
 
 interface TacticsMapProps {
   readonly map: MapTactics
+  readonly side: Side
   readonly tactics: readonly Tactic[]
   readonly selectedId: string | null
   /** The phase being filtered on; markers then show their time in that phase. */
@@ -122,6 +124,14 @@ export function TacticsMap(props: TacticsMapProps) {
   const layerRef = useRef<SVGGElement | null>(null)
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const panned = useRef(false)
+  const [hint, setHint] = useState<{ id: string; at: Vec2; within: DOMRect } | null>(null)
+  const place = hint === null ? null : (map.places.find((p) => p.id === hint.id) ?? null)
+  const pointAt = (target: { id: string; dot: Element } | null) => {
+    if (target === null) return setHint(null)
+    const within = svgRef.current!.getBoundingClientRect()
+    const dot = target.dot.getBoundingClientRect()
+    setHint({ id: target.id, within, at: { x: dot.x + dot.width / 2 - within.x, y: dot.y + dot.height / 2 - within.y } })
+  }
   const [stroke, setStroke] = useState<readonly Vec2[] | null>(null)
 
   // Markers grow more slowly than the map, so zooming in separates crowded ones.
@@ -210,7 +220,10 @@ export function TacticsMap(props: TacticsMapProps) {
           const d = drag.current
           if (d === null) return
           if (!d.moved && Math.hypot(event.clientX - d.x, event.clientY - d.y) < 4) return
-          if (!d.moved) event.currentTarget.setPointerCapture(event.pointerId)
+          if (!d.moved) {
+            event.currentTarget.setPointerCapture(event.pointerId)
+            setHint(null)
+          }
           d.moved = true
           view.movePan(...toUnits(event))
         }}
@@ -247,7 +260,7 @@ export function TacticsMap(props: TacticsMapProps) {
         <g ref={layerRef} transform={`translate(${view.viewport.tx} ${view.viewport.ty}) scale(${view.viewport.scale})`}>
           <MapBase idPrefix="tac" geometry={map.geometry} />
           <BlueprintWalls geometry={map.geometry} />
-          <MapLabels places={map.places} />
+          <MapLabels places={map.places} activeId={place?.id ?? null} onPoint={pointAt} />
           {origin !== null && selected !== null && (
             <ReachArea map={props.reach} ability={selected.ability} from={origin} />
           )}
@@ -361,6 +374,7 @@ export function TacticsMap(props: TacticsMapProps) {
           })}
         </g>
       </svg>
+      {place !== null && hint !== null && <PlaceHint map={map} side={props.side} place={place} at={hint.at} within={hint.within} />}
       {props.children}
     </div>
   )

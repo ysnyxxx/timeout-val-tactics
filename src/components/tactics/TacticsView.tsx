@@ -418,6 +418,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
         <RoundBar side={side} phase={phase} onPhase={setPhase} tactics={shown} hoveredId={hoveredId ?? selected?.id ?? null} />
         <TacticsMap
           map={map}
+          side={side}
           tactics={shown}
           phase={phase}
           selectedId={selected?.id ?? null}

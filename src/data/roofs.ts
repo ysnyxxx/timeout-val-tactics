@@ -20,7 +20,7 @@ export const ROOFS: Readonly<Record<string, MapRoofs>> = {
   },
   ascent: {
     open: [
-      'A Site', 'A Main', 'A Lobby', 'Mid', 'Mid Top', 'Catwalk', 'Pizza', 'Mid Link', 'B Site', 'B Lobby',
+      'A Site', 'A Main', 'A Lobby', 'Garden', 'Wine', 'Mid', 'Mid Top', 'Mid Bottom', 'Catwalk', 'Pizza', 'Mid Link', 'B Site', 'B Lobby',
       'Attacker spawn', 'Defender spawn',
     ],
     roof: ['Window', 'Boat House', 'B Main'],

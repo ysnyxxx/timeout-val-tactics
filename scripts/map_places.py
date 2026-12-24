@@ -1,13 +1,15 @@
 """Named places on each map, in drawing units: name -> (x, y, site).
 
 Read off the callout labels in Icarus (Apache-2.0, see NOTICE), except Ascent,
-which repeats MAP_CALLOUTS in src/data/sampleData.ts. Ascent also marks its
+which repeats MAP_CALLOUTS in src/data/sampleData.ts. Checked against the game's
+own callout list (valorant-api.com, 24 December 2026). Ascent also marks its
 two upper-level places.
 """
 
 PLACES = {
     "ascent": {"A Site": (362, 158, "a"), "Heaven": (363, 116, "a"), "Window": (304, 117, "a"),
                "A Main": (340, 229, "a"), "A Lobby": (306, 288, "a"), "Door": (338, 194, "a"),
+               "Garden": (286, 137, "a"), "Wine": (404, 222, "a"), "Mid Bottom": (198, 183, "mid"),
                "Tree": (293, 185, "a"), "Mid": (200, 222, "mid"), "Mid Top": (237, 314, "mid"),
                "Catwalk": (225, 270, "mid"), "Cubby": (264, 215, "mid"), "Pizza": (212, 143, "mid"),
                "Market": (167, 141, "mid"), "Mid Link": (153, 244, "mid"), "B Site": (58, 148, "b"),
@@ -52,7 +54,8 @@ PLACES = {
               "B Pillars": (249, 332, "b"), "B Main": (206, 268, "b"), "Hall": (68, 136, "c"),
               "C Link": (162, 164, "c"), "Waterfall": (116, 208, "c"), "C Bend": (10, 240, "c"),
               "C Main": (86, 256, "c"), "Mound": (126, 300, "c"), "Attacker spawn": (261, 414, "mid"),
-              "A Lobby": (344, 362, "a"), "C Lobby": (152, 376, "c")},
+              "A Lobby": (344, 362, "a"), "C Lobby": (152, 376, "c"),
+              "A Door": (434, 240, "a"), "C Door": (154, 272, "c")},
     # Icarus labels A Alley as "B Alley"; it is on the A side.
     "sunset": {"A Site": (341, 174, "a"), "B Site": (19, 191, "b"),
                "B Lobby": (142, 348, "b"), "Mid Bottom": (170, 290, "mid"), "B Main": (79, 290, "b"),

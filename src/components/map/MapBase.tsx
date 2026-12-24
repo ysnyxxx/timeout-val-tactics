@@ -1,6 +1,7 @@
 import type { MapGeometry } from '../../data/maps/types.ts'
 import { MAP_GEOMETRY, MAP_SIZE } from '../../data/sampleData.ts'
-import { isSpawn, layoutTags, siteLetter, type LabelPlace, type PlaceTag } from './labelLayout.ts'
+import type { Vec2 } from '../../types/tactics.ts'
+import { isSpawn, layoutTags, pinBox, siteLetter, type LabelPlace, type PlaceTag, type Rect } from './labelLayout.ts'
 
 /**
  * The plain map every screen draws first: dark background, grey floor and
@@ -51,9 +52,13 @@ function SitePins({ places }: { readonly places: readonly LabelPlace[] }) {
 }
 
 /** Site pins, spawn names, and a tag for every other place. */
-export function MapLabels({ places, fontSize = 11 }: {
+export function MapLabels({ places, fontSize = 11, activeId = null, onPoint }: {
   readonly places: readonly LabelPlace[]
   readonly fontSize?: number
+  /** Place being pointed at. */
+  readonly activeId?: string | null
+  /** Called when the pointer or the keyboard reaches a place, and with null when it leaves. */
+  readonly onPoint?: (place: { id: string; dot: Element } | null) => void
 }) {
   return (
     <g style={{ pointerEvents: 'none' }}>
@@ -83,9 +88,31 @@ export function MapLabels({ places, fontSize = 11 }: {
         </text>
       ))}
       <SitePins places={places} />
+      {onPoint !== undefined && [
+        // Pins first: a dot half under a pin can still be pointed at.
+        ...places.filter((p) => siteLetter(p.name) !== null).map((p) => ({ id: p.id, text: p.name, at: p.position, boxes: [pinBox(p.position)] })),
+        ...layoutTags(places, fontSize).map(({ id, text, at, box }) => ({ id, text, at, boxes: [dotBox(at), box] })),
+      ].map(({ id, text, at, boxes }) => (
+        <g
+          key={id} className="map-place" role="img" tabIndex={0} aria-label={text}
+          onPointerEnter={(event) => onPoint({ id, dot: event.currentTarget.lastElementChild! })}
+          onPointerLeave={() => onPoint(null)}
+          onFocus={(event) => onPoint({ id, dot: event.currentTarget.lastElementChild! })}
+          onBlur={() => onPoint(null)}
+        >
+          {boxes.map(({ x, y, w, h }) => <rect key={`${x} ${y}`} x={x} y={y} width={w} height={h} fill="transparent" />)}
+          <circle
+            cx={at.x} cy={at.y} r="11" fill="none" strokeWidth="2.5"
+            stroke={id === activeId ? 'var(--bp-marker)' : 'none'}
+          />
+        </g>
+      ))}
     </g>
   )
 }
+
+/** Big enough to point at easily. */
+const dotBox = ({ x, y }: Vec2): Rect => ({ x: x - 16, y: y - 16, w: 32, h: 32 })
 
 /** A box with a point towards its marker. */
 function tagShape({ side, at, box: { x, y, w, h } }: PlaceTag): string {
