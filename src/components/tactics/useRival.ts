@@ -11,14 +11,14 @@ import type { Side } from '../../types/tactics.ts'
 export interface RivalChoice {
   /** Cloud9's own setup instead of the enemy's. */
   readonly mine: boolean
-  /** Null for all pro teams together. */
-  readonly enemyId: string | null
+  /** Null for all pro teams together. Left out until the user picks: then the app picks a team. */
+  readonly enemyId?: string | null
   /** Null for the first Cloud9 team with data on the map. */
   readonly ownId: string | null
   readonly heat: boolean
   readonly numbers: boolean
 }
-export const FIRST_CHOICE: RivalChoice = { mine: false, enemyId: null, ownId: null, heat: true, numbers: true }
+export const FIRST_CHOICE: RivalChoice = { mine: false, ownId: null, heat: true, numbers: true }
 
 export type SkillFilterState = Omit<ScoutFilter, 'side' | 'window'>
 const NO_FILTER: SkillFilterState = { show: 'all', ability: null, player: null, agent: null }
@@ -30,6 +30,10 @@ export type MidWindow = 2 | 3
 export const PHASE_WINDOWS: Readonly<Partial<Record<Phase, readonly number[]>>> = {
   setup: [0], start: [1], mid: [2, 3], late: [4], postplant: [5],
 }
+
+/** Leviatán Esports, a VCT Americas rival with a lot of data. */
+const FIRST_RIVAL = '1611'
+const playedOn = (team: ScoutTeam, mapId: string) => team.maps.find(([id]) => id === mapId)?.[1] ?? 0
 
 const MAP_SPOTS = 5
 const PHASE_SPOTS = 3
@@ -44,8 +48,11 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
   const mine = choice.mine && ours.length > 0
   const team: ScoutTeam | null = mine
     ? (ours.find((t) => t.id === choice.ownId) ?? ours[0]!)
-    : (rivals.find((t) => t.id === choice.enemyId) ?? null)
+    : (choice.enemyId === null ? null : rivals.find((t) => t.id === (choice.enemyId ?? FIRST_RIVAL))
+        ?? rivals.reduce((a, b) => (playedOn(b, map.id) > playedOn(a, map.id) ? b : a)))
   const side: Side = mine ? ourSide : ourSide === 'attack' ? 'defense' : 'attack'
+  /** The picked enemy team has no data here, so another one shows. */
+  const swapped = !mine && team !== null && choice.enemyId !== undefined && team.id !== choice.enemyId
   const { loaded, failed } = useTeamScout(team?.id ?? null, map.id)
 
   const [mid, setMid] = useState<MidWindow>(2)
@@ -96,7 +103,7 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
   const placesIn = (p: Phase) => (positions === null ? NONE : enemySpots({ positions }, side === 'attack' ? 'defense' : 'attack', p))
 
   return {
-    rivals, ours, mine, team, side, data, slice, failed, matches, filter, full, window, mid, setMid,
+    rivals, ours, mine, team, swapped, side, data, slice, failed, matches, filter, full, window, mid, setMid,
     spotsIn, allSpots, pins, cells, found, insight, plan, placesIn,
     roundsIn: (p: Phase) => positions?.[side][p]?.rounds ?? 0,
     setMatches: (id: string) => {

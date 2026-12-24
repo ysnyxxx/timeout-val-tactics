@@ -9,6 +9,7 @@ import {
   bestPerAbility,
   MIN_PHASE_USES,
   rosterCombos,
+  STAGES,
   topAgents,
   filterTactics,
   markerTime,
@@ -38,7 +39,7 @@ import { LineupList } from './LineupList.tsx'
 import { RivalCard } from './RivalCard.tsx'
 import { RivalPhase, RivalSkills } from './RivalPhase.tsx'
 import type { RivalChoice } from './useRival.ts'
-import { FIRST_CHOICE, useRival } from './useRival.ts'
+import { FIRST_CHOICE, PHASE_WINDOWS, useRival } from './useRival.ts'
 import { HeatLegend } from '../scout/ScoutLayers.tsx'
 import { WINDOWS } from '../../data/scout.ts'
 import { usePhaseScroll } from '../../hooks/usePhaseScroll.ts'
@@ -491,6 +492,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     <RivalCard
       rival={rival} mapName={map.name} onChoice={onChoice}
       hovered={hoveredSkill} onHover={setHoveredSkill}
+      onWindow={(w) => {
+        if (w === 2 || w === 3) rival.setMid(w)
+        pickPhase(w === null ? null : STAGES.find((p) => PHASE_WINDOWS[p]!.includes(w))!)
+      }}
       onIdea={(t) => {
         setIdea(t)
         select(t.id)
@@ -530,6 +535,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               if (point !== null) putOnMap(id, point)
             }}
             carried={carried}
+            onCarry={(id) => pickTool({ ally: id })}
             focus={agent}
             onFocus={(id) => {
               setFocus(id)

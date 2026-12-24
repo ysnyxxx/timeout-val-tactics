@@ -6,13 +6,16 @@ group statistics only: no match, round, player or single position.
 
 Line-ups: every five agents a team finished at least MIN_LINEUP maps with.
 
+Rosters: the same for each single team, from MIN_TEAM_LINEUP maps, with the
+month it was last used.
+
 Positions: each round is looked at every few seconds in each phase. "pct" is
 how often at least one living player of the side is at the place, with every
 round counting the same. An agent's "pct" is how often that agent is there
 while alive, in rounds where it was picked. The same is counted for each team
 on the Scout screen, and for each of its line-ups there.
 
-Usage: python3 build_proplay.py <path to stl-hackathon-2026-grid-starter> <extract.pkl> <maps.json> <tactics/map.json> <scout dir from build_scout.py> <out.json> <teams out.json>
+Usage: python3 build_proplay.py <path to stl-hackathon-2026-grid-starter> <extract.pkl> <maps.json> <tactics/map.json> <scout dir from build_scout.py> <teams.json from build_teams.py> <out.json> <teams out.json>
 """
 import bisect
 import collections
@@ -23,11 +26,12 @@ import pickle
 import re
 import sys
 
-DATA, EXTRACT, MAPS, TACTICS, SCOUT, OUT, TEAMS_OUT = sys.argv[1:8]
+DATA, EXTRACT, MAPS, TACTICS, SCOUT, TEAMS, OUT, TEAMS_OUT = sys.argv[1:9]
 tactics = json.load(open(TACTICS))  # from build_tactics.py
 MAP = tactics["map"]
 
 MIN_LINEUP = 5
+MIN_TEAM_LINEUP = 2      # maps one team played with the same five agents
 MIN_ROUNDS = 40          # rounds behind a phase before it is given
 MIN_AGENT_ROUNDS, MIN_AGENT_SERIES, MIN_AGENT_SHARE = 30, 6, 0.1
 MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS = 8, 8  # for one team; the app shows the round count next to it
@@ -54,12 +58,19 @@ for r in table("rosters"):
 games = [g for g in table("games") if g["map"].lower() == MAP and g["session_valid"] == "True"
          and g["finished"] == "True" and g["winner_team_id"]]
 results = collections.defaultdict(lambda: collections.defaultdict(list))
+last_used = collections.defaultdict(str)
 for g in games:
     for i in "12":
         t = g[f"team{i}_id"]
         five = tuple(sorted(lineup[g["game_id"], t]))
         if len(set(five)) == 5:
             results[five][t].append(g["winner_team_id"] == t)
+            last_used[five, t] = max(last_used[five, t], g["started_at"][:7])
+known = {t["id"]: t for t in json.load(open(TEAMS))["teams"]}
+# No team ids, and no wins from one or two maps: that would spell out single matches.
+rosters = [{"name": known[t]["name"], "league": known[t]["league"], "agents": list(five), "played": len(w), "won": sum(w) if len(w) >= 3 else None, "to": last_used[five, t]}
+           for five, by_team in results.items() for t, w in by_team.items() if t in known and len(w) >= MIN_TEAM_LINEUP]
+rosters.sort(key=lambda x: (-x["played"], -(x["won"] or 0), x["name"], x["agents"]))
 lineups = []
 for five, by_team in results.items():
     played = sum(map(len, by_team.values()))
@@ -245,7 +256,7 @@ def save(data, path):
     json.dump(data, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
 
 
-save({"map": MAP, "maps": len(games), "lineups": lineups,
+save({"map": MAP, "maps": len(games), "lineups": lineups, "rosters": rosters,
       "positions": summary(everyone, MIN_ROUNDS, MIN_AGENT_ROUNDS, MIN_AGENT_SERIES)}, OUT)
 save({t: {k: summary(v, MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS, 1) for k, v in by.items()} for t, by in sorted(scouted.items())}, TEAMS_OUT)
 print(MAP, len(games), "maps", len(lineups), "line-ups", len(scouted), "teams", dict(everyone.total))

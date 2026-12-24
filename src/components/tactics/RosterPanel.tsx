@@ -9,6 +9,7 @@ import { abilitiesOf, abilityName, agentName, ROSTER_SIZE } from '../../data/tac
 import { GameIcon } from '../common/GameIcons.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
+import { ProRosters } from './ProRosters.tsx'
 
 export interface Armed {
   readonly agent: string
@@ -32,6 +33,7 @@ interface RosterPanelProps {
   readonly onDrop: (agent: string, at: { clientX: number; clientY: number }) => void
   /** The next click on the map puts the agent there. */
   readonly carried: string | null
+  readonly onCarry: (agent: string) => void
 }
 
 /** An agent's picture: click it and then the map, or drag it, to put it on the map. A click also shows only that agent. */
@@ -88,7 +90,7 @@ function AgentHandle({ agent, pressed, onClick, onDrag, onDrop }: {
   )
 }
 
-export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onArm, phase, busy, onDrag, onDrop, carried }: RosterPanelProps) {
+export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onArm, phase, busy, onDrag, onDrop, carried, onCarry }: RosterPanelProps) {
   const agents = Object.keys(AGENT_SKILLS).sort()
   const full = roster.length >= ROSTER_SIZE
   return (
@@ -134,6 +136,8 @@ export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onAr
         </p>
       </section>
 
+      <ProRosters rosters={map.proPlay.rosters} mapName={map.name} roster={roster} onRoster={onRoster} />
+
       <section className="panel__section">
         <h3 className="panel__title">{full ? 'Agents (remove one to swap)' : 'Add an agent'}</h3>
         <div className="tac-agents">
@@ -142,7 +146,10 @@ export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onAr
             return (
               <button
                 key={id} aria-pressed={picked} disabled={full && !picked}
-                onClick={() => onRoster(picked ? roster.filter((a) => a !== id) : [...roster, id])}
+                onClick={() => {
+                  onRoster(picked ? roster.filter((a) => a !== id) : [...roster, id])
+                  if (!picked) onCarry(id)
+                }}
               >
                 <AgentPortrait agent={id} size={40} />
                 {agentName(id)}

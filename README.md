@@ -35,9 +35,9 @@ X, and a **10-second spoken IGL script** with one-click copy.
 
 ---
 
-### 3. Scout: one opponent, read in a minute
+### 3. Agent tactics: scout one opponent, read in a minute
 
-In **Agent tactics**, pick a map and a side, then a team. The screen shows what that team
+In **Agent tactics**, pick a map, a side and an enemy team. The round timeline shows what that team
 does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 
 | The category asks for | Where it is |
@@ -66,9 +66,9 @@ How it is counted (`scripts/build_scout.py`):
 - A spot needs 2 or more rounds, a patch or line-up 3 or more maps, a team 4 or more maps on that map.
 - VCT data ends in August 2025. Game Changers data runs into 2026. It is the hackathon's GRID data for 7 maps and 53 teams.
 
-The same data is part of the **Agent tactics** timeline. Pick an enemy team or Cloud9 and one of its rosters, and each
-phase of the round shows where they stand (`scripts/build_proplay.py`), which skills they use from where, and what to
-do about it. The enemy places, the heatmap and the numbers can each be switched off. The drawing tools there have line
+Each phase of the round shows where that team stands (`scripts/build_proplay.py`) and which skills it uses from where. Switch
+to **Cloud9 setup** to see our own. The places, the heatmap and the numbers can each be switched off. **Use a pro roster**
+lists what Cloud9 and other teams played on the map, by win rate, by date or by use. The drawing tools there have line
 colors, `Ctrl+Z`, and enemy smoke, fire, flash, stun, slow and wall marks. Those marks are the coach's own what-if, not
 match data.
 

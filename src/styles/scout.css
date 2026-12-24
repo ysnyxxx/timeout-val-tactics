@@ -1,18 +1,8 @@
-/* Scout screen: one team's habits on one map. */
+/* One team's habits on one map. Also the layout and lists of the Sandbox. */
 .scout { grid-template-columns: 250px minmax(0, 1fr) 390px; }
 .scout-gap { margin-top: 10px; }
 .scout-select { width: 100%; }
 .tac-chips .scout-skill { padding: 3px; }
-.scout-title {
-  position: absolute; left: 10px; top: 10px; margin: 0; max-width: calc(100% - 140px); padding: 6px 10px;
-  border-radius: var(--radius-sm); background: rgb(10 14 20 / 82%); font-weight: 700; pointer-events: none;
-}
-.scout-legend {
-  position: absolute; left: 10px; bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
-  max-width: calc(100% - 20px); padding: 6px 10px; border-radius: var(--radius-sm); background: rgb(10 14 20 / 82%);
-  font-size: 12px; pointer-events: none;
-}
-.scout-legend i { width: 110px; height: 10px; border-radius: 3px; }
 .scout-cell { fill: transparent; }
 .scout-cell:hover { stroke: #fff; stroke-width: 1.5; }
 

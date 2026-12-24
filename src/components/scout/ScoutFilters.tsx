@@ -1,17 +1,11 @@
-import type { ScoutFilter, ScoutTeam, Slice, TeamMapScout } from '../../data/scout.ts'
-import { GROUPS, groupOf, GUNS, isGun, isOwnTeam, SCOUT_TEAMS, WINDOWS } from '../../data/scout.ts'
+import type { ScoutFilter, Slice, TeamMapScout } from '../../data/scout.ts'
+import { GROUPS, groupOf, GUNS, isGun, WINDOWS } from '../../data/scout.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
-import { LEAGUES, mapName } from '../../data/teams.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
-import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from '../tactics/AbilityIcon.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 
 interface ScoutFiltersProps {
-  readonly team: ScoutTeam
-  readonly onTeam: (id: string) => void
-  readonly mapId: string
-  readonly onMap: (id: string) => void
   readonly data: TeamMapScout
   readonly slice: Slice
   /** 'all', 'patch-0' or 'comp-0'. */
@@ -21,20 +15,7 @@ interface ScoutFiltersProps {
   readonly onFilter: (change: Partial<ScoutFilter>) => void
 }
 
-export function TeamPicker({ team, onTeam }: Pick<ScoutFiltersProps, 'team' | 'onTeam'>) {
-  const options = (teams: readonly ScoutTeam[]) => teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)
-  return (
-    <section className="panel__section">
-      <h3 className="panel__title">Team to scout</h3>
-      <select className="scout-select" aria-label="Team to scout" value={team.id} onChange={(event) => onTeam(event.target.value)}>
-        {LEAGUES.map((l) => (
-          <optgroup key={l.id} label={l.name}>{options(SCOUT_TEAMS.filter((t) => t.league === l.id && !isOwnTeam(t)))}</optgroup>
-        ))}
-        <optgroup label="Check ourselves">{options(SCOUT_TEAMS.filter(isOwnTeam))}</optgroup>
-      </select>
-    </section>
-  )
-}
+const GROUP_ICONS = { trap: 'trap', recon: 'recon', smoke: 'smoke', stall: 'slow', flash: 'flash' } as const
 
 /** Which skills or guns to show. */
 export function SkillFilter({ slice, filter, onFilter }: Pick<ScoutFiltersProps, 'slice' | 'filter' | 'onFilter'>) {
@@ -54,7 +35,7 @@ export function SkillFilter({ slice, filter, onFilter }: Pick<ScoutFiltersProps,
             key={g.id} aria-pressed={filter.show === g.id} disabled={!uses.some((u) => groupOf(u[3]) === g.id)}
             onClick={() => onFilter({ show: g.id, ability: null })}
           >
-            {g.name}
+            <GameIcon name={GROUP_ICONS[g.id]} size={13} /> {g.name}
           </button>
         ))}
       </div>
@@ -145,37 +126,18 @@ export function MatchFilter({ data, matches, onMatches }: Pick<ScoutFiltersProps
   )
 }
 
-export function ScoutFilters({ team, onTeam, mapId, onMap, data, slice, matches, onMatches, filter, onFilter }: ScoutFiltersProps) {
+export function TimeFilter({ filter, onFilter }: Pick<ScoutFiltersProps, 'filter' | 'onFilter'>) {
   return (
-    <aside className="panel">
-      <div className="panel__body">
-        <TeamPicker team={team} onTeam={onTeam} />
-        <section className="panel__section">
-          <h3 className="panel__title">Map</h3>
-          <div className="tac-chips">
-            {team.maps.map(([id, played]) => (
-              <button key={id} aria-pressed={id === mapId} title={`${played} maps played`} onClick={() => onMap(id)}>
-                {mapName(id)} <span className="mono">{played}</span>
-              </button>
-            ))}
-          </div>
-          <SideSwitch title={isOwnTeam(team) ? 'Our side' : 'Their side'} side={filter.side} onSide={(side) => onFilter({ side })} />
-        </section>
-        <SkillFilter slice={slice} filter={filter} onFilter={onFilter} />
-        <section className="panel__section">
-          <h3 className="panel__title">Time in the round</h3>
-          <div className="tac-chips">
-            <button aria-pressed={filter.window === null} onClick={() => onFilter({ window: null })}>Any</button>
-            {WINDOWS.map((name, i) => (
-              <button key={name} aria-pressed={filter.window === i} disabled={i === 0 && isGun(filter.show)} onClick={() => onFilter({ window: i })}>
-                {name}
-              </button>
-            ))}
-          </div>
-        </section>
-        <PersonFilter data={data} slice={slice} filter={filter} onFilter={onFilter} />
-        <MatchFilter data={data} matches={matches} onMatches={onMatches} />
+    <section className="panel__section">
+      <h3 className="panel__title">Time in the round</h3>
+      <div className="tac-chips">
+        <button aria-pressed={filter.window === null} onClick={() => onFilter({ window: null })}>Any</button>
+        {WINDOWS.map((name, i) => (
+          <button key={name} aria-pressed={filter.window === i} disabled={i === 0 && isGun(filter.show)} onClick={() => onFilter({ window: i })}>
+            {name}
+          </button>
+        ))}
       </div>
-    </aside>
+    </section>
   )
 }

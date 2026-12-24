@@ -387,3 +387,15 @@ body:has(.tac-ghost) * { cursor: grabbing; }
   .tac-view .canvas-toolbar { order: -1; position: static; justify-content: flex-start; max-width: none; padding-top: 56px; }
   .tac-view .tac-foot { position: static; max-width: none; }
 }
+
+.tac-rival .panel__section { margin: 0; padding: 0; border: 0; }
+.tac-rival details .panel__section { margin-top: 10px; }
+
+/* Pro rosters under the user's own team. */
+.tac-pro-rosters__more { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
+.tac-pro-rosters__more > * { min-width: 0; padding: 6px; font-size: 12px; }
+.tac-pro-rosters__more button { grid-column: 1 / -1; }
+.tac-pro-rosters ol { display: grid; gap: 6px; margin: 10px 0 6px; padding: 0; list-style: none; }
+.tac-pro-rosters li button { display: grid; gap: 6px; width: 100%; padding: 8px; text-align: left; font-size: 12px; }
+.tac-pro-rosters li button[aria-pressed='true'] { border-color: var(--tac-plan); background: var(--bg-3); }
+.tac-pro-rosters__team { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
