@@ -35,6 +35,7 @@ import { MAP_SIZE } from '../../data/sampleData.ts'
 interface SandboxViewProps {
   readonly team: SampleTeam
   readonly side: Side
+  readonly onSide: (side: Side) => void
   readonly site: SiteFilter
   readonly exportOpen: boolean
   readonly onCloseExport: () => void
@@ -348,6 +349,8 @@ export function SandboxView(props: SandboxViewProps) {
   return (
     <div className="sandbox">
       <LeftPanel
+        side={props.side}
+        onSide={props.onSide}
         armed={armed}
         onArm={setArmed}
         remaining={sandbox.remaining}

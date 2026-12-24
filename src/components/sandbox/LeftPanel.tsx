@@ -9,11 +9,14 @@ import {
   Zap,
 } from 'lucide-react'
 
-import type { LayerToggles, SandboxPreset, UtilityKind } from '../../types/tactics.ts'
+import type { LayerToggles, SandboxPreset, Side, UtilityKind } from '../../types/tactics.ts'
 import { SANDBOX_PRESETS } from '../../data/sampleData.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { SideSwitch } from '../common/SideSwitch.tsx'
 
 interface LeftPanelProps {
+  readonly side: Side
+  readonly onSide: (side: Side) => void
   readonly armed: UtilityKind | null
   readonly onArm: (kind: UtilityKind | null) => void
   readonly remaining: Readonly<Record<UtilityKind, number>>
@@ -52,6 +55,10 @@ export function LeftPanel(props: LeftPanelProps) {
   return (
     <aside className="panel">
       <div className="panel__body">
+        <section className="panel__section">
+          <SideSwitch title="Your side" side={props.side} onSide={props.onSide} />
+        </section>
+
         <section className="panel__section">
           <button
             className="cta-auto cta-auto--block"

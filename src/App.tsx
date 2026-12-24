@@ -107,8 +107,6 @@ export default function App() {
         teams={SAMPLE_TEAMS}
         teamId={teamId}
         onTeamChange={setTeamId}
-        side={side}
-        onSideChange={setSide}
         site={site}
         onSiteChange={setSite}
         dataSourceLabel={dataLabel}
@@ -123,6 +121,7 @@ export default function App() {
         <SandboxView
           team={team}
           side={side}
+          onSide={setSide}
           site={site}
           exportOpen={modal === 'export'}
           onCloseExport={() => setModal('none')}
@@ -135,6 +134,7 @@ export default function App() {
           // A new key starts it again, so a shared plan and your own never mix.
           key={shared === null ? 'own' : 'shared'}
           side={side}
+          onSide={setSide}
           start={shared === null ? tacticsStart : null}
           cloud={cloud}
           shared={shared}

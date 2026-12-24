@@ -83,6 +83,22 @@
   font-weight: 650;
 }
 
+.side-switch .segmented {
+  display: flex;
+}
+
+.side-switch button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.tac-chips + .side-switch {
+  margin-top: 10px;
+}
+
 .cta-timeout {
   display: inline-flex;
   align-items: center;

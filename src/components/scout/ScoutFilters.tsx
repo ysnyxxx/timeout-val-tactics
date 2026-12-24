@@ -1,9 +1,9 @@
-import type { Side } from '../../types/tactics.ts'
 import type { ScoutFilter, ScoutTeam, Slice, TeamMapScout } from '../../data/scout.ts'
 import { GROUPS, groupOf, GUNS, isGun, isOwnTeam, SCOUT_TEAMS, WINDOWS } from '../../data/scout.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
 import { LEAGUES, mapName } from '../../data/teams.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from '../tactics/AbilityIcon.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 
@@ -36,8 +36,6 @@ export function TeamPicker({ team, onTeam }: Pick<ScoutFiltersProps, 'team' | 'o
   )
 }
 
-const SIDES: readonly (readonly [Side, string])[] = [['defense', 'Defense'], ['attack', 'Attack']]
-
 export function ScoutFilters({ team, onTeam, mapId, onMap, data, slice, matches, onMatches, filter, onFilter }: ScoutFiltersProps) {
   const uses = slice.uses.filter((u) => u[0] === filter.side)
   const guns = slice.guns.filter((g) => g[1] === filter.side)
@@ -63,14 +61,7 @@ export function ScoutFilters({ team, onTeam, mapId, onMap, data, slice, matches,
               </button>
             ))}
           </div>
-          <h3 className="panel__title scout-gap">{isOwnTeam(team) ? 'Our side' : 'Their side'}</h3>
-          <div className="segmented scout-wide" role="group" aria-label="Their side">
-            {SIDES.map(([id, name]) => (
-              <button key={id} aria-pressed={filter.side === id} onClick={() => onFilter({ side: id })}>
-                <GameIcon name={id} size={15} /> {name}
-              </button>
-            ))}
-          </div>
+          <SideSwitch title={isOwnTeam(team) ? 'Our side' : 'Their side'} side={filter.side} onSide={(side) => onFilter({ side })} />
         </section>
         <section className="panel__section">
           <h3 className="panel__title">Show</h3>

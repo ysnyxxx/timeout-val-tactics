@@ -2,8 +2,6 @@
 .scout { grid-template-columns: 250px minmax(0, 1fr) 390px; }
 .scout-gap { margin-top: 10px; }
 .scout-select { width: 100%; }
-.scout-wide { display: flex; }
-.scout-wide button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .tac-chips .scout-skill { padding: 3px; }
 .scout-title {
   position: absolute; left: 10px; top: 10px; margin: 0; max-width: calc(100% - 140px); padding: 6px 10px;

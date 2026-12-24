@@ -22,6 +22,7 @@ import { MAP_SIZE } from '../../data/sampleData.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import { roofOf } from '../../data/roofs.ts'
@@ -63,6 +64,7 @@ export interface TacticsStart {
 
 interface TacticsViewProps {
   readonly side: Side
+  readonly onSide: (side: Side) => void
   readonly start: TacticsStart | null
   readonly cloud: Cloud
   /** A plan opened from a link. It is shown without touching the one saved here. */
@@ -83,7 +85,7 @@ const SITE_LABELS: Readonly<Record<TacticSite, string>> = { a: 'A', mid: 'Mid', 
 const usedIn = (t: Tactic, phase: Phase) => (t.when[phase] ?? 0) >= MIN_PHASE_USES
 
 /** Map picker and loading; the panels below only ever see a loaded map. */
-export function TacticsView({ side, start, cloud, shared, onCloseShared }: TacticsViewProps) {
+export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared }: TacticsViewProps) {
   const [saved] = useState(() => shared?.saved ?? loadSaved())
   const [mapId, setMapId] = useState(start?.mapId ?? saved?.mapId ?? 'haven')
   const [map, setMap] = useState<MapTactics | null>(null)
@@ -142,6 +144,7 @@ export function TacticsView({ side, start, cloud, shared, onCloseShared }: Tacti
           </button>
         ))}
       </div>
+      <SideSwitch title="Your side" side={side} onSide={onSide} />
     </section>
   )
 

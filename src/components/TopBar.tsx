@@ -1,6 +1,6 @@
 import { CircleHelp, Crosshair, Database, Radar, Map as MapIcon, Share2, Timer, Trophy } from 'lucide-react'
 
-import type { Side, SiteFilter, Workspace } from '../types/tactics.ts'
+import type { SiteFilter, Workspace } from '../types/tactics.ts'
 import type { SampleTeam } from '../types/tactics.ts'
 import { MAP_LABEL } from '../data/sampleData.ts'
 import { GameIcon } from './common/GameIcons.tsx'
@@ -11,8 +11,6 @@ interface TopBarProps {
   readonly teams: readonly SampleTeam[]
   readonly teamId: string
   readonly onTeamChange: (id: string) => void
-  readonly side: Side
-  readonly onSideChange: (side: Side) => void
   readonly site: SiteFilter
   readonly onSiteChange: (site: SiteFilter) => void
   readonly dataSourceLabel: string
@@ -21,11 +19,6 @@ interface TopBarProps {
   readonly onOpenExport: () => void
   readonly onCallTimeout: () => void
 }
-
-const SIDES: readonly { id: Side; label: string }[] = [
-  { id: 'attack', label: 'Attack' },
-  { id: 'defense', label: 'Defense' },
-]
 
 const SITES: readonly { id: SiteFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -85,20 +78,6 @@ export function TopBar(props: TopBarProps) {
             ))}
           </select>
         </label>
-      )}
-
-      {props.workspace !== 'teams' && props.workspace !== 'scout' && (
-        <div className="segmented" role="group" aria-label="Side">
-          {SIDES.map((s) => (
-            <button
-              key={s.id}
-              aria-pressed={props.side === s.id}
-              onClick={() => props.onSideChange(s.id)}
-            >
-              <GameIcon name={s.id} size={18} /> {s.label}
-            </button>
-          ))}
-        </div>
       )}
 
       {props.workspace === 'sandbox' && (
