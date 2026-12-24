@@ -12,7 +12,7 @@ The dates below are a first idea. The team can change them.
 
 - The maps, agent tactics, skills, round timeline, drawing tools and pro teams are built. Esther agreed to merge everything into `main`.
 - The app is online at https://timeout-ywjweuwysq-as.a.run.app, and follows `main`.
-- Sandbox shows Cloud9's real lost matches. Only Smoke practice and Timeout still use example data.
+- Sandbox shows Cloud9's real lost matches. Only the Timeout plans are still examples we wrote.
 
 ## What we do next
 

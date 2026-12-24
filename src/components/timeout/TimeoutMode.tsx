@@ -20,18 +20,13 @@ import {
 import { TIMEOUT_SECONDS, useTimeoutClock } from '../../hooks/useTimeoutClock.ts'
 import { MARK_GEOMETRY as G, cropViewBox } from '../../data/timeoutMapCrop.ts'
 import { layoutCaptions } from '../../data/timeoutCaptions.ts'
-import {
-  BlueprintDefs,
-  BlueprintWalls,
-} from '../map/BlueprintLayers.tsx'
+import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
 import { MapBase } from '../map/MapBase.tsx'
 
 interface TimeoutModeProps {
   readonly side: Side
   readonly onExit: () => void
   readonly onCopyCallout: (text: string) => void
-  /** Sample size backing the pinned recommendation, for the confidence badge. */
-  readonly sampleCount: number
 }
 
 const LOSS_REASONS: readonly LossReason[] = [
@@ -94,7 +89,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
           <button onClick={clock.reset} title="Restart the timer">
             <RotateCcw size={14} /> Reset 60s
           </button>
-          <button onClick={props.onExit} title="Back to sandbox">
+          <button onClick={props.onExit} title="Back to the app">
             <LogOut size={14} /> Exit Timeout
           </button>
         </div>
@@ -166,7 +161,6 @@ export function TimeoutMode(props: TimeoutModeProps) {
             role="img"
             aria-label={`Tactical map for ${script.siteLabel}: one route, two utility marks, one warning`}
           >
-            <BlueprintDefs idPrefix={TO_ID} />
             <defs>
               <marker
                 id={`${TO_ID}-route`}
@@ -293,12 +287,6 @@ export function TimeoutMode(props: TimeoutModeProps) {
             >
               {resolved.quality === 'exact' ? 'Exact match' : 'Closest match'}
             </span>
-            <span className="reaction__n">n={props.sampleCount}</span>
-            {props.sampleCount < 8 && (
-              <span className="pill pill--low">
-                <AlertTriangle size={11} aria-hidden /> Low sample
-              </span>
-            )}
             <span style={{ flex: '1 1 auto' }} />
             <button onClick={() => props.onCopyCallout(script.script)}>
               <Copy size={14} /> Copy

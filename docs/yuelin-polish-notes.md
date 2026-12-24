@@ -3,6 +3,11 @@
 The app is functionally complete: **95 tests green, ESLint clean, build clean,
 zero dead buttons.** Everything below is visual-only and safe to change.
 
+> **24 December 2026:** Smoke practice, the first Sandbox screen, was taken out of the app. With it went its map,
+> Auto-Counter, OP view, scrubber, score chip, Live Sim, OP Profiler, file check and export. So **ANGLE OPEN**,
+> **"2D approx. · area-based"** and the **Methodology & evidence** drawer have no screen now. The rules below still
+> hold for everything else, and for these if they come back. The old screen is in git before this change.
+
 ---
 
 ## 🚫 Do not change

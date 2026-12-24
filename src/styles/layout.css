@@ -39,24 +39,6 @@
   flex: 1 1 auto;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg-2);
-  color: var(--fg-1);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.badge--map {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 .segmented {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -81,6 +63,14 @@
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 650;
+}
+
+/* One weight for all, so the picked screen doesn't push the others aside. */
+.topbar .topbar__screens button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
 }
 
 .side-switch .segmented {

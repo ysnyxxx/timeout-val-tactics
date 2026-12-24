@@ -4,8 +4,8 @@ import { Modal } from '../common/Modal.tsx'
 
 const SHORTCUTS: readonly (readonly [string, string])[] = [
   ['Ctrl / Cmd + Z', 'Undo'],
-  ['Delete / Backspace', 'Delete the picked skill'],
-  ['Space + drag', 'Move the map'],
+  ['Delete / Backspace', 'Delete what you picked'],
+  ['Drag', 'Move the map'],
   ['Mouse wheel', 'Zoom'],
   ['Spacebar (in Timeout)', 'Pause the timer'],
   ['Escape', 'Close or cancel'],
@@ -17,12 +17,9 @@ export function HelpModal({ onClose }: { readonly onClose: () => void }) {
       <section>
         <h3 className="panel__title">How to use</h3>
         <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
-          <li><strong>Scout</strong>: pick a team and a map. The cards say what they do most and what to do about it.</li>
-          <li><strong>Sandbox, Lost matches</strong>: pick a map Cloud9 lost. Open a reason to see how to fix it, then draw your plan.</li>
-          <li><strong>Sandbox, Smoke practice</strong>: pick the enemy team and site at the top, and your side on the left. This uses example data.</li>
-          <li>Load a setup, or pick a skill and click the map.</li>
-          <li>Drag the smoke to block the red OP view.</li>
-          <li>Hold <strong>Hold to compare</strong> to see it without your smoke.</li>
+          <li><strong>Agent tactics</strong>: pick a map and your agents to see where pros use their skills. Pick a team in the Enemies tab to see what they do most.</li>
+          <li><strong>Sandbox</strong>: pick a map Cloud9 lost. Open a reason to see how to fix it, then draw your plan.</li>
+          <li><strong>Teams</strong>: see each team's players, maps and wins.</li>
           <li>Press <strong>CALL TIMEOUT [60s]</strong> during a match.</li>
         </ol>
       </section>
@@ -41,19 +38,6 @@ export function HelpModal({ onClose }: { readonly onClose: () => void }) {
             ))}
           </tbody>
         </table>
-      </section>
-
-      <section>
-        <h3 className="panel__title">How to read the map</h3>
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7 }}>
-          <li>
-            Turn on <strong>Walls</strong> to see what blocks view.{' '}
-            <strong>Dashed yellow</strong> is low cover. Players up high see over it.
-          </li>
-          <li><strong>Dashed circle</strong> = raised. Solid circle = on the ground.</li>
-          <li>Only <strong>Smoke</strong> blocks view.</li>
-          <li><strong>ANGLE OPEN</strong> = your smoke is too low for that OP.</li>
-        </ul>
       </section>
 
       <section>

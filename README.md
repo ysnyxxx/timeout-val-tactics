@@ -19,24 +19,16 @@ A pro VALORANT coach gets **60 seconds** in a tactical timeout. Not 15 spreadshe
 tabs. Most scouting tools hand you a static dark-mode chart and leave the thinking
 to you — at the exact moment you have no time to think.
 
-TIMEOUT is a pre-match sandbox and a match-day HUD that share one engine, plus a
-Scout screen built on real pro match data.
+TIMEOUT is a pre-match sandbox, a tactics screen built on real pro match data, and
+a match-day HUD.
 
-### 1. Pre-Match Sandbox — "what if I smoke here?"
+### 1. Sandbox: a playground for your own plans
 
-A playable 2D line-of-sight sandbox. Drag a smoke and the enemy Operator's
-sightline re-clips **live**, at one raycast solve per animation frame. Hold
-**Compare** and the unblocked baseline flashes back, so you see exactly what the
-utility bought you.
-
-- Real-time 2D raycast occlusion (150 rays, clamped 120–180)
-- Drag-and-drop Smoke / Flash / Recon Dart, with resize, lock, elevate, delete, undo
-- Historical **Cast Origin + Aim Cone** layer drawn from recorded data
-- Live Sim and OP Profiler panels, every number carrying its sample size
+See [Lost matches](#5-lost-matches-why-cloud9-lost-and-what-to-change) for what it shows from real matches.
 
 ### 2. 60-Second Timeout HUD — match day
 
-One click from the sandbox into a zero-scroll, high-contrast screen built to be
+One click from any screen into a zero-scroll, high-contrast screen built to be
 read at arm's length under pressure. Three clicks (Side → Loss Reason →
 Adjustment) produce a bold route arrow, two numbered utility marks, one warning
 X, and a **10-second spoken IGL script** with one-click copy.
@@ -45,7 +37,7 @@ X, and a **10-second spoken IGL script** with one-click copy.
 
 ### 3. Scout: one opponent, read in a minute
 
-Open the app and pick a team, a map and a side. The screen shows what that team
+In **Agent tactics**, pick a map and a side, then a team. The screen shows what that team
 does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 
 | The category asks for | Where it is |
@@ -99,9 +91,8 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 
 ### 5. Lost matches: why Cloud9 lost, and what to change
 
-**Sandbox → Lost matches** lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
+**Sandbox** lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
 Pick one to see the score, both line-ups, where Cloud9 players died, and why it was lost.
-**Smoke practice** beside it is the line-of-sight sandbox from section 1.
 
 - **Why we lost** compares 11 things, such as rounds won after the plant, with all teams of the same league.
   The red number is the gap in rounds. A missed first kill or plant counts as part of a round, by how
@@ -134,14 +125,17 @@ So TIMEOUT keeps two layers visually and conceptually separate:
 
 | Layer | What it is |
 | --- | --- |
-| **Historical Cast Origin + Aim Cone** | Real recorded data. Where they threw from, and which way they faced. |
-| **Simulated Landing Zone** | *Your* hypothesis, placed by hand in the sandbox. Labelled as a simulation. |
+| **Where pros used a skill, and their aim** | Real recorded data. Where they threw from, and which way they faced. |
+| **Skills you place** | *Your* own plan, put on the map by hand. Never shown as match data. |
 
 This is enforced in code, not just documented: no `landingPosition` field exists
 in our types, and `validateMatchFile` **rejects any uploaded row** carrying
 `landing`, `landingPosition` or `land_position`. There is a test for it.
 
 ### 2. The LOS solver is a 2D planar approximation — and says so
+
+*The app had a smoke practice screen on this solver, with example data. It was taken out of the app. The solver and
+its tests are still in `src/engine/`.*
 
 VALORANT is 3D. Ascent has Heaven, Catwalk and a raised Tree platform. Our engine
 is planar, so we model elevation as two discrete planes (`ground` | `elevated`)
@@ -153,19 +147,16 @@ The rule that matters: **a ground-level smoke does not block a Heaven angle.**
 - A `ground` smoke reaches `elevated` only when explicitly flagged `blocksElevated`
 - An `elevated` smoke never fills the ground plane beneath it
 - When an elevated observer has smokes that do not reach it, the engine raises
-  `elevatedAngleUnblockedWarning` — the map prints **ANGLE OPEN** and Live Sim
-  explains why, in words
+  `elevatedAngleUnblockedWarning`
 
-The metric is named **`planarLosBlockedPct`** and is surfaced as
-**"LOS Blocked · 2D approx."**. We never call it exact occlusion, anywhere.
+The metric is named **`planarLosBlockedPct`**. We never call it exact occlusion, anywhere.
 
-Also: **only Smoke occludes.** Flash and Recon Dart are drawn as coverage aids and
-are excluded from the raycast — counting them would inflate the blocked share.
+Also: **only Smoke occludes.** Flash and Recon Dart are excluded from the raycast —
+counting them would inflate the blocked share.
 
 ### 3. Sample sizes are shown, and we refuse to guess
 
-Every percentage in the app ships with its `n`. Thresholds are enforced in
-`src/engine/reactionModel.ts`:
+Every percentage in the app ships with its `n`. The limits are in `src/types/tactics.ts`:
 
 | Condition | Behaviour |
 | --- | --- |
@@ -174,11 +165,10 @@ Every percentage in the app ships with its `n`. Thresholds are enforced in
 | `n < 3` | **Insufficient data** — `probability` is `null` and **no bar is drawn** |
 
 A tool that says "not enough rounds" is worth more to a coach than one that always
-produces a confident-looking bar. Sample player **`SMPL-B3` ships with n = 2 on
-purpose** so you can see the refusal state live: *OP Profiler → SMPL-B3*.
+produces a confident-looking bar.
 
 The occlusion adjustment (`OCCLUSION_SENSITIVITY`) is a **hand-set prior, not a
-fitted model**, and every Evidence note says so alongside the raw counts.
+fitted model**.
 
 ### 4. Known assumption: `ELEVATED_Z_THRESHOLD = 200`
 
@@ -212,11 +202,10 @@ Where the map, icons and sample data come from:
   design belongs to Riot Games. Agent and ability pictures also belong to Riot
   Games. See [`NOTICE`](./NOTICE).
 - Icons are [lucide-react](https://lucide.dev/) (ISC).
-- **Smoke practice (in Sandbox) and Timeout** use **synthetic** match data, labelled `Sample Team A/B` with
-  `SMPL-*` handles so it cannot be mistaken for real match data.
+- **Timeout** has plans and texts we wrote ourselves, on Ascent. They are not match data.
 - **Scout, Agent tactics and Teams** use totals counted from the hackathon's GRID data.
   They hold no match, round, exact time or exact position.
-- **Lost matches (in Sandbox)** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
+- **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
   Single matches are read from the hackathon's data repository while the app runs, and are not saved.
 
 Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
@@ -250,8 +239,8 @@ src/
   engine/      pure TypeScript - raycast + reaction model, ZERO React imports
   data/        GRID schema + validation, map geometry, sample data
   types/       strict shared domain types
-  hooks/       viewport, sandbox state + undo, 60s clock, rAF throttle, toast
-  components/  TopBar, sandbox/, timeout/, modals/, common/
+  hooks/       viewport, 60s clock, team scout, toast
+  components/  TopBar, tactics/, losses/, teams/, scout/, timeout/, modals/, common/
   styles/      design tokens, layout, components, timeout HUD
 docs/          schema notes, polish notes
 ```
@@ -284,10 +273,8 @@ button in TIMEOUT performs its real state change — there are no mock controls.
 | Cut | Reason |
 | --- | --- |
 | **Molt / Delay utility** | Smoke + Flash + Recon already demonstrate utility placement. A fourth kind added content cost, not insight. |
-| **Match Insights tab** | A third right-panel tab nobody reaches in a 2-minute demo. Live Sim + OP Profiler carry the story. |
 | **Timeout sound toggle** | Zero judging value; a coach's timer is already audible in the room. |
 | **Auto-Switch Plan B** | Doubles the authored callout content for a marginal gain. |
-| **Multi-map support in Smoke practice** | One map done honestly, with real elevation handling, beats seven done shallowly. Scout, Agent tactics and Lost matches cover more maps. |
 
 Drawing on the map and plan links were cut from the MVP too. They came back later, on
 the Agent tactics screen.
