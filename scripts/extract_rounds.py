@@ -54,9 +54,10 @@ def read(series):
                     mine[-1].update(end=t, win=e["actor"]["id"])
                 elif kind in ("player-killed-player", "player-selfkilled-player", "player-teamkilled-player"):
                     mine[-1]["kills"].append((t, None, e["target"]["id"]))
-                elif kind == "player-completed-plantBomb":
-                    mine[-1]["plant"] = (t,)
-                elif kind == "player-!completed-plantBomb":
+                # Some feeds, mostly VCT 2025, credit a plant to the team instead of the player.
+                elif kind in ("player-completed-plantBomb", "team-completed-plantBomb"):
+                    mine[-1]["plant"] = mine[-1]["plant"] or (t,)
+                elif kind in ("player-!completed-plantBomb", "team-!completed-plantBomb"):
                     mine[-1]["plant"] = None
     return [r for g in rounds.values() for r in g]
 
