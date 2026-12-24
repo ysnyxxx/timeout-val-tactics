@@ -1,6 +1,6 @@
 # TIMEOUT
 
-**Pre-match "what-if" tactical sandbox + a one-click 60-second Timeout HUD for VALORANT coaches.**
+**Pro match tactics, scouting and a "what-if" sandbox for VALORANT coaches.**
 
 Built for the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** — Category 1:
 VALORANT & Game Changers Tactical Scouting, Utility Placement & Operator Profiler.
@@ -19,8 +19,7 @@ A pro VALORANT coach gets **60 seconds** in a tactical timeout. Not 15 spreadshe
 tabs. Most scouting tools hand you a static dark-mode chart and leave the thinking
 to you — at the exact moment you have no time to think.
 
-TIMEOUT is a pre-match sandbox, a tactics screen built on real pro match data, and
-a match-day HUD.
+TIMEOUT is a pre-match sandbox and a tactics screen built on real pro match data.
 
 ### 1. Sandbox: a playground for your own plans
 
@@ -32,18 +31,9 @@ An open map to try things on. Nothing on it is a recommendation.
 - Draw arrows, kills and enemy skills with the same tools as Agent tactics. Ctrl+Z goes back a step.
 - Each map keeps its own board in your browser.
 - Three layers turn on and off: **My plan**, **Place names** and **Lost matches**
-  ([what it shows](#5-lost-matches-why-cloud9-lost-and-what-to-change)).
+  ([what it shows](#4-lost-matches-why-cloud9-lost-and-what-to-change)).
 
-### 2. 60-Second Timeout HUD — match day
-
-One click from any screen into a zero-scroll, high-contrast screen built to be
-read at arm's length under pressure. Three clicks (Side → Loss Reason →
-Adjustment) produce a bold route arrow, two numbered utility marks, one warning
-X, and a **10-second spoken IGL script** with one-click copy.
-
----
-
-### 3. Agent tactics: scout one opponent, read in a minute
+### 2. Agent tactics: scout one opponent, read in a minute
 
 In **Agent tactics**, pick a map, a side and an enemy team. The round timeline shows what that team
 does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
@@ -84,7 +74,7 @@ match data.
 
 ---
 
-### 4. Teams: every roster they used
+### 3. Teams: every roster they used
 
 Pick a team to see each five players it used: on which maps, against whom, in which leagues, and how many maps
 they won. The most used roster comes first. Filter by Cloud9 or other teams, league, map, win rate and recent rosters.
@@ -99,7 +89,7 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 
 ---
 
-### 5. Lost matches: why Cloud9 lost, and what to change
+### 4. Lost matches: why Cloud9 lost, and what to change
 
 A layer in **Sandbox**, off until you turn it on. It lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
 Pick one to see the score, both line-ups, where Cloud9 players died, and why it was lost.
@@ -144,7 +134,7 @@ in our types, and `validateMatchFile` **rejects any uploaded row** carrying
 
 ### 2. The LOS solver is a 2D planar approximation — and says so
 
-*The app had a smoke practice screen on this solver, with example data. It was taken out of the app. The solver and
+*The app had a smoke practice screen on this solver and a 60-second timeout screen, both with example data. They were taken out. The solver and
 its tests are still in `src/engine/`.*
 
 VALORANT is 3D. Ascent has Heaven, Catwalk and a raised Tree platform. Our engine
@@ -215,7 +205,6 @@ Where the map, icons and sample data come from:
   design belongs to Riot Games. Agent and ability pictures also belong to Riot
   Games. See [`NOTICE`](./NOTICE).
 - Icons are [lucide-react](https://lucide.dev/) (ISC).
-- **Timeout** has plans and texts we wrote ourselves, on Ascent. They are not match data.
 - **Scout, Agent tactics and Teams** use totals counted from the hackathon's GRID data.
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
@@ -252,9 +241,9 @@ src/
   engine/      pure TypeScript - raycast + reaction model, ZERO React imports
   data/        GRID schema + validation, map geometry, sample data
   types/       strict shared domain types
-  hooks/       viewport, 60s clock, team scout, toast
-  components/  TopBar, tactics/, sandbox/, teams/, scout/, timeout/, modals/, common/
-  styles/      design tokens, layout, components, timeout HUD
+  hooks/       viewport, team scout, toast
+  components/  TopBar, tactics/, sandbox/, teams/, scout/, modals/, common/
+  styles/      design tokens, layout, components
 docs/          schema notes, polish notes
 ```
 
@@ -286,7 +275,6 @@ button in TIMEOUT performs its real state change — there are no mock controls.
 | Cut | Reason |
 | --- | --- |
 | **Molt / Delay utility** | Smoke + Flash + Recon already demonstrate utility placement. A fourth kind added content cost, not insight. |
-| **Timeout sound toggle** | Zero judging value; a coach's timer is already audible in the room. |
 | **Auto-Switch Plan B** | Doubles the authored callout content for a marginal gain. |
 
 Drawing on the map and plan links were cut from the MVP too. They came back later, on

@@ -10,7 +10,6 @@ import type { TacticsStart } from './components/tactics/TacticsView.tsx'
 import { TacticsView } from './components/tactics/TacticsView.tsx'
 import { TeamsView } from './components/teams/TeamsView.tsx'
 import { SandboxView } from './components/sandbox/SandboxView.tsx'
-import { TimeoutMode } from './components/timeout/TimeoutMode.tsx'
 import { HelpModal } from './components/modals/HelpModal.tsx'
 import { Toast } from './components/common/Toast.tsx'
 import { useToast } from './hooks/useToast.ts'
@@ -19,7 +18,6 @@ import { useToast } from './hooks/useToast.ts'
 const LINKED_PLAN = new URLSearchParams(window.location.search).get('plan')
 
 export default function App() {
-  const [mode, setMode] = useState<'sandbox' | 'timeout'>('sandbox')
   const [workspace, setWorkspace] = useState<Workspace>(() => {
     if (LINKED_PLAN !== null) return 'tactics'
     const hash = window.location.hash.slice(1)
@@ -58,16 +56,6 @@ export default function App() {
     )
   }, [show, closeShared])
 
-  const copyCallout = useCallback(
-    (text: string) => {
-      navigator.clipboard.writeText(text).then(
-        () => show('Copied'),
-        () => show('Your browser blocked copy', 'error'),
-      )
-    },
-    [show],
-  )
-
   const openTactics = useCallback(
     (start: TacticsStart, ourSide?: Side) => {
       if (shared !== null) closeShared()
@@ -84,7 +72,6 @@ export default function App() {
         workspace={workspace}
         onWorkspaceChange={setWorkspace}
         onOpenHelp={() => setHelp(true)}
-        onCallTimeout={() => setMode('timeout')}
       />
 
       {workspace === 'sandbox' && <SandboxView onOpenTactics={openTactics} />}
@@ -101,14 +88,6 @@ export default function App() {
         />
       )}
       {workspace === 'teams' && <TeamsView onOpenTactics={openTactics} />}
-
-      {mode === 'timeout' && (
-        <TimeoutMode
-          side={side}
-          onExit={() => setMode('sandbox')}
-          onCopyCallout={copyCallout}
-        />
-      )}
 
       {help && <HelpModal onClose={() => setHelp(false)} />}
 

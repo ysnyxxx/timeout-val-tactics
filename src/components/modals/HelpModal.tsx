@@ -7,7 +7,6 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ['Delete / Backspace', 'Delete what you picked'],
   ['Drag', 'Move the map'],
   ['Mouse wheel', 'Zoom'],
-  ['Spacebar (in Timeout)', 'Pause the timer'],
   ['Escape', 'Close or cancel'],
 ]
 
@@ -20,7 +19,6 @@ export function HelpModal({ onClose }: { readonly onClose: () => void }) {
           <li><strong>Agent tactics</strong>: pick a map and your agents to see where pros use their skills. Pick a team in the Enemies tab to see what they do most.</li>
           <li><strong>Sandbox</strong>: a playground. Pick any map, put agents and skills on it, and draw. Turn on Lost matches to see why Cloud9 lost and how to fix it.</li>
           <li><strong>Teams</strong>: see each team's players, maps and wins.</li>
-          <li>Press <strong>CALL TIMEOUT [60s]</strong> during a match.</li>
         </ol>
       </section>
 

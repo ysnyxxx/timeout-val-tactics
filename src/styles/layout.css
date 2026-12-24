@@ -89,23 +89,6 @@
   margin-top: 10px;
 }
 
-.cta-timeout {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--sev-critical);
-  border-color: var(--sev-critical);
-  color: #220710;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  padding: 8px 14px;
-}
-
-.cta-timeout:hover:not(:disabled) {
-  background: #ff6b95;
-  border-color: #ff6b95;
-}
-
 /* ---------- Sandbox 3-column ---------- */
 .sandbox {
   display: grid;

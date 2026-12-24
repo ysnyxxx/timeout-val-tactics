@@ -12,7 +12,7 @@ The dates below are a first idea. The team can change them.
 
 - The maps, agent tactics, skills, round timeline, drawing tools and pro teams are built. Esther agreed to merge everything into `main`.
 - The app is online at https://timeout-ywjweuwysq-as.a.run.app, and follows `main`.
-- Sandbox is a playground. Cloud9's real lost matches are a layer you can turn on and off. Only the Timeout plans are still examples we wrote.
+- Sandbox is a playground. Cloud9's real lost matches are a layer you can turn on and off. The 60-second Timeout screen was taken out.
 
 ## What we do next
 

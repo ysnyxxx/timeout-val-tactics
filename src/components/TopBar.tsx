@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CircleHelp, Crosshair, Map as MapIcon, Timer, Trophy } from 'lucide-react'
+import { CircleHelp, Crosshair, Map as MapIcon, Trophy } from 'lucide-react'
 
 import type { Workspace } from '../types/tactics.ts'
 import { GameIcon } from './common/GameIcons.tsx'
@@ -8,7 +8,6 @@ interface TopBarProps {
   readonly workspace: Workspace
   readonly onWorkspaceChange: (workspace: Workspace) => void
   readonly onOpenHelp: () => void
-  readonly onCallTimeout: () => void
 }
 
 const SCREENS: readonly { readonly id: Workspace; readonly label: string; readonly icon: ReactNode }[] = [
@@ -18,7 +17,7 @@ const SCREENS: readonly { readonly id: Workspace; readonly label: string; readon
 ]
 
 /** The same on every screen, so nothing moves on a switch. Choices of one screen belong in its sidebar. */
-export function TopBar({ workspace, onWorkspaceChange, onOpenHelp, onCallTimeout }: TopBarProps) {
+export function TopBar({ workspace, onWorkspaceChange, onOpenHelp }: TopBarProps) {
   return (
     <header className="topbar">
       <span className="topbar__logo">
@@ -40,10 +39,6 @@ export function TopBar({ workspace, onWorkspaceChange, onOpenHelp, onCallTimeout
 
       <button onClick={onOpenHelp} aria-label="Help" title="Help">
         <CircleHelp size={15} />
-      </button>
-
-      <button className="cta-timeout" onClick={onCallTimeout}>
-        <Timer size={16} /> CALL TIMEOUT [60s]
       </button>
     </header>
   )
