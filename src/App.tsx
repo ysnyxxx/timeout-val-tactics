@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react'
 
-import type { Side, SiteFilter } from './types/tactics.ts'
+import type { Side, SiteFilter, Workspace } from './types/tactics.ts'
 import type { ValidationResult } from './data/gridSchema.ts'
 import { adaptSupplement } from './data/gridSchema.ts'
 import { SAMPLE_DATA_LABEL, SAMPLE_TEAMS } from './data/sampleData.ts'
 import { TopBar } from './components/TopBar.tsx'
 import { SandboxView } from './components/sandbox/SandboxView.tsx'
+import type { TacticsStart } from './components/tactics/TacticsView.tsx'
 import { TacticsView } from './components/tactics/TacticsView.tsx'
+import { TeamsView } from './components/teams/TeamsView.tsx'
 import { TimeoutMode } from './components/timeout/TimeoutMode.tsx'
 import { DataSourceModal } from './components/modals/DataSourceModal.tsx'
 import { HelpModal } from './components/modals/HelpModal.tsx'
@@ -17,9 +19,11 @@ type ModalKind = 'none' | 'data-source' | 'export' | 'help'
 
 export default function App() {
   const [mode, setMode] = useState<'sandbox' | 'timeout'>('sandbox')
-  const [workspace, setWorkspace] = useState<'sandbox' | 'tactics'>(() =>
-    window.location.hash === '#tactics' ? 'tactics' : 'sandbox',
-  )
+  const [workspace, setWorkspace] = useState<Workspace>(() => {
+    const hash = window.location.hash.slice(1)
+    return hash === 'tactics' || hash === 'teams' ? hash : 'sandbox'
+  })
+  const [tacticsStart, setTacticsStart] = useState<TacticsStart | null>(null)
   const [modal, setModal] = useState<ModalKind>('none')
   const [teamId, setTeamId] = useState(SAMPLE_TEAMS[0]!.id)
   const [side, setSide] = useState<Side>('attack')
@@ -91,7 +95,15 @@ export default function App() {
           onPinnedSampleCount={setPinnedSampleCount}
         />
       </div>
-      {workspace === 'tactics' && <TacticsView side={side} />}
+      {workspace === 'tactics' && <TacticsView side={side} start={tacticsStart} />}
+      {workspace === 'teams' && (
+        <TeamsView
+          onOpenTactics={(start) => {
+            setTacticsStart(start)
+            setWorkspace('tactics')
+          }}
+        />
+      )}
 
       {mode === 'timeout' && (
         <TimeoutMode

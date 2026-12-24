@@ -1,0 +1,188 @@
+import { useRef } from 'react'
+import type { ReactNode } from 'react'
+
+import { agentName } from '../../data/tactics.ts'
+import type { Vec2 } from '../../types/tactics.ts'
+import { GameIconShape } from '../common/GameIcons.tsx'
+import { AgentDisc } from './AgentPortrait.tsx'
+import type { LineMark, Mark, MarkPart } from './board.ts'
+import { arrowHead, linePath } from './board.ts'
+
+const KEYS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+}
+const KEY_STEP = 5
+
+export function LineShape({ line, size, active = false }: {
+  readonly line: Pick<LineMark, 'points' | 'arrow' | 'dashed'>
+  readonly size: number
+  readonly active?: boolean
+}) {
+  const d = linePath(line.points)
+  const head = line.arrow ? arrowHead(line.points, 15 * size) : ''
+  const width = (active ? 5.5 : 4) * size
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d + head} stroke="#0b0f18" strokeWidth={width + 4 * size} />
+      <path d={d} stroke="var(--tac-mark)" strokeWidth={width} strokeDasharray={line.dashed ? `${11 * size} ${10 * size}` : undefined} />
+      {head !== '' && <path d={head} stroke="var(--tac-mark)" strokeWidth={width} />}
+    </g>
+  )
+}
+
+/** A small round button beside whatever is picked. */
+export function DeleteDot({ at, size, label, onDelete }: {
+  readonly at: Vec2
+  readonly size: number
+  readonly label: string
+  readonly onDelete: () => void
+}) {
+  return (
+    <g
+      className="tac-node" role="button" tabIndex={0} aria-label={label}
+      transform={`translate(${at.x} ${at.y}) scale(${size}) translate(-27 -25)`}
+      onPointerDown={(event) => event.stopPropagation()}
+      onPointerUp={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation()
+        onDelete()
+      }}
+      onKeyDown={(event) => event.key === 'Enter' && onDelete()}
+    >
+      <title>Delete</title>
+      <circle r="17" fill="transparent" />
+      <circle className="tac-ring" r="10.5" fill="#0b0f18" stroke="#fff" strokeWidth="1.8" />
+      <path d="M-4 -4 4 4M4 -4-4 4" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+  )
+}
+
+const markName = (mark: Mark) => {
+  if (mark.kind === 'enemy') return `Enemy ${agentName(mark.agent)}`
+  if (mark.kind === 'line') return `${mark.dashed ? 'Dashed' : 'Solid'} ${mark.arrow ? 'arrow' : 'line'}`
+  return mark.kind === 'kill' ? 'Kill' : 'X mark'
+}
+
+interface MarkViewProps {
+  readonly mark: Mark
+  readonly active: boolean
+  readonly size: number
+  readonly toMapPoint: (event: { clientX: number; clientY: number }) => Vec2
+  readonly onPick: (id: string) => void
+  /** `first` is true once per drag, on the first real move. */
+  readonly onMove: (id: string, part: MarkPart, to: Vec2, by: Vec2, first: boolean) => void
+  readonly onDelete: (id: string) => void
+}
+
+interface DragHandleProps extends Pick<MarkViewProps, 'toMapPoint' | 'onPick' | 'onMove'> {
+  readonly id: string
+  readonly part: MarkPart
+  /** Where this part is now, for moving it with the keyboard. */
+  readonly at: Vec2
+  readonly label: string
+  readonly children: ReactNode
+}
+
+function DragHandle({ id, part, at, label, toMapPoint, onPick, onMove, children }: DragHandleProps) {
+  const last = useRef<Vec2 | null>(null)
+  const moved = useRef(false)
+  return (
+    <g
+      className="tac-node tac-handle"
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      onPointerDown={(event) => {
+        event.stopPropagation()
+        event.currentTarget.setPointerCapture(event.pointerId)
+        last.current = toMapPoint(event)
+        moved.current = false
+        onPick(id)
+      }}
+      onPointerMove={(event) => {
+        if (last.current === null) return
+        const to = toMapPoint(event)
+        const by = { x: to.x - last.current.x, y: to.y - last.current.y }
+        if (!moved.current && Math.hypot(by.x, by.y) < 3) return
+        onMove(id, part, to, by, !moved.current)
+        moved.current = true
+        last.current = to
+      }}
+      onPointerUp={(event) => {
+        event.stopPropagation()
+        last.current = null
+      }}
+      onPointerCancel={() => {
+        last.current = null
+      }}
+      onKeyDown={(event) => {
+        const key = KEYS[event.key]
+        if (key === undefined) {
+          if (event.key === 'Enter') onPick(id)
+          return
+        }
+        event.preventDefault()
+        onPick(id)
+        const by = { x: key[0] * KEY_STEP, y: key[1] * KEY_STEP }
+        onMove(id, part, { x: at.x + by.x, y: at.y + by.y }, by, true)
+      }}
+    >
+      {children}
+    </g>
+  )
+}
+
+/** One mark on the map: drag it to move it, click it to pick it. */
+export function MarkView({ mark, active, size, toMapPoint, onPick, onMove, onDelete }: MarkViewProps) {
+  const name = markName(mark)
+  const start = mark.kind === 'line' ? mark.points[0]! : mark.at
+  const end = mark.kind === 'line' ? mark.points.at(-1)! : mark.at
+  const drag = { id: mark.id, toMapPoint, onPick, onMove }
+
+  return (
+    <g>
+      <DragHandle {...drag} part="all" at={start} label={`Move ${name}`}>
+        <title>{name}</title>
+        {mark.kind === 'line' ? (
+          <>
+            <path d={linePath(mark.points)} fill="none" stroke="transparent" strokeWidth={24 * size} />
+            <LineShape line={mark} size={size} active={active} />
+          </>
+        ) : (
+          <g transform={`translate(${mark.at.x} ${mark.at.y}) scale(${size})`}>
+            <circle r="24" fill="transparent" />
+            {mark.kind === 'enemy' && (
+              <>
+                <AgentDisc agent={mark.agent} x={0} y={0} r={18} ring="var(--tac-enemy)" thick={active} />
+                <rect x="-24" y="16" width="48" height="16" rx="4" fill="var(--tac-enemy)" stroke="#0b0f18" strokeWidth="1.5" />
+                <text className="tac-time" y="28" textAnchor="middle">ENEMY</text>
+              </>
+            )}
+            {mark.kind === 'kill' && (
+              <>
+                <circle className="tac-ring" r="16" fill="#0b0f18" stroke="var(--tac-enemy)" strokeWidth={active ? 3.6 : 2.2} />
+                <g transform="translate(-10.5 -10.5) scale(0.875)" fill="#fff"><GameIconShape name="kill" /></g>
+              </>
+            )}
+            {mark.kind === 'cross' && (
+              <g fill="none" strokeLinecap="round">
+                <path d="M-12 -12 12 12M12 -12-12 12" stroke="#0b0f18" strokeWidth={active ? 12 : 10.5} />
+                <path d="M-12 -12 12 12M12 -12-12 12" stroke="var(--tac-enemy)" strokeWidth={active ? 7 : 5.5} />
+              </g>
+            )}
+          </g>
+        )}
+      </DragHandle>
+      {active && mark.kind === 'line' &&
+        ([['start', start], ['end', end]] as const).map(([part, at]) => (
+          <DragHandle key={part} {...drag} part={part} at={at} label={`Move the ${part} of ${name}`}>
+            <g transform={`translate(${at.x} ${at.y}) scale(${size})`}>
+              <circle r="18" fill="transparent" />
+              <circle r="7" fill="var(--tac-mark)" stroke="#0b0f18" strokeWidth="2" />
+            </g>
+          </DragHandle>
+        ))}
+      {active && <DeleteDot at={end} size={size} label={`Delete ${name}`} onDelete={() => onDelete(mark.id)} />}
+    </g>
+  )
+}

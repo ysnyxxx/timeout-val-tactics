@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 
+import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import type { MapTactics } from '../../data/tactics.ts'
 import { abilitiesOf, abilityName, agentName, ROSTER_SIZE } from '../../data/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
@@ -23,7 +24,7 @@ interface RosterPanelProps {
 }
 
 export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onArm }: RosterPanelProps) {
-  const agents = [...new Set(map.spots.map((t) => t.agent))].sort()
+  const agents = Object.keys(AGENT_SKILLS).sort()
   const full = roster.length >= ROSTER_SIZE
   return (
     <>

@@ -36,10 +36,19 @@ const ICONS = {
   setup: <path d="M2 4h20v3H2zM3.5 8.5h3V21h-3zM8.2 8.5h3V21h-3zM12.8 8.5h3V21h-3zM17.5 8.5h3V21h-3z" />,
   start: <path d="M5 2.5 21 12 5 21.5z" />,
   postplant: <path d="M12 .8 15.5 8 12 23.2 8.5 8zM5.6 7l2 3.2 1.6 8L3 12.8zM18.4 7l-2 3.2-1.6 8 6.2-5.4z" />,
+  late: <path d="M5 1h14v3.4L13.8 12l5.2 7.6V23H5v-3.4L10.2 12 5 4.4z" />,
+  overtime: <path fillRule="evenodd" d="M12 1.5a10.5 10.5 0 1 1 0 21 10.5 10.5 0 0 1 0-21zM10.7 6.5v4.2H6.5v2.6h4.2v4.2h2.6v-4.2h4.2v-2.6h-4.2V6.5z" />,
   rush: <path d="M2 3h5.5l6 9-6 9H2l6-9zM11.5 3H17l6 9-6 9h-5.5l6-9z" />,
   firstblood: <path d="M12 1.2c4.2 5.4 7 9 7 13.3a7 7 0 0 1-14 0c0-4.3 2.8-7.9 7-13.3z" />,
   clutch: <path d="M12 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 22.5c0-5.7 3.6-9.5 9-9.5s9 3.8 9 9.5z" />,
+  kill: <path fillRule="evenodd" d="M12 2a9 9 0 0 1 9 9c0 3.2-1.6 5.6-4 7v4H7v-4c-2.4-1.4-4-3.8-4-7a9 9 0 0 1 9-9zM8.4 9a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM15.6 9a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM12 14l1.5 3h-3z" />,
+  cross: <path d="M5 2 12 9l7-7 3 3-7 7 7 7-3 3-7-7-7 7-3-3 7-7-7-7z" />,
 } satisfies Record<string, ReactNode>
+
+/** The bare shape, for use inside another drawing. */
+export function GameIconShape({ name }: { readonly name: keyof typeof ICONS }) {
+  return ICONS[name]
+}
 
 export function GameIcon({ name, size = 16 }: { readonly name: keyof typeof ICONS; readonly size?: number }) {
   return (

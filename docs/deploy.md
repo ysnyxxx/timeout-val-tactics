@@ -12,7 +12,7 @@ You need a Google Cloud project with billing on, and admin access to the GitHub 
    ```sh
    git clone https://github.com/ysnyxxx/timeout-val-tactics
    cd timeout-val-tactics
-   deploy/setup-gcp.sh YOUR_PROJECT_ID
+   bash deploy/setup-gcp.sh YOUR_PROJECT_ID
    ```
 
 3. In GitHub, open **Settings > Secrets and variables > Actions > Variables**. Add the two values the script prints.

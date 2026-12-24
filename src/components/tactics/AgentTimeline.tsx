@@ -23,7 +23,7 @@ export function AgentTimeline({ agent, side, tactics, onSelect, onHover, onPhase
   const section = (phases: readonly Phase[], rail: boolean) => (
     <ol className={rail ? 'tac-timeline tac-timeline--rail' : 'tac-timeline'}>
       {agentTimeline(tactics, phases, agent === null ? STEPS_FOR_TEAM : STEPS_PER_PHASE).map(({ phase, steps, spots }) => (
-        <li key={phase}>
+        <li key={phase} data-phase={phase}>
           <h4><GameIcon name={phase} /> {phaseLabel(phase, side)}</h4>
           <p className="tac-dim">{phaseHint(phase)}</p>
           {steps.length === 0 ? (

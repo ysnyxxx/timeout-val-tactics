@@ -1,13 +1,13 @@
-import { CircleHelp, Crosshair, Database, Map as MapIcon, Share2, Timer } from 'lucide-react'
+import { CircleHelp, Crosshair, Database, Map as MapIcon, Share2, Timer, Trophy } from 'lucide-react'
 
-import type { Side, SiteFilter } from '../types/tactics.ts'
+import type { Side, SiteFilter, Workspace } from '../types/tactics.ts'
 import type { SampleTeam } from '../types/tactics.ts'
 import { MAP_LABEL } from '../data/sampleData.ts'
 import { GameIcon } from './common/GameIcons.tsx'
 
 interface TopBarProps {
-  readonly workspace: 'sandbox' | 'tactics'
-  readonly onWorkspaceChange: (workspace: 'sandbox' | 'tactics') => void
+  readonly workspace: Workspace
+  readonly onWorkspaceChange: (workspace: Workspace) => void
   readonly teams: readonly SampleTeam[]
   readonly teamId: string
   readonly onTeamChange: (id: string) => void
@@ -61,6 +61,9 @@ export function TopBar(props: TopBarProps) {
         <button aria-pressed={props.workspace === 'tactics'} onClick={() => props.onWorkspaceChange('tactics')}>
           <GameIcon name="combo" size={15} /> Agent tactics
         </button>
+        <button aria-pressed={props.workspace === 'teams'} onClick={() => props.onWorkspaceChange('teams')}>
+          <Trophy size={15} /> Teams
+        </button>
       </div>
 
       {/* Tactics come from many teams on many maps, so these choices don't apply there. */}
@@ -81,17 +84,19 @@ export function TopBar(props: TopBarProps) {
         </label>
       )}
 
-      <div className="segmented" role="group" aria-label="Side">
-        {SIDES.map((s) => (
-          <button
-            key={s.id}
-            aria-pressed={props.side === s.id}
-            onClick={() => props.onSideChange(s.id)}
-          >
-            <GameIcon name={s.id} size={18} /> {s.label}
-          </button>
-        ))}
-      </div>
+      {props.workspace !== 'teams' && (
+        <div className="segmented" role="group" aria-label="Side">
+          {SIDES.map((s) => (
+            <button
+              key={s.id}
+              aria-pressed={props.side === s.id}
+              onClick={() => props.onSideChange(s.id)}
+            >
+              <GameIcon name={s.id} size={18} /> {s.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {props.workspace === 'sandbox' && (
         <div className="segmented" role="group" aria-label="Site filter">

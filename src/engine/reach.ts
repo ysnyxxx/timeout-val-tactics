@@ -9,7 +9,7 @@ import type { AbilityReach } from '../data/abilityReach.ts'
 import type { Vec2 } from '../types/tactics.ts'
 import { raySegmentIntersect } from './raycast.ts'
 
-interface Wall {
+export interface Wall {
   readonly a: Vec2
   readonly b: Vec2
 }
@@ -26,12 +26,12 @@ export interface ReachMap {
 const FULL_HEIGHT = 3
 const RAYS = 240
 
-const step = (p: Vec2, angle: number, d: number): Vec2 => ({
+export const step = (p: Vec2, angle: number, d: number): Vec2 => ({
   x: p.x + Math.cos(angle) * d,
   y: p.y + Math.sin(angle) * d,
 })
-const distance = (a: Vec2, b: Vec2) => Math.hypot(b.x - a.x, b.y - a.y)
-const angleTo = (a: Vec2, b: Vec2) => Math.atan2(b.y - a.y, b.x - a.x)
+export const distance = (a: Vec2, b: Vec2) => Math.hypot(b.x - a.x, b.y - a.y)
+export const angleTo = (a: Vec2, b: Vec2) => Math.atan2(b.y - a.y, b.x - a.x)
 
 /** Floor path (absolute M, L, H, V, C, Z) to outlines; curves become short lines. */
 function parseRings(d: string, place: (x: number, y: number) => Vec2): Vec2[][] {
@@ -147,13 +147,15 @@ export function firstWall(map: ReachMap, from: Vec2, angle: number): { readonly 
   return best
 }
 
-/** Everything in view of a point, as a polygon. */
-export function viewFrom(map: ReachMap, from: Vec2, metres: number): readonly Vec2[] {
+/** Everything in view of a point, as a polygon. A `half` angle gives a cone around `facing`. */
+export function viewFrom(map: ReachMap, from: Vec2, metres: number, facing = 0, half = Math.PI): readonly Vec2[] {
   const range = metres * map.metre
-  return Array.from({ length: RAYS }, (_, i) => {
-    const angle = (i / RAYS) * 2 * Math.PI
+  const rays = Math.ceil((RAYS * half) / Math.PI)
+  const edge = Array.from({ length: rays + 1 }, (_, i) => {
+    const angle = facing - half + (2 * half * i) / rays
     return step(from, angle, Math.min(range, firstWall(map, from, angle)?.d ?? range))
   })
+  return half < Math.PI ? [from, ...edge] : edge.slice(1)
 }
 
 /* --- Creatures and drones: walking distance on a 1 m grid ----------------- */
@@ -162,12 +164,20 @@ interface Walk {
   readonly from: Vec2
   readonly cell: number
   readonly cells: ReadonlyMap<string, Vec2>
+  /** The cell each cell was reached from. */
+  readonly came: ReadonlyMap<string, string>
 }
+
+/** Cheap check that a wall is anywhere near the step from `p` to `q`. */
+const touches = ({ a, b }: Wall, p: Vec2, q: Vec2) =>
+  Math.max(a.x, b.x) >= Math.min(p.x, q.x) - 0.01 && Math.min(a.x, b.x) <= Math.max(p.x, q.x) + 0.01 &&
+  Math.max(a.y, b.y) >= Math.min(p.y, q.y) - 0.01 && Math.min(a.y, b.y) <= Math.max(p.y, q.y) + 0.01
 
 /** Every spot a creature can get to without walking further than its range. */
 export function walkFrom(map: ReachMap, from: Vec2, metres: number): Walk {
   const cell = map.metre
   const cells = new Map<string, Vec2>([['0,0', from]])
+  const came = new Map<string, string>()
   const near = map.walls.filter(
     (w) => Math.min(distance(w.a, from), distance(w.b, from)) < (metres + 30) * map.metre,
   )
@@ -189,73 +199,122 @@ export function walkFrom(map: ReachMap, from: Vec2, metres: number): Walk {
         if (!cells.has(next)) {
           if (!onFloor(map, q)) continue
           const dir = { x: di / length, y: dj / length }
-          if (near.some((w) => (raySegmentIntersect(p, dir, w) ?? Infinity) <= length * cell)) continue
+          if (near.some((w) => touches(w, p, q) && (raySegmentIntersect(p, dir, w) ?? Infinity) <= length * cell)) continue
           cells.set(next, q)
         }
         best.set(next, total)
+        came.set(next, key)
         const bucket = Math.round(total * 10)
         ;(buckets[bucket] ??= []).push([i + di, j + dj])
       }
     }
   }
-  return { from, cell, cells }
+  return { from, cell, cells, came }
 }
 
-/* --- Flashes ---------------------------------------------------------------- */
+/** The shortest way to the reachable cell closest to `to`. */
+export function walkPath(walk: Walk, to: Vec2): readonly Vec2[] {
+  let key = '0,0'
+  for (const [k, p] of walk.cells) if (distance(p, to) < distance(walk.cells.get(key)!, to)) key = k
+  const path: Vec2[] = []
+  for (let at: string | undefined = key; at !== undefined && at !== '0,0'; at = walk.came.get(at)) path.unshift(walk.cells.get(at)!)
+  return [walk.from, ...path]
+}
 
-export interface FlashPath {
+/* --- Paths ------------------------------------------------------------------ */
+
+export interface Flight {
   readonly points: readonly Vec2[]
-  /** Where it pops, or null when it can't get there. */
+  /** Where it goes off, or null when it can't. */
   readonly pop: Vec2 | null
 }
 
-/** KAY/O and Yoru: bounces off walls, then pops soon after. */
+/** A flash that bounces off walls, then pops. */
 export interface Bounce {
-  /** Estimate; the game's throw speed isn't published. */
   readonly metresPerSecond: number
   /** Longest time from throw to pop. */
   readonly fuse: number
   /** Time to pop after the first bounce, if that is sooner. */
   readonly afterBounce: number
+  /** Fades without popping when it never touches a wall. */
+  readonly needsWall?: boolean
 }
 
-/** KAY/O times are from the VALORANT wiki: 1.6 s overhand, 0.8 s after a bounce. */
-export const BOUNCES: Readonly<Record<string, Bounce>> = {
-  'flash-drive': { metresPerSecond: 18, fuse: 1.6, afterBounce: 0.8 },
-  blindside: { metresPerSecond: 15, fuse: 2, afterBounce: 0.6 },
+/** Speeds and times are from the VALORANT wiki. */
+export const BOUNCES: Readonly<Record<string, readonly Bounce[]>> = {
+  'flash-drive': [
+    { metresPerSecond: 18, fuse: 1.6, afterBounce: 0.8 },
+    { metresPerSecond: 6.3, fuse: 1, afterBounce: 1 },
+  ],
+  blindside: [{ metresPerSecond: 29, fuse: 2, afterBounce: 0.6, needsWall: true }],
+  // The wiki gives 3 s in the air at most, but not how many bounces set it off.
+  flashbulb: [{ metresPerSecond: 18, fuse: 3, afterBounce: 1 }],
+  dizzy: [{ metresPerSecond: 18, fuse: 0.65, afterBounce: 0.65 }],
 }
+/** Speed left after a bounce. Estimate: the wiki doesn't give it. */
 const SPEED_KEPT = 0.6
 
-export function bouncePath(map: ReachMap, from: Vec2, angle: number, bounce: Bounce): FlashPath {
+/** One step along a path: to the wall ahead and the direction after it, or to the end. */
+function advance(map: ReachMap, at: Vec2, heading: number, far: number) {
+  const hit = firstWall(map, at, heading)
+  if (hit === null || hit.d >= far) return { at: step(at, heading, far), used: far, heading: null }
+  // Stop just short of the wall, so the next leg starts on the right side of it.
+  return {
+    at: step(at, heading, Math.max(0, hit.d - 0.5)),
+    used: hit.d,
+    heading: 2 * angleTo(hit.wall.a, hit.wall.b) - heading,
+  }
+}
+
+export function bouncePath(map: ReachMap, from: Vec2, angle: number, bounce: Bounce): Flight {
   const points = [from]
   let at = from
   let heading = angle
   let speed = bounce.metresPerSecond * map.metre
   let time = bounce.fuse
   for (let hits = 0; hits < 6 && time > 0; hits++) {
-    const hit = firstWall(map, at, heading)
-    const far = speed * time
-    if (hit === null || hit.d >= far) {
-      at = step(at, heading, far)
-      points.push(at)
-      break
-    }
-    const wallAngle = angleTo(hit.wall.a, hit.wall.b)
-    // Stop just short of the wall, so the next leg starts on the right side of it.
-    at = step(at, heading, Math.max(0, hit.d - 0.5))
+    const next = advance(map, at, heading, speed * time)
+    at = next.at
     points.push(at)
-    time -= hit.d / speed
+    if (next.heading === null) return { points, pop: hits === 0 && bounce.needsWall ? null : at }
+    time -= next.used / speed
     if (hits === 0) time = Math.min(time, bounce.afterBounce)
-    heading = 2 * wallAngle - heading
+    heading = next.heading
     speed *= SPEED_KEPT
   }
   return { points, pop: at }
 }
 
+/**
+ * Straight on for `length` map units, turning at walls. After `bounces` walls
+ * it stops at the next one. `kept` is the part of the remaining length left
+ * after a bounce.
+ */
+export function straightPath(
+  map: ReachMap, from: Vec2, angle: number, length: number, bounces: number, kept = 1,
+): { readonly points: readonly Vec2[]; readonly hits: readonly Vec2[] } {
+  const points = [from]
+  const hits: Vec2[] = []
+  let at = from
+  let heading = angle
+  let left = length
+  while (left > 0.5) {
+    const next = advance(map, at, heading, left)
+    at = next.at
+    points.push(at)
+    if (next.heading === null) break
+    hits.push(at)
+    if (hits.length > bounces) break
+    left = (left - next.used) * kept
+    heading = next.heading
+  }
+  return { points, hits }
+}
+
 const MAX_WALL_M = 10
 
-/** Breach: straight to the wall, through up to 10 m of it, and out the other side. */
-export function throughWallPath(map: ReachMap, from: Vec2, angle: number, metres: number): FlashPath {
+/** Straight to the wall, through up to 10 m of it, and out the other side. */
+export function throughWallPath(map: ReachMap, from: Vec2, angle: number, metres: number): Flight {
   const hit = firstWall(map, from, angle)
   if (hit === null || hit.d > metres * map.metre) {
     const reached = step(from, angle, Math.min(metres * map.metre, hit?.d ?? Infinity))
@@ -280,24 +339,38 @@ function isOpen(map: ReachMap, p: Vec2): boolean {
 
 /* --- Keeping a target within reach ------------------------------------------- */
 
-export function flashPath(map: ReachMap, ability: string, spec: AbilityReach, from: Vec2, angle: number): FlashPath | null {
-  if (spec.mode === 'through') return throughWallPath(map, from, angle, spec.range)
-  const bounce = BOUNCES[ability]
-  return spec.mode === 'bounce' && bounce !== undefined ? bouncePath(map, from, angle, bounce) : null
-}
-
 /** The closest place to `to` that the ability can really reach. */
 export function clampTarget(map: ReachMap, spec: AbilityReach, from: Vec2, to: Vec2): Vec2 {
   const angle = angleTo(from, to)
   const wanted = Math.min(distance(from, to), spec.range * map.metre)
+  const least = (metres: number) => step(from, angle, Math.max(wanted, metres * map.metre))
   switch (spec.mode) {
     case 'self':
       return from
-    case 'bounce':
+    case 'throw':
+    case 'steer':
+      return least(1)
+    case 'bolt':
+    case 'lane':
+    case 'run':
+    case 'slide':
+    case 'curve':
     case 'through':
-    case 'beam':
       // Only the direction matters; keep the handle at a steady distance.
-      return step(from, angle, Math.max(wanted, 6 * map.metre))
+      return least(6)
+    case 'bounce':
+      return least(spec.free ? 1 : 6)
+    case 'beam':
+      return least(spec.shortest === undefined ? 6 : (spec.start ?? 0) + spec.shortest)
+    case 'wall':
+      return nearestWall(map, spec, from, angle) ?? least(Math.min(6, spec.range))
+    case 'fixed': {
+      for (let d = spec.range; d > 0; d -= 0.25) {
+        const p = step(from, angle, d * map.metre)
+        if (onFloor(map, p) && isOpen(map, p)) return p
+      }
+      return from
+    }
     case 'sight': {
       const hit = firstWall(map, from, angle)
       return step(from, angle, hit === null ? wanted : Math.min(wanted, Math.max(0, hit.d - 1)))
@@ -317,6 +390,17 @@ export function clampTarget(map: ReachMap, spec: AbilityReach, from: Vec2, to: V
       return best
     }
   }
+}
+
+/** The wall spot closest to the aimed direction, or null with no wall in range. */
+function nearestWall(map: ReachMap, spec: AbilityReach, from: Vec2, angle: number): Vec2 | null {
+  for (let turn = 0; turn <= Math.PI; turn += 0.05) {
+    for (const a of [angle + turn, angle - turn]) {
+      const hit = firstWall(map, from, a)
+      if (hit !== null && hit.d <= spec.range * map.metre) return step(from, a, Math.max(0, hit.d - 0.5))
+    }
+  }
+  return null
 }
 
 let lastWalk: { map: ReachMap; metres: number; walk: Walk } | null = null

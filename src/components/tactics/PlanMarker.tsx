@@ -3,13 +3,15 @@ import type { PointerEvent } from 'react'
 
 import { ABILITY_REACH } from '../../data/abilityReach.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
+import { bentPath } from '../../engine/cast.ts'
+import type { SkyPlace } from '../../engine/sky.ts'
 import type { ReachMap } from '../../engine/reach.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import { AbilityMark } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
-import type { PlanItem } from './plan.ts'
-import { planAngle } from './plan.ts'
-import { FlashLayer } from './ReachLayer.tsx'
+import { DeleteDot } from './MarkLayer.tsx'
+import type { PlanEnd, PlanItem } from './plan.ts'
+import { CastLayer } from './ReachLayer.tsx'
 
 const COLOR = 'var(--tac-plan)'
 const KEYS: Readonly<Record<string, readonly [number, number]>> = {
@@ -22,19 +24,24 @@ interface PlanMarkerProps {
   readonly dimmed: boolean
   readonly size: number
   readonly map: ReachMap
+  readonly places: readonly SkyPlace[]
   readonly toMapPoint: (event: { clientX: number; clientY: number }) => Vec2
   readonly onPick: (id: string) => void
-  readonly onMove: (id: string, end: 'from' | 'to', point: Vec2) => void
+  /** `first` is true once per drag, on the first move. */
+  readonly onMove: (id: string, end: PlanEnd, point: Vec2, first: boolean) => void
+  readonly onDelete: (id: string) => void
 }
 
 /** A skill the user placed: the agent, and a second handle for where it goes. */
-export function PlanMarker({ item, active, dimmed, size, map, toMapPoint, onPick, onMove }: PlanMarkerProps) {
+export function PlanMarker({ item, active, dimmed, size, map, places, toMapPoint, onPick, onMove, onDelete }: PlanMarkerProps) {
   const dragging = useRef(false)
+  const moved = useRef(false)
   const spec = ABILITY_REACH[item.ability]!
   const { from, to } = item
+  const middle = item.bend === 0 ? { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 } : bentPath(from, to, item.bend * map.metre)[12]!
   const name = `${agentName(item.agent)} ${abilityName(item.ability)}`
 
-  const handle = (end: 'from' | 'to') => ({
+  const handle = (end: PlanEnd) => ({
     className: 'tac-node tac-handle',
     role: 'button',
     tabIndex: 0,
@@ -42,10 +49,13 @@ export function PlanMarker({ item, active, dimmed, size, map, toMapPoint, onPick
       event.stopPropagation()
       event.currentTarget.setPointerCapture(event.pointerId)
       dragging.current = true
+      moved.current = false
       onPick(item.id)
     },
     onPointerMove: (event: PointerEvent<SVGGElement>) => {
-      if (dragging.current) onMove(item.id, end, toMapPoint(event))
+      if (!dragging.current) return
+      onMove(item.id, end, toMapPoint(event), !moved.current)
+      moved.current = true
     },
     onPointerUp: (event: PointerEvent<SVGGElement>) => {
       event.stopPropagation()
@@ -62,20 +72,21 @@ export function PlanMarker({ item, active, dimmed, size, map, toMapPoint, onPick
       }
       event.preventDefault()
       onPick(item.id)
-      const at = item[end]
-      onMove(item.id, end, { x: at.x + move[0] * map.metre, y: at.y + move[1] * map.metre })
+      const at = end === 'bend' ? middle : item[end]
+      onMove(item.id, end, { x: at.x + move[0] * map.metre, y: at.y + move[1] * map.metre }, true)
     },
   })
 
-  const flash = spec.mode === 'bounce' || spec.mode === 'through'
   return (
-    <g opacity={dimmed ? 0.45 : 1}>
-      {flash && <FlashLayer map={map} ability={item.ability} from={from} angle={planAngle(item)} size={size} />}
-      {spec.mode !== 'self' && !flash && (
-        <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={COLOR} strokeWidth={2.4 * size} strokeDasharray={`${7 * size} ${5 * size}`} />
-      )}
-      {spec.size > 0 && (spec.mode === 'sight' || spec.mode === 'map' || spec.mode === 'walk') && (
-        <circle className="tac-effect" cx={to.x} cy={to.y} r={spec.size * map.metre} pointerEvents="none" />
+    <g opacity={dimmed ? 0.45 : 1} className={item.enemy === undefined ? undefined : 'tac-enemy'}>
+      <CastLayer map={map} ability={item.ability} use={item} size={size} places={places} />
+      {spec.bends && active && (
+        <g {...handle('bend')} aria-label={`Bend ${name}`}>
+          <g transform={`translate(${middle.x} ${middle.y}) scale(${size})`}>
+            <circle r="20" fill="transparent" />
+            <circle r="8" fill={COLOR} stroke="#0b0f18" strokeWidth="2" />
+          </g>
+        </g>
       )}
       {spec.mode !== 'self' && (
         <g {...handle('to')} aria-label={`Aim ${name}`}>
@@ -86,11 +97,17 @@ export function PlanMarker({ item, active, dimmed, size, map, toMapPoint, onPick
           </g>
         </g>
       )}
-      <g {...handle('from')} aria-label={`Move ${name}`}>
-        <g transform={`translate(${from.x} ${from.y}) scale(${size})`}>
-          <AgentDisc agent={item.agent} x={0} y={0} r={17} ring={COLOR} thick={active} />
+      {/* An enemy's own marker is drawn on top, and moving it moves its skills. */}
+      {item.enemy === undefined && (
+        <g {...handle('from')} aria-label={`Move ${name}`}>
+          <g transform={`translate(${from.x} ${from.y}) scale(${size})`}>
+            <AgentDisc agent={item.agent} x={0} y={0} r={17} ring={COLOR} thick={active} />
+          </g>
         </g>
-      </g>
+      )}
+      {active && (
+        <DeleteDot at={item.enemy === undefined ? from : to} size={size} label={`Delete ${name}`} onDelete={() => onDelete(item.id)} />
+      )}
     </g>
   )
 }

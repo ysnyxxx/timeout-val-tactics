@@ -1,0 +1,137 @@
+import type { ReachMap } from '../../engine/reach.ts'
+import { distance, onFloor } from '../../engine/reach.ts'
+import type { Vec2 } from '../../types/tactics.ts'
+import type { PlanItem } from './plan.ts'
+import { movePlanItem } from './plan.ts'
+
+/** A drawn path: a solid arrow to go, a dashed one to walk, or a plain line. */
+export interface LineMark {
+  readonly id: string
+  readonly kind: 'line'
+  readonly points: readonly Vec2[]
+  readonly arrow: boolean
+  readonly dashed: boolean
+}
+
+export interface StampMark {
+  readonly id: string
+  readonly kind: 'kill' | 'cross'
+  readonly at: Vec2
+}
+
+/** An enemy agent. Its skills are plan items whose `enemy` is this mark's id. */
+export interface EnemyMark {
+  readonly id: string
+  readonly kind: 'enemy'
+  readonly agent: string
+  readonly at: Vec2
+}
+
+export type Mark = LineMark | StampMark | EnemyMark
+
+/** The whole mark, or one end of a line. */
+export type MarkPart = 'all' | 'start' | 'end'
+
+/** Everything the user put on one map and side. */
+export interface Board {
+  readonly plan: readonly PlanItem[]
+  readonly marks: readonly Mark[]
+}
+
+export interface BoardState extends Board {
+  /** Earlier boards, newest last, for undo. */
+  readonly past: readonly Board[]
+}
+
+export const EMPTY_BOARD: BoardState = { plan: [], marks: [], past: [] }
+const MOST_UNDOS = 50
+
+/** The next board. `remember` is false while dragging, so undo jumps back to before the drag. */
+export function changeBoard(state: BoardState, next: Board, remember: boolean): BoardState {
+  if (next.plan === state.plan && next.marks === state.marks) return state
+  const past = remember ? [...state.past.slice(1 - MOST_UNDOS), { plan: state.plan, marks: state.marks }] : state.past
+  return { plan: next.plan, marks: next.marks, past }
+}
+
+export function undoBoard(state: BoardState): BoardState {
+  const last = state.past.at(-1)
+  return last === undefined ? state : { ...last, past: state.past.slice(0, -1) }
+}
+
+/** Removes a mark or a placed skill. An enemy takes its skills along. */
+export function removeFrom(board: Board, id: string): Board {
+  return {
+    plan: board.plan.filter((item) => item.id !== id && item.enemy !== id),
+    marks: board.marks.filter((mark) => mark.id !== id),
+  }
+}
+
+/** Moves a mark. An enemy stays on the floor, and its skills follow. */
+export function moveMark(map: ReachMap, board: Board, id: string, part: MarkPart, to: Vec2, by: Vec2): Board {
+  const mark = board.marks.find((m) => m.id === id)
+  if (mark === undefined || (mark.kind === 'enemy' && !onFloor(map, to))) return board
+  const moved: Mark =
+    mark.kind !== 'line'
+      ? { ...mark, at: to }
+      : {
+          ...mark,
+          points: mark.points.map((p, i) => {
+            if (part === 'all') return { x: p.x + by.x, y: p.y + by.y }
+            return i === (part === 'start' ? 0 : mark.points.length - 1) ? to : p
+          }),
+        }
+  return {
+    marks: board.marks.map((m) => (m === mark ? moved : m)),
+    plan:
+      mark.kind === 'enemy' && board.plan.some((item) => item.enemy === id)
+        ? board.plan.map((item) => (item.enemy === id ? movePlanItem(map, item, 'from', to) : item))
+        : board.plan,
+  }
+}
+
+/** Fewer points for a hand-drawn path, never further than `slack` from the original. */
+export function simplify(points: readonly Vec2[], slack: number): readonly Vec2[] {
+  if (points.length < 3) return points
+  const a = points[0]!
+  const b = points.at(-1)!
+  const length = distance(a, b)
+  let far = 0
+  let at = 0
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i]!
+    const d = length < 1e-6 ? distance(a, p) : Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / length
+    if (d > far) {
+      far = d
+      at = i
+    }
+  }
+  if (far <= slack) return [a, b]
+  return [...simplify(points.slice(0, at + 1), slack).slice(0, -1), ...simplify(points.slice(at), slack)]
+}
+
+/** The path with rounded corners. */
+export function linePath(points: readonly Vec2[]): string {
+  const first = points[0]!
+  const last = points.at(-1)!
+  let d = `M${first.x} ${first.y}`
+  for (let i = 1; i < points.length - 1; i++) {
+    const p = points[i]!
+    const q = points[i + 1]!
+    // Turn within the last part of each stretch, so corners stay where they were drawn.
+    const turn = (from: Vec2) => {
+      const k = Math.min(0.5, 14 / Math.max(1, distance(p, from)))
+      return `${p.x + (from.x - p.x) * k} ${p.y + (from.y - p.y) * k}`
+    }
+    d += `L${turn(points[i - 1]!)}Q${p.x} ${p.y} ${turn(q)}`
+  }
+  return `${d}L${last.x} ${last.y}`
+}
+
+/** The two strokes at the tip of an arrow. */
+export function arrowHead(points: readonly Vec2[], size: number): string {
+  const tip = points.at(-1)!
+  const back = points.at(-2) ?? tip
+  const a = Math.atan2(tip.y - back.y, tip.x - back.x)
+  const wing = (turn: number) => `${tip.x - Math.cos(a + turn) * size} ${tip.y - Math.sin(a + turn) * size}`
+  return `M${wing(0.55)}L${tip.x} ${tip.y}L${wing(-0.55)}`
+}

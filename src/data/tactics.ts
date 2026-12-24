@@ -5,6 +5,7 @@
  * hackathon's GRID data. It holds group statistics only. Every number shown in
  * the UI comes from that file; nothing here invents a tactic.
  */
+import { AGENT_SKILLS } from './agentSkills.ts'
 import type { MapCallout, Side, Vec2 } from '../types/tactics.ts'
 import type { MapGeometry } from './maps/types.ts'
 import abilityInfo from './tactics/abilities.json'
@@ -13,8 +14,8 @@ export type AbilityFamily =
   | 'smoke' | 'flash' | 'recon' | 'trap' | 'wall' | 'control' | 'damage' | 'support'
 
 /** Exactly one stage applies to a cast; any number of moments can. */
-export type Stage = 'setup' | 'start' | 'mid' | 'postplant'
-export type Moment = 'rush' | 'firstblood' | 'clutch'
+export type Stage = 'setup' | 'start' | 'mid' | 'late' | 'postplant'
+export type Moment = 'clutch' | 'overtime' | 'rush' | 'firstblood'
 export type Phase = Stage | Moment
 type Counts = Partial<Record<Phase | 'fb-up' | 'fb-down', number>>
 
@@ -191,8 +192,8 @@ export const TACTIC_MAPS: readonly TacticMapOption[] = [
 
 const ABILITIES: Readonly<Record<string, { name: string; kind: string }>> = abilityInfo
 
-export const STAGES: readonly Stage[] = ['setup', 'start', 'mid', 'postplant']
-export const MOMENTS: readonly Moment[] = ['rush', 'firstblood', 'clutch']
+export const STAGES: readonly Stage[] = ['setup', 'start', 'mid', 'late', 'postplant']
+export const MOMENTS: readonly Moment[] = ['clutch', 'overtime', 'rush', 'firstblood']
 
 /** A phase needs this many uses at a spot before the spot is listed under it. */
 export const MIN_PHASE_USES = 5
@@ -200,17 +201,22 @@ export const MIN_PHASE_USES = 5
 export const MIN_RECOMMEND_USES = 8
 /** A moment stands out when it is this much more common than usual. */
 const STANDOUT = 1.25
-const ROUND_SECONDS = 100
+export const ROUND_SECONDS = 100
+/** Where round start ends and time end begins, in seconds. Same as build_tactics.py. */
+export const START_ENDS = 15
+export const LATE_BEGINS = 70
 
 export function phaseLabel(phase: Phase, side: Side): string {
   switch (phase) {
-    case 'setup': return 'Before round'
+    case 'setup': return 'Preparing'
     case 'start': return 'Round start'
-    case 'mid': return 'Mid-round'
-    case 'postplant': return side === 'attack' ? 'After plant' : 'Retake'
+    case 'mid': return 'Mid round'
+    case 'late': return 'Time end'
+    case 'postplant': return 'Bomb planted'
     case 'rush': return side === 'attack' ? 'Team rush' : 'Enemy rush'
     case 'firstblood': return 'After first blood'
-    case 'clutch': return 'Clutch'
+    case 'clutch': return 'Clutch time'
+    case 'overtime': return 'Overtime'
   }
 }
 
@@ -218,11 +224,13 @@ export function phaseHint(phase: Phase): string {
   switch (phase) {
     case 'setup': return 'Barriers still up'
     case 'start': return 'First 15 s'
-    case 'mid': return 'No plant yet'
+    case 'mid': return '1:25 to 0:30, no plant yet'
+    case 'late': return 'Last 30 s, no plant yet'
     case 'postplant': return 'Spike is down'
     case 'rush': return '3 or more run in together'
     case 'firstblood': return '10 s after the first kill'
     case 'clutch': return 'Last one alive'
+    case 'overtime': return 'After 12-12'
   }
 }
 
@@ -284,14 +292,15 @@ export function topAgents(map: MapTactics, side: Side): readonly string[] {
   return [...uses].sort((a, b) => b[1] - a[1]).slice(0, ROSTER_SIZE).map(([id]) => id)
 }
 
-/** Every ability of an agent in the data for this map, most used first. */
+/** An agent's abilities: the ones pros use on this map first, most used first. */
 export function abilitiesOf(map: MapTactics, agent: string): readonly string[] {
   const uses = new Map<string, number>()
   for (const [key, b] of Object.entries(map.baselines)) {
     const [a, , ability] = key.split('|') as [string, string, string]
     if (a === agent) uses.set(ability, (uses.get(ability) ?? 0) + b.n)
   }
-  return [...uses].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+  const used = [...uses].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+  return [...new Set([...used, ...(AGENT_SKILLS[agent] ?? [])])]
 }
 
 /** Only the combos a roster can run together. */
@@ -359,9 +368,25 @@ export function phaseTime(phase: Phase, seconds: number): string {
 export function markerTime(t: Tactic, phase: Phase | null): string | null {
   const shown = phase ?? mainStage(t)
   if (shown === 'setup') return 'Pre'
-  if (phase === null && shown !== 'postplant' && t.timing !== null) return clock(t.timing.median)
-  const median = t.times[shown]?.[1]
-  return median === undefined ? null : phaseTime(shown, median)
+  const seconds = markerSeconds(t, phase)
+  return seconds === null ? null : phaseTime(shown, seconds)
+}
+
+/** Seconds behind `markerTime`: into the round, or since the plant. */
+export function markerSeconds(t: Tactic, phase: Phase | null): number | null {
+  const shown = phase ?? mainStage(t)
+  if (shown === 'setup') return null
+  if (phase === null && shown !== 'postplant' && t.timing !== null) return t.timing.median
+  return t.times[shown]?.[1] ?? null
+}
+
+/** The phase whose colour a marker's time gets. */
+export function markerPhase(t: Tactic, phase: Phase | null): Phase {
+  if (phase !== null) return phase
+  const stage = mainStage(t)
+  const seconds = markerSeconds(t, null)
+  if (stage === 'setup' || stage === 'postplant' || seconds === null) return stage
+  return seconds <= START_ENDS ? 'start' : seconds >= LATE_BEGINS ? 'late' : 'mid'
 }
 
 export interface TimelineStep {

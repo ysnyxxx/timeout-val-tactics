@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  agentTimeline, clock, filterTactics, mainStage, markerTime, MOMENTS, offsetText, phaseTime, phaseGuide, spreadPoints, STAGES, standoutMoments, TACTIC_MAPS, toMap,
+  agentTimeline, clock, filterTactics, mainStage, markerPhase, markerSeconds, markerTime, MOMENTS, offsetText, phaseTime, phaseGuide, spreadPoints, STAGES, standoutMoments, TACTIC_MAPS, toMap,
 } from '../tactics.ts'
 
 const maps = await Promise.all(TACTIC_MAPS.flatMap((m) => (m.load === null ? [] : [m.load()])))
@@ -64,13 +64,26 @@ describe.each(maps)('shipped tactics data: $name', (map) => {
         expect(from).toBeLessThanOrEqual(median)
         expect(median).toBeLessThanOrEqual(to)
         if (phase === 'start') expect(to).toBeLessThanOrEqual(15)
-        if (phase === 'mid') expect(from).toBeGreaterThanOrEqual(15)
+        if (phase === 'mid') {
+          expect(from).toBeGreaterThanOrEqual(15)
+          expect(to).toBeLessThanOrEqual(70)
+        }
+        if (phase === 'late') expect(from).toBeGreaterThanOrEqual(70)
       }
     }
   })
 
   it('has a time for every marker', () => {
     for (const t of TACTICS) expect(markerTime(t, null)).toMatch(/^(Pre|\d:\d\d|\+\d+ s)$/)
+  })
+
+  it('colours a time by the phase that time falls in', () => {
+    for (const t of TACTICS) {
+      const s = markerSeconds(t, null)
+      const p = markerPhase(t, null)
+      if (p === 'start') expect(s ?? 0).toBeLessThanOrEqual(15)
+      if (p === 'late') expect(s ?? 99).toBeGreaterThanOrEqual(70)
+    }
   })
 
   it('has unique ids', () => {

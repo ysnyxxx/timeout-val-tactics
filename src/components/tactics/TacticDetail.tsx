@@ -58,13 +58,13 @@ export function TacticDetail({ map, tactic: t, comboIndex, onCombo, onBack, onAd
         <h3 className="panel__title"><Clock size={12} /> When</h3>
         <div className="tac-tags">
           {best.map((p) => (
-            <span key={p} className="tac-tag" title={phaseHint(p)}><GameIcon name={p} size={14} /> {phaseLabel(p, t.side)}</span>
+            <span key={p} className="tac-tag" data-phase={p} title={phaseHint(p)}><GameIcon name={p} size={14} /> {phaseLabel(p, t.side)}</span>
           ))}
         </div>
         {timing !== null && <p className="tac-lead">{timing}</p>}
         <div className="tac-bars">
           {STAGES.map((s) => (
-            <div key={s} className="tac-bar" title={phaseHint(s)}>
+            <div key={s} className="tac-bar" data-phase={s} title={phaseHint(s)}>
               <span><GameIcon name={s} size={13} /> {phaseLabel(s, t.side)}</span>
               <i><b style={{ width: pct(phaseShare(t, s)) }} /></i>
               <span className="mono">{pct(phaseShare(t, s))}</span>

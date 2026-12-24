@@ -28,6 +28,7 @@ MIN_CASTS, MIN_SERIES, MAX_SPOTS = 12, 6, 6
 RADIUS_M = 3.5          # casts grouped into one spot
 AIM_WEIGHT = 4.0        # 35 degrees of aim difference counts like 2.4 m
 ROUND_START_S = 15
+TIME_END_S = 70          # the last 30 s of a 100 s round
 FIRST_BLOOD_S = 10
 RUSH_SPEED = 4.0        # m/s over the last 2 s; walking is slower
 RUSH_PLAYERS, RUSH_RANGE_M = 3, 25
@@ -81,6 +82,15 @@ ABILITIES = {
     "steel-garden": ("Steel Garden", "control"),
     "saturate": ("Saturate", "control"), "convergent-paths": ("Convergent Paths", "control"),
     "blindside": ("Blindside", "flash"), "fakeout": ("Fakeout", "flash"),
+    # No pro spots in the data, but players can place them.
+    "regrowth": ("Regrowth", "support"), "trailblazer": ("Trailblazer", "recon"),
+    "guiding-light": ("Guiding Light", "flash"),
+    "chokehold": ("Chokehold", "control"), "crosscut": ("Crosscut", "support"), "interceptor": ("Interceptor", "trap"),
+    "m-pulse": ("M-pulse", "control"), "waveform": ("Waveform", "smoke"), "bassquake": ("Bassquake", "control"),
+    "flashbulb": ("Flashbulb", "flash"), "displacement": ("Displacement", "control"),
+    "suspension": ("Suspension", "control"),
+    "blast-pack": ("Blast Pack", "damage"), "showstopper": ("Showstopper", "damage"),
+    "viper's-pit": ("Viper's Pit", "smoke"), "cosmic-divide": ("Cosmic Divide", "wall"),
 }
 # Targeted on the map screen, so the caster's aim says nothing.
 NO_AIM = {"dark-cover", "sky-smoke", "ruse", "nebula-dissipate", "gravity-well", "nova-pulse",
@@ -109,7 +119,10 @@ def at(track, t):
 rounds = [r for r in pickle.load(open(EXTRACT, "rb"))
           if r["live"] and r["end"] and set(r["sides"].values()) == {"attacker", "defender"}]
 casts, by_round = [], []
+played = collections.Counter()  # finished rounds so far in each game
 for ri, r in enumerate(rounds):
+    overtime = played[r["gid"]] >= 24
+    played[r["gid"]] += 1
     players = {p: v for p, v in r["pl"].items() if (r["gid"], p) in active}
     side_of = {p: r["sides"].get(v[1]) for p, v in players.items()}
     kills = [k for k in r["kills"] if k[2] in players]
@@ -142,7 +155,8 @@ for ri, r in enumerate(rounds):
                     running += 1
         planted = r["plant"] is not None and t >= r["plant"][0]
         when = {"setup" if setup else "postplant" if planted
-                else "start" if t - r["live"] <= ROUND_START_S else "mid"}
+                else "start" if t - r["live"] <= ROUND_START_S
+                else "late" if t - r["live"] >= TIME_END_S else "mid"}
         if running >= RUSH_PLAYERS and not planted:
             when.add("rush")
         if kills and 0 <= t - kills[0][0] <= FIRST_BLOOD_S:
@@ -150,6 +164,8 @@ for ri, r in enumerate(rounds):
             when.add("fb-up" if side_of.get(kills[0][2]) != side else "fb-down")
         if len(mates) == 1:
             when.add("clutch")
+        if overtime:
+            when.add("overtime")
         after = [k for k in kills if t < k[0] <= t + OUTCOME_S]
         rows.append(dict(
             ri=ri, sid=r["sid"], gid=r["gid"], event=r["event"], t=t, clock=t - r["live"], pid=p, team=team,
@@ -207,7 +223,7 @@ def outcome(rows):
             "lossPct": pct(sum(c["loss"] for c in live), len(live))}
 
 
-WHEN = ["setup", "start", "mid", "postplant", "rush", "firstblood", "fb-up", "fb-down", "clutch"]
+WHEN = ["setup", "start", "mid", "late", "postplant", "rush", "firstblood", "fb-up", "fb-down", "clutch", "overtime"]
 counts = lambda rows: {w: n for w in WHEN if (n := sum(w in c["when"] for c in rows))}
 
 
@@ -223,7 +239,7 @@ def phase_times(rows):
     """Quartiles of when a spot is used in each phase: seconds into the round,
     or seconds since the plant for "postplant". Setup has no useful time."""
     out = {}
-    for w in ("start", "mid", "postplant", "rush", "firstblood", "clutch"):
+    for w in ("start", "mid", "late", "postplant", "rush", "firstblood", "clutch", "overtime"):
         key = "sinceplant" if w == "postplant" else "clock"
         # A moment can also happen after the plant, which runs on another clock.
         t = [c[key] for c in rows if w in c["when"] and not c["setup"] and (c["sinceplant"] is not None) == (w == "postplant")]

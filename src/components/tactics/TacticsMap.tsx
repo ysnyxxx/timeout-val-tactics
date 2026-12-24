@@ -1,18 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import type { Aim, MapTactics, Phase, Tactic } from '../../data/tactics.ts'
-import { abilityName, agentName, markerTime, spreadPoints, toMap } from '../../data/tactics.ts'
+import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } from '../../data/tactics.ts'
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
 import { AbilityMark } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
+import type { SkyPlace } from '../../engine/sky.ts'
+import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
+import { proUse } from '../../engine/cast.ts'
 import type { ReachMap } from '../../engine/reach.ts'
-import type { PlanItem } from './plan.ts'
-import { planAngle } from './plan.ts'
+import { distance } from '../../engine/reach.ts'
+import type { LineMark, Mark, MarkPart } from './board.ts'
+import { simplify } from './board.ts'
+import { LineShape, MarkView } from './MarkLayer.tsx'
+import type { PlanEnd, PlanItem } from './plan.ts'
 import { PlanMarker } from './PlanMarker.tsx'
-import { FlashLayer, ReachArea } from './ReachLayer.tsx'
+import { CastLayer, ReachArea, SkyLayer } from './ReachLayer.tsx'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
 import { MapBase, MapLabels } from '../map/MapBase.tsx'
 
@@ -50,16 +56,16 @@ export function AbilityBadge({ ability, x, y, color }: {
   )
 }
 
-/** The usual time in the round, under a marker. */
-function TimeTag({ text, y, color }: {
+/** The usual time in the round, under a marker, in the colour of its phase. */
+function TimeTag({ text, y, phase }: {
   readonly text: string
   readonly y: number
-  readonly color: string
+  readonly phase: Phase
 }) {
   const width = text.length * 7 + 7
   return (
-    <g transform={`translate(0 ${y})`}>
-      <rect x={-width / 2} y="-8" width={width} height="16" rx="4" fill="#0b0f18" stroke={color} strokeWidth="1" />
+    <g transform={`translate(0 ${y})`} data-phase={phase}>
+      <rect x={-width / 2} y="-8" width={width} height="16" rx="4" fill="var(--phase)" stroke="#0b0f18" strokeWidth="1.5" />
       <text className="tac-time" y="4.3" textAnchor="middle">{text}</text>
     </g>
   )
@@ -89,11 +95,21 @@ interface TacticsMapProps {
   readonly hoveredId: string | null
   readonly view: ReturnType<typeof useViewport>
   readonly reach: ReachMap
+  readonly places: readonly SkyPlace[]
   /** Skills the user placed. */
   readonly plan: readonly PlanItem[]
   readonly planId: string | null
   readonly onPlan: (id: string | null) => void
-  readonly onPlanMove: (id: string, end: 'from' | 'to', point: Vec2) => void
+  readonly onPlanMove: (id: string, end: PlanEnd, point: Vec2, first: boolean) => void
+  readonly marks: readonly Mark[]
+  readonly markId: string | null
+  readonly onMark: (id: string) => void
+  readonly onMarkMove: (id: string, part: MarkPart, to: Vec2, by: Vec2, first: boolean) => void
+  /** Deletes a mark or a placed skill. */
+  readonly onDelete: (id: string) => void
+  /** A line tool is picked; dragging draws instead of moving the map. */
+  readonly drawing: Pick<LineMark, 'arrow' | 'dashed'> | null
+  readonly onDraw: (points: readonly Vec2[]) => void
   /** A skill is waiting for a place; the next click on the map gives it. */
   readonly placing: boolean
   readonly onPlace: (point: Vec2) => void
@@ -106,6 +122,7 @@ export function TacticsMap(props: TacticsMapProps) {
   const layerRef = useRef<SVGGElement | null>(null)
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const panned = useRef(false)
+  const [stroke, setStroke] = useState<readonly Vec2[] | null>(null)
 
   // Markers grow more slowly than the map, so zooming in separates crowded ones.
   const size = view.viewport.scale ** -0.6
@@ -119,6 +136,10 @@ export function TacticsMap(props: TacticsMapProps) {
   const partner = combo?.at ? toMap(map.geometry, combo.at) : null
   // Once picked, a marker sits on its exact position instead of its nudged one.
   const origin = selected === null ? null : toMap(map.geometry, selected.pos)
+  const use = useMemo(
+    () => (selected === null ? null : proUse(ABILITY_REACH[selected.ability]!, toMap(map.geometry, selected.pos), aimAngle(selected), props.reach.metre)),
+    [selected, map, props.reach],
+  )
   // A teammate standing on the same spot still needs its own marker.
   const partnerPoint =
     partner === null || origin === null
@@ -152,7 +173,13 @@ export function TacticsMap(props: TacticsMapProps) {
   }, [zoomIn, zoomOut])
 
   const active = props.plan.find((item) => item.id === props.planId) ?? null
-  const dim = selected !== null || active !== null || props.placing
+  const dim = selected !== null || active !== null || props.markId !== null || props.placing || props.drawing !== null
+  const markView = (mark: Mark) => (
+    <MarkView
+      key={mark.id} mark={mark} active={mark.id === props.markId} size={size} toMapPoint={toMapPoint}
+      onPick={props.onMark} onMove={props.onMarkMove} onDelete={props.onDelete}
+    />
+  )
 
   // Draw the selected marker last so nothing covers it.
   const order = tactics.map((_, i) => i).sort((a, b) => Number(a === selectedIndex) - Number(b === selectedIndex))
@@ -161,14 +188,25 @@ export function TacticsMap(props: TacticsMapProps) {
     <div className="canvas-wrap">
       <svg
         ref={svgRef}
-        className={`canvas-svg tac-svg${props.placing ? ' tac-svg--placing' : ''}`}
+        className={`canvas-svg tac-svg${props.placing || props.drawing !== null ? ' tac-svg--placing' : ''}`}
         viewBox={`0 0 ${MAP_SIZE} ${MAP_SIZE}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={(event) => {
+          if (props.drawing !== null) {
+            if (event.button !== 0) return
+            event.currentTarget.setPointerCapture(event.pointerId)
+            setStroke([toMapPoint(event)])
+            return
+          }
           drag.current = { x: event.clientX, y: event.clientY, moved: false }
           view.beginPan(...toUnits(event))
         }}
         onPointerMove={(event) => {
+          if (stroke !== null) {
+            const p = toMapPoint(event)
+            if (distance(stroke.at(-1)!, p) > 3) setStroke([...stroke, p])
+            return
+          }
           const d = drag.current
           if (d === null) return
           if (!d.moved && Math.hypot(event.clientX - d.x, event.clientY - d.y) < 4) return
@@ -177,6 +215,13 @@ export function TacticsMap(props: TacticsMapProps) {
           view.movePan(...toUnits(event))
         }}
         onPointerUp={(event) => {
+          if (stroke !== null) {
+            // A click without a drag draws nothing.
+            const points = simplify(stroke, 5)
+            if (points.length > 1 && distance(points[0]!, points.at(-1)!) + stroke.length > 12) props.onDraw(points)
+            setStroke(null)
+            return
+          }
           const moved = drag.current?.moved === true
           drag.current = null
           panned.current = moved
@@ -185,6 +230,7 @@ export function TacticsMap(props: TacticsMapProps) {
           if (!props.placing && (event.target as Element).closest('.tac-node') === null) onSelect(null)
         }}
         onPointerCancel={() => {
+          setStroke(null)
           drag.current = null
           view.endPan()
         }}
@@ -203,10 +249,10 @@ export function TacticsMap(props: TacticsMapProps) {
           <BlueprintWalls geometry={map.geometry} />
           <MapLabels places={map.places} />
           {origin !== null && selected !== null && (
-            <ReachArea map={props.reach} ability={selected.ability} from={origin} angle={aimAngle(selected)} />
+            <ReachArea map={props.reach} ability={selected.ability} from={origin} />
           )}
           {active !== null && (
-            <ReachArea map={props.reach} ability={active.ability} from={active.from} angle={planAngle(active)} />
+            <ReachArea map={props.reach} ability={active.ability} from={active.from} choice={active.choice} />
           )}
 
           {order.map((i) => {
@@ -278,16 +324,21 @@ export function TacticsMap(props: TacticsMapProps) {
             </g>
           )}
 
-          {origin !== null && selected !== null && (
-            <FlashLayer map={props.reach} ability={selected.ability} from={origin} angle={aimAngle(selected)} size={size} />
-          )}
+          {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
+          {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.places} size={size} />}
+          {props.marks.filter((mark) => mark.kind === 'line').map(markView)}
           {props.plan.map((item) => (
             <PlanMarker
-              key={item.id} item={item} active={item.id === props.planId} size={size} map={props.reach}
-              toMapPoint={toMapPoint} onPick={props.onPlan} onMove={props.onPlanMove}
+              key={item.id} item={item} active={item.id === props.planId} size={size} map={props.reach} places={props.places}
+              toMapPoint={toMapPoint} onPick={props.onPlan} onMove={props.onPlanMove} onDelete={props.onDelete}
               dimmed={(selected !== null || props.planId !== null) && item.id !== props.planId}
             />
           ))}
+
+          {props.marks.filter((mark) => mark.kind !== 'line').map(markView)}
+          {stroke !== null && stroke.length > 1 && props.drawing !== null && (
+            <LineShape line={{ ...props.drawing, points: simplify(stroke, 5) }} size={size} />
+          )}
 
           {/* Times go on top, so a neighbouring marker never hides one. */}
           {order.map((i) => {
@@ -304,7 +355,7 @@ export function TacticsMap(props: TacticsMapProps) {
                 transform={`translate(${p.x} ${p.y}) scale(${size})`}
                 onClick={() => !props.placing && onSelect(t.id)}
               >
-                <TimeTag text={time} y={markerRadius(t) + 6} color={t.combos.length > 0 ? 'var(--tac-combo)' : 'var(--tac-solo)'} />
+                <TimeTag text={time} y={markerRadius(t) + 6} phase={markerPhase(t, phase)} />
               </g>
             )
           })}

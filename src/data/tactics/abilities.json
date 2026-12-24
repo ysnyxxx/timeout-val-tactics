@@ -27,6 +27,14 @@
   "name": "Barrier Orb",
   "kind": "wall"
  },
+ "bassquake": {
+  "name": "Bassquake",
+  "kind": "control"
+ },
+ "blast-pack": {
+  "name": "Blast Pack",
+  "kind": "damage"
+ },
  "blaze": {
   "name": "Blaze",
   "kind": "wall"
@@ -38,6 +46,10 @@
  "boom-bot": {
   "name": "Boom Bot",
   "kind": "recon"
+ },
+ "chokehold": {
+  "name": "Chokehold",
+  "kind": "control"
  },
  "cloudburst": {
   "name": "Cloudburst",
@@ -51,9 +63,17 @@
   "name": "Convergent Paths",
   "kind": "control"
  },
+ "cosmic-divide": {
+  "name": "Cosmic Divide",
+  "kind": "wall"
+ },
  "cove": {
   "name": "Cove",
   "kind": "smoke"
+ },
+ "crosscut": {
+  "name": "Crosscut",
+  "kind": "support"
  },
  "curveball": {
   "name": "Curveball",
@@ -66,6 +86,10 @@
  "dark-cover": {
   "name": "Dark Cover",
   "kind": "smoke"
+ },
+ "displacement": {
+  "name": "Displacement",
+  "kind": "control"
  },
  "dizzy": {
   "name": "Dizzy",
@@ -85,6 +109,10 @@
  },
  "flash-drive": {
   "name": "FLASH/drive",
+  "kind": "flash"
+ },
+ "flashbulb": {
+  "name": "Flashbulb",
   "kind": "flash"
  },
  "flashpoint": {
@@ -107,6 +135,10 @@
   "name": "Guided Salvo",
   "kind": "damage"
  },
+ "guiding-light": {
+  "name": "Guiding Light",
+  "kind": "flash"
+ },
  "haunt": {
   "name": "Haunt",
   "kind": "recon"
@@ -127,6 +159,10 @@
   "name": "Incendiary",
   "kind": "damage"
  },
+ "interceptor": {
+  "name": "Interceptor",
+  "kind": "trap"
+ },
  "kill-contract": {
   "name": "Kill Contract",
   "kind": "control"
@@ -137,6 +173,10 @@
  },
  "lockdown": {
   "name": "Lockdown",
+  "kind": "control"
+ },
+ "m-pulse": {
+  "name": "M-pulse",
   "kind": "control"
  },
  "meddle": {
@@ -207,6 +247,10 @@
   "name": "Recon Bolt",
   "kind": "recon"
  },
+ "regrowth": {
+  "name": "Regrowth",
+  "kind": "support"
+ },
  "relay-bolt": {
   "name": "Relay Bolt",
   "kind": "control"
@@ -233,6 +277,10 @@
  },
  "shock-bolt": {
   "name": "Shock Bolt",
+  "kind": "damage"
+ },
+ "showstopper": {
+  "name": "Showstopper",
   "kind": "damage"
  },
  "sky-smoke": {
@@ -275,6 +323,10 @@
   "name": "Storm Surge",
   "kind": "control"
  },
+ "suspension": {
+  "name": "Suspension",
+  "kind": "control"
+ },
  "thrash": {
   "name": "Thrash",
   "kind": "control"
@@ -287,6 +339,10 @@
   "name": "Trademark",
   "kind": "trap"
  },
+ "trailblazer": {
+  "name": "Trailblazer",
+  "kind": "recon"
+ },
  "trapwire": {
   "name": "Trapwire",
   "kind": "trap"
@@ -298,6 +354,14 @@
  "undercut": {
   "name": "Undercut",
   "kind": "control"
+ },
+ "viper's-pit": {
+  "name": "Viper's Pit",
+  "kind": "smoke"
+ },
+ "waveform": {
+  "name": "Waveform",
+  "kind": "smoke"
  },
  "wingman": {
   "name": "Wingman",
