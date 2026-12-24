@@ -73,6 +73,6 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | --- | --- |
 | AI watches pro match videos and finds tactics. | ⬜ Not yet. The tactics now come from pro match data, not video. |
 | Short videos that teach how to use each skill. | 🟡 Partly. Each skill can show videos now. We still have to record them. |
-| Run the app on Google Cloud. | 🟡 Partly. One command puts it online. We still have to run it. |
+| Run the app on Google Cloud. | ✅ Built. It is online at https://timeout-ywjweuwysq-as.a.run.app |
 | Store videos, team data and tactics on Google Cloud. | 🟡 Partly. Videos and shared plans get their own storage. Pro team data and pro tactics are inside the app, which runs on Google Cloud. |
-| Share a plan with a link. | ✅ Built. Works once the app is online. |
+| Share a plan with a link. | ✅ Built |

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Lets GitHub update the live app after each merge to main. Safe to run again.
-# Run deploy/go-live.sh first, then: bash deploy/auto-deploy.sh PROJECT_ID [GITHUB_OWNER/REPO]
+# Lets GitHub update the live app after each push to one branch. Safe to run again.
+# Run deploy/go-live.sh first, then: bash deploy/auto-deploy.sh PROJECT_ID [BRANCH] [GITHUB_OWNER/REPO]
 set -euo pipefail
 
-PROJECT_ID="${1:?Usage: bash deploy/auto-deploy.sh PROJECT_ID [GITHUB_OWNER/REPO]}"
-GITHUB_REPO="${2:-ysnyxxx/timeout-val-tactics}"
+PROJECT_ID="${1:?Usage: bash deploy/auto-deploy.sh PROJECT_ID [BRANCH] [GITHUB_OWNER/REPO]}"
+BRANCH="${2:-lim}"
+GITHUB_REPO="${3:-ysnyxxx/timeout-val-tactics}"
 REGION="asia-southeast1"
 SERVICE="timeout"
 POOL="github"
-PROVIDER="github-main"
+PROVIDER="github-branch"
 APP_ACCOUNT="timeout-app@${PROJECT_ID}.iam.gserviceaccount.com"
 
 gcloud() { command gcloud --project "$PROJECT_ID" --quiet "$@"; }
@@ -24,17 +25,24 @@ fi
 echo "Turning on the Google services..."
 gcloud services enable iamcredentials.googleapis.com sts.googleapis.com
 
-echo "Letting the main branch of ${GITHUB_REPO} deploy, without a key..."
+echo "Letting branch ${BRANCH} of ${GITHUB_REPO} deploy, without a key..."
 exists gcloud iam workload-identity-pools describe "$POOL" --location global ||
   gcloud iam workload-identity-pools create "$POOL" --location global
-exists gcloud iam workload-identity-pools providers describe "$PROVIDER" \
-  --location global --workload-identity-pool "$POOL" ||
+CONDITION="assertion.repository == '${GITHUB_REPO}' && assertion.ref == 'refs/heads/${BRANCH}'"
+if exists gcloud iam workload-identity-pools providers describe "$PROVIDER" \
+  --location global --workload-identity-pool "$POOL"; then
+  gcloud iam workload-identity-pools providers update-oidc "$PROVIDER" \
+    --location global \
+    --workload-identity-pool "$POOL" \
+    --attribute-condition "$CONDITION"
+else
   gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" \
     --location global \
     --workload-identity-pool "$POOL" \
     --issuer-uri "https://token.actions.githubusercontent.com" \
     --attribute-mapping "google.subject=assertion.sub,attribute.repository=assertion.repository" \
-    --attribute-condition "assertion.repository == '${GITHUB_REPO}' && assertion.ref == 'refs/heads/main'"
+    --attribute-condition "$CONDITION"
+fi
 
 DEPLOYER="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${GITHUB_REPO}"
 
@@ -47,10 +55,7 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" \
 
 cat <<EOF
 
-Done.
-
-In GitHub, open Settings > Secrets and variables > Actions > Variables.
-Add these two repository variables:
-  GCP_PROJECT_ID                  ${PROJECT_ID}
-  GCP_WORKLOAD_IDENTITY_PROVIDER  projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/providers/${PROVIDER}
+Done. Each push to ${BRANCH} now updates the live app.
+.github/workflows/ci.yml must use this same branch and this provider:
+  projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/providers/${PROVIDER}
 EOF

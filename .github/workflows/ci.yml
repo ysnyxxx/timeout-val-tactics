@@ -3,7 +3,7 @@ name: Check and deploy
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, lim]
 
 permissions:
   contents: read
@@ -35,10 +35,10 @@ jobs:
         if: failure()
         run: docker logs timeout
 
-  # Skipped until the values from deploy/auto-deploy.sh are saved in the repository.
+  # Each push to lim updates the live app. deploy/auto-deploy.sh lets it in, for this branch only.
   deploy:
     needs: check
-    if: github.event_name == 'push' && vars.GCP_PROJECT_ID != ''
+    if: github.repository == 'ysnyxxx/timeout-val-tactics' && github.event_name == 'push' && github.ref == 'refs/heads/lim'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,13 +46,15 @@ jobs:
     concurrency:
       group: deploy
     env:
-      IMAGE: asia-southeast1-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/timeout/app:${{ github.sha }}
+      # These are names, not secrets.
+      GCP_PROJECT_ID: timeout-val-tactics
+      IMAGE: asia-southeast1-docker.pkg.dev/timeout-val-tactics/timeout/app:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
       - uses: google-github-actions/auth@v3
         with:
-          project_id: ${{ vars.GCP_PROJECT_ID }}
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          project_id: ${{ env.GCP_PROJECT_ID }}
+          workload_identity_provider: projects/996389723984/locations/global/workloadIdentityPools/github/providers/github-branch
       - uses: google-github-actions/setup-gcloud@v3
       - name: Upload the image
         run: |
@@ -64,7 +66,7 @@ jobs:
           gcloud run deploy "$SERVICE" \
             --image "$IMAGE" \
             --region "$REGION" \
-            --service-account "timeout-app@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
+            --service-account "timeout-app@$GCP_PROJECT_ID.iam.gserviceaccount.com" \
             --cpu 1 \
             --memory 512Mi \
             --max 3 \

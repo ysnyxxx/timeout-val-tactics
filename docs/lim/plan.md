@@ -11,7 +11,7 @@ The dates below are a first idea. The team can change them.
 ## Where we are
 
 - The maps, agent tactics, skills, round timeline, drawing tools and pro teams are built. They are on branch `lim`, not on `main` yet.
-- The app is not online yet.
+- The app is online at https://timeout-ywjweuwysq-as.a.run.app, from branch `lim`.
 - The Sandbox screen still uses example data. The Agent tactics and Teams screens use numbers from real pro matches.
 
 ## What we do next
@@ -30,7 +30,7 @@ The dates below are a first idea. The team can change them.
 
 ### 3. Put the app online (by 2 January)
 
-- [ ] Run the go-live command. The steps are in [deploy.md](../deploy.md).
+- [x] Run the go-live command. The steps are in [deploy.md](../deploy.md).
 - [ ] Open the link on another computer and check that it works.
 
 ### 4. Finish the main missing part (by 6 January)

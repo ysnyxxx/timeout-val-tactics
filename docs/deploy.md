@@ -17,7 +17,19 @@ You need a Google Cloud project with billing on.
 
 If it stops with an error, fix that and run it again. It carries on from there.
 
-## Update the live app
+## Update by itself
+
+Run this once in Cloud Shell:
+
+```sh
+cd ~/timeout-val-tactics && git pull && bash deploy/auto-deploy.sh YOUR_PROJECT_ID
+```
+
+After that, each push to `lim` tests the code and updates the live app. If a test fails, the live app stays as it is. See each update under [Actions](https://github.com/ysnyxxx/timeout-val-tactics/actions). No Google key is saved in GitHub, and no other branch can update the app.
+
+To use `main` later, run the script again with `main` at the end, and change `refs/heads/lim` in `.github/workflows/ci.yml`. For another Google project, change the project values in that file too.
+
+## Update by hand
 
 ```sh
 cd ~/timeout-val-tactics && git pull && bash deploy/go-live.sh YOUR_PROJECT_ID
@@ -39,15 +51,6 @@ Open the videos link the script shows, then drag your files in. Use `.mp4` or `.
 ## Shared plans
 
 **Share this plan** makes a link to one map and side. Anyone with the link can see it. Google deletes it after 90 days.
-
-## Update by itself after each merge (optional)
-
-This needs an admin of the GitHub repository, and the app must be live.
-
-1. In Cloud Shell, run `bash deploy/auto-deploy.sh YOUR_PROJECT_ID`.
-2. In GitHub, open **Settings > Secrets and variables > Actions > Variables**. Add the two values it prints.
-
-Each merge to `main` then updates the app. No Google key is saved in GitHub, and only `main` can deploy.
 
 ## Cost
 
