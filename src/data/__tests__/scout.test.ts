@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+
+import type { ScoutFilter, TeamScout } from '../scout.ts'
+import {
+  agentRounds, evidence, groupOf, gunReport, GUNS, heatCells, ideas, insights, isOwnTeam, loadScout, SCOUT_TEAMS, share, spotCounts,
+  spotPoint, spotsAimedAt, sureShare,
+} from '../scout.ts'
+import { TACTIC_MAPS } from '../tactics.ts'
+import { heatGrid } from '../../components/scout/heat.ts'
+
+const files = await Promise.all(SCOUT_TEAMS.map((t) => loadScout(t.id)))
+const SIDES = ['attack', 'defense'] as const
+const ALL: ScoutFilter = { side: 'defense', show: 'all', ability: null, player: null, agent: null, window: null }
+
+const everySlice = (file: TeamScout) => Object.values(file.maps).flatMap((data) =>
+  [data.all, ...data.patches.map((p) => p.data), ...data.comps.map((c) => c.data)].map((slice) => ({ data, slice })))
+
+describe('shipped scouting data', () => {
+  it('has rivals and Cloud9 itself, each with enough maps', () => {
+    expect(SCOUT_TEAMS.length).toBeGreaterThan(40)
+    expect(SCOUT_TEAMS.filter(isOwnTeam).map((t) => t.name).sort()).toEqual(['Cloud9', 'Cloud9 GC'])
+    for (const t of SCOUT_TEAMS) for (const [, played] of t.maps) expect(played, t.name).toBeGreaterThanOrEqual(4)
+  })
+
+  it('carries no match, round or time record, and no spot seen once', () => {
+    for (const file of files) {
+      expect(JSON.stringify(file)).not.toMatch(/series_?id|game_?id|player_?id|occurred|\d{4}-\d\d-\d\d/i)
+      for (const { slice } of everySlice(file)) {
+        expect(slice.maps).toBeGreaterThanOrEqual(3)
+        for (const u of slice.uses) for (const spot of u[5]) expect(spot[1]).toBeGreaterThanOrEqual(2)
+        for (const g of slice.guns) for (const spot of g[10]) expect(spot[1]).toBeGreaterThanOrEqual(2)
+      }
+    }
+  })
+
+  it('never counts more rounds than were played', () => {
+    for (const file of files) {
+      for (const { data, slice } of everySlice(file)) {
+        for (const [side, player, agent, , used, spots] of slice.uses) {
+          const played = agentRounds(slice, side, player, agent)
+          expect(used).toBeLessThanOrEqual(played)
+          for (const [, rounds, won, ...windows] of spots as readonly number[][]) {
+            expect(rounds).toBeLessThanOrEqual(used)
+            expect(won).toBeLessThanOrEqual(rounds!)
+            expect(Math.max(...windows)).toBeLessThanOrEqual(rounds!)
+          }
+        }
+        for (const side of SIDES) {
+          for (const { id } of GUNS) {
+            const r = gunReport(data, slice, id, { ...ALL, side })
+            expect(r.had).toBeLessThanOrEqual(r.rounds)
+            expect(r.hadWhenPaying).toBeLessThanOrEqual(r.couldPay)
+            expect(r.newHolder).toBeLessThanOrEqual(r.carried)
+            for (const h of r.holders) {
+              expect(h.bought + h.kept).toBe(h.rounds)
+              for (const w of h.windows) {
+                expect(w.rounds).toBeLessThanOrEqual(w.of)
+                expect(w.forward).toBeLessThanOrEqual(w.of)
+              }
+            }
+          }
+        }
+      }
+    }
+  })
+})
+
+describe('filters', () => {
+  const leviatan = files[SCOUT_TEAMS.findIndex((t) => t.name === 'Leviatán Esports')]!.maps.haven!
+
+  it('narrow the list and the heat by type, skill, player and time', () => {
+    const all = spotCounts(leviatan, leviatan.all, ALL)
+    const traps = spotCounts(leviatan, leviatan.all, { ...ALL, show: 'trap' })
+    expect(traps.length).toBeGreaterThan(0)
+    expect(traps.length).toBeLessThan(all.length)
+    expect(traps.every((s) => groupOf(s.ability!) === 'trap')).toBe(true)
+    const [first] = traps
+    const one = spotCounts(leviatan, leviatan.all, { ...ALL, show: 'trap', ability: first!.ability, player: first!.player })
+    expect(one.every((s) => s.ability === first!.ability && s.player === first!.player)).toBe(true)
+    const early = { ...ALL, show: 'trap', window: 0 } as const
+    const total = (f: ScoutFilter) => heatCells(leviatan.all, f).reduce((sum, c) => sum + c.rounds, 0)
+    expect(total(early)).toBeGreaterThan(0)
+    expect(total(early)).toBeLessThan(total({ ...early, window: null }))
+  })
+
+  it('ranks a sure habit above a lucky one', () => {
+    expect(sureShare(60, 70)).toBeGreaterThan(sureShare(3, 3))
+    expect(sureShare(0, 0)).toBe(0)
+    expect(evidence(19)).toBe('low')
+    expect(evidence(40)).toBe('good')
+  })
+
+  it('draws the hottest point where the most rounds are', async () => {
+    const map = await TACTIC_MAPS.find((m) => m.id === 'haven')!.load!()
+    const grid = heatGrid([{ pos: [3000, -6000], rounds: 9 }, { pos: [6000, -9000], rounds: 2 }], map.geometry, 100)
+    expect(Math.max(...grid)).toBe(1)
+    expect(heatGrid([], map.geometry, 10).every((v) => v === 0)).toBe(true)
+  })
+})
+
+describe('insights and ideas', () => {
+  it('give every team at least one habit with numbers, and one thing to do', async () => {
+    for (const [i, team] of SCOUT_TEAMS.entries()) {
+      for (const [id] of team.maps) {
+        const map = await TACTIC_MAPS.find((m) => m.id === id)!.load!()
+        const data = files[i]!.maps[id]!
+        for (const side of SIDES) {
+          const found = insights(data, data.all, { ...ALL, side })
+          expect(found.length, `${team.name} ${id} ${side}`).toBeGreaterThan(0)
+          for (const insight of found) {
+            expect(insight.proof).toMatch(/\d/)
+            expect(insight.basis).toBeGreaterThan(0)
+            expect(insight.text + insight.proof).not.toMatch(/undefined|NaN|null/)
+            if (insight.spot !== null) {
+              expect(share(insight.spot)).toBeLessThanOrEqual(1)
+              const at = spotPoint(map, data.all, side, insight.spot)
+              expect(Number.isFinite(at.x + at.y)).toBe(true)
+            }
+            for (const idea of ideas({ data, slice: data.all, map, side, insight, own: isOwnTeam(team) })) {
+              expect(idea.text + idea.proof).not.toMatch(/undefined|NaN|null/)
+              if (idea.tactic !== null) expect(idea.tactic.side).not.toBe(side)
+            }
+          }
+        }
+      }
+    }
+  })
+
+  it('only offers pro spots that aim over the target', async () => {
+    const map = await TACTIC_MAPS.find((m) => m.id === 'haven')!.load!()
+    const garage = map.places.find((p) => p.name === 'C Garage')!.position
+    const found = spotsAimedAt(map, 'attack', garage, ['recon', 'damage'])
+    expect(found.length).toBeGreaterThan(0)
+    expect(found.every((t) => t.aim !== null && t.side === 'attack')).toBe(true)
+  })
+})

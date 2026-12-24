@@ -17,7 +17,8 @@ export function HelpModal({ onClose }: { readonly onClose: () => void }) {
       <section>
         <h3 className="panel__title">How to use</h3>
         <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
-          <li>Pick the enemy team, side and site at the top.</li>
+          <li><strong>Scout</strong>: pick a team and a map. The cards say what they do most and what to do about it.</li>
+          <li><strong>Sandbox</strong>: pick the enemy team, side and site at the top.</li>
           <li>Load a setup, or pick a skill and click the map.</li>
           <li>Drag the smoke to block the red OP view.</li>
           <li>Hold <strong>Hold to compare</strong> to see it without your smoke.</li>

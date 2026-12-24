@@ -13,6 +13,7 @@ import { SandboxView } from './components/sandbox/SandboxView.tsx'
 import type { TacticsStart } from './components/tactics/TacticsView.tsx'
 import { TacticsView } from './components/tactics/TacticsView.tsx'
 import { TeamsView } from './components/teams/TeamsView.tsx'
+import { ScoutView } from './components/scout/ScoutView.tsx'
 import { TimeoutMode } from './components/timeout/TimeoutMode.tsx'
 import { DataSourceModal } from './components/modals/DataSourceModal.tsx'
 import { HelpModal } from './components/modals/HelpModal.tsx'
@@ -29,7 +30,7 @@ export default function App() {
   const [workspace, setWorkspace] = useState<Workspace>(() => {
     if (LINKED_PLAN !== null) return 'tactics'
     const hash = window.location.hash.slice(1)
-    return hash === 'tactics' || hash === 'teams' ? hash : 'sandbox'
+    return hash === 'tactics' || hash === 'teams' || hash === 'sandbox' ? hash : 'scout'
   })
   const [tacticsStart, setTacticsStart] = useState<TacticsStart | null>(null)
   const [cloud, setCloud] = useState<Cloud>(NO_CLOUD)
@@ -138,6 +139,16 @@ export default function App() {
           cloud={cloud}
           shared={shared}
           onCloseShared={closeShared}
+        />
+      )}
+      {workspace === 'scout' && (
+        <ScoutView
+          onOpenTactics={(start, ourSide) => {
+            if (shared !== null) closeShared()
+            setSide(ourSide)
+            setTacticsStart(start)
+            setWorkspace('tactics')
+          }}
         />
       )}
       {workspace === 'teams' && (

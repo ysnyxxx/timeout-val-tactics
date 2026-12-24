@@ -177,7 +177,7 @@ export function radToDeg(rad: number): number {
 
 /** Which side our team is playing. */
 /** The screens in the top bar. */
-export type Workspace = 'sandbox' | 'tactics' | 'teams'
+export type Workspace = 'scout' | 'sandbox' | 'tactics' | 'teams'
 
 export type Side = 'attack' | 'defense'
 

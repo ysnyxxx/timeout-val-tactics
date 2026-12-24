@@ -57,6 +57,8 @@ import { TacticDetail } from './TacticDetail.tsx'
 export interface TacticsStart {
   readonly mapId: string
   readonly roster: readonly string[]
+  /** A pro spot to open on that map. */
+  readonly tacticId?: string
 }
 
 interface TacticsViewProps {
@@ -165,6 +167,7 @@ export function TacticsView({ side, start, cloud, shared, onCloseShared }: Tacti
       showPros={showPros} onShowPros={setShowPros}
       onBoard={(change) => setBoards((all) => ({ ...all, [key]: change(all[key] ?? EMPTY_BOARD) }))}
       cloud={cloud}
+      firstId={start !== null && start.mapId === map.id ? (start.tacticId ?? null) : null}
       shareText={writeShared({ side, saved: { mapId: map.id, roster: team, showPros, boards: { [key]: board } } })}
       notice={shared !== null && (
         <SharedNotice
@@ -219,9 +222,11 @@ interface LoadedTacticsProps {
   readonly shareText: string
   /** Shown first when this is a shared plan, which is not saved here. */
   readonly notice: ReactNode
+  /** The pro spot to open with. */
+  readonly firstId: string | null
 }
 
-function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros, cloud, shareText, notice }: LoadedTacticsProps) {
+function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros, cloud, shareText, notice, firstId }: LoadedTacticsProps) {
   const view = useViewport(MAP_SIZE)
   const { plan, marks } = board
   /** Changes the board; pass `remember` false for the later steps of one drag. */
@@ -243,7 +248,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const [dragging, setDragging] = useState(false)
   const pointRef = useRef<PointOnMap | null>(null)
   const [combosOnly, setCombosOnly] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(firstId)
   const [comboIndex, setComboIndex] = useState(0)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [armed, setArmed] = useState<Armed | null>(null)

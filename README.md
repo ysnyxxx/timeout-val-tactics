@@ -19,7 +19,8 @@ A pro VALORANT coach gets **60 seconds** in a tactical timeout. Not 15 spreadshe
 tabs. Most scouting tools hand you a static dark-mode chart and leave the thinking
 to you — at the exact moment you have no time to think.
 
-TIMEOUT is two tools that share one engine.
+TIMEOUT is a pre-match sandbox and a match-day HUD that share one engine, plus a
+Scout screen built on real pro match data.
 
 ### 1. Pre-Match Sandbox — "what if I smoke here?"
 
@@ -39,6 +40,39 @@ One click from the sandbox into a zero-scroll, high-contrast screen built to be
 read at arm's length under pressure. Three clicks (Side → Loss Reason →
 Adjustment) produce a bold route arrow, two numbered utility marks, one warning
 X, and a **10-second spoken IGL script** with one-click copy.
+
+---
+
+### 3. Scout: one opponent, read in a minute
+
+Open the app and pick a team, a map and a side. The screen shows what that team
+does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
+
+| The category asks for | Where it is |
+| --- | --- |
+| Where abilities are used, traps first | Heatmap and spot list: Traps, Recon, Smokes, Stall, Flashes |
+| Operator and Odin: who, how often, where, when | Has it, has it when they can pay, wins with and without, changes hands, usual place and "far forward" for each part of the round |
+| Filters | Team, map, side, player, agent, skill, weapon, time in the round, and patch or line-up |
+| Density and hard numbers | Light to dark heat, plus `47/69` on the map |
+| Evidence | Every card shows rounds out of rounds and a Good data / Some data / Few rounds label |
+| Anti-strats | "What Cloud9 can do": a pro spot that aims at the trap or Operator, opened on the tactics map, and the sites where they win fewest rounds after a plant |
+| Self-scouting | Pick **Cloud9** or **Cloud9 GC** to see what others can read in us |
+
+Two examples from the data:
+
+- **Leviatán, Haven defense:** tex places Cypher's Trapwire from C Garage in **47 of 69 rounds (68%)**.
+- **G2, Lotus defense:** JAWGEMO holds the Operator at A Main in **10 of 27 rounds (37%)** in the first 20 s,
+  and in **0 of 21** at 20-40 s.
+
+How it is counted (`scripts/build_scout.py`):
+
+- Rounds, not casts. Two trapwires at one place in one round count once.
+- A place is where the player **stood**. GRID has no landing location, so we don't show one.
+- Before the round, only the last placement counts, because traps get picked up and moved.
+- The Operator and Odin are read when the barriers drop. The feed has no gun pick-ups during the round.
+- "Far forward" means closer to the enemy than two in three pro holders of that gun at that time.
+- A spot needs 2 or more rounds, a patch or line-up 3 or more maps, a team 4 or more maps on that map.
+- VCT data ends in August 2025. Game Changers data runs into 2026. It is the hackathon's GRID data for 7 maps and 53 teams.
 
 ---
 
@@ -133,11 +167,13 @@ Where the map, icons and sample data come from:
   [Icarus](https://github.com/SunkenInTime/icarus)** (Apache-2.0, Copyright 2026
   Dara Adedeji). See [`NOTICE`](./NOTICE). They are vectors in a 1000×1000
   space, calibrated so GRID positions can be plotted with `gridToMap`. The map
-  design belongs to Riot Games. There are **no image files and no agent
-  portraits**.
+  design belongs to Riot Games. Agent and ability pictures also belong to Riot
+  Games. See [`NOTICE`](./NOTICE).
 - Icons are [lucide-react](https://lucide.dev/) (ISC).
-- All in-app match data is **synthetic**, labelled `Sample Team A/B` with `SMPL-*`
-  handles so it cannot be mistaken for real match data.
+- **Sandbox and Timeout** use **synthetic** match data, labelled `Sample Team A/B` with
+  `SMPL-*` handles so it cannot be mistaken for real match data.
+- **Scout, Agent tactics and Teams** use totals counted from the hackathon's GRID data.
+  They hold no match, round, exact time or exact position.
 
 Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
 stays under Apache-2.0 — see [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
@@ -209,7 +245,7 @@ button in TIMEOUT performs its real state change — there are no mock controls.
 | **Timeout sound toggle** | Zero judging value; a coach's timer is already audible in the room. |
 | **Auto-Switch Plan B** | Doubles the authored callout content for a marginal gain. |
 | **Export share link** | PNG + text brief already cover handoff. URL state encoding is a rabbit hole. |
-| **Multi-map support** | One map done honestly, with real elevation handling, beats seven done shallowly. |
+| **Multi-map support in the Sandbox** | One map done honestly, with real elevation handling, beats seven done shallowly. Scout and Agent tactics cover seven maps. |
 
 What we spent that time on instead: the elevation-honesty guard, the sample-size
-refusal states, the GRID schema validator, and 66 unit tests.
+refusal states, the GRID schema validator, and the unit tests.

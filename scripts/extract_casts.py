@@ -16,6 +16,11 @@ event={r['series_id']:r['event'] for r in csv.DictReader(open(f'{D}/val/series.c
 ros={}
 for r in csv.DictReader(open(f'{D}/meta/rosters.csv')):
     if r['title']=='val' and r['game_id'] in games.get(r['series_id'],()): ros[r['game_id'],r['player_id']]=(r['character_name'],r['team_id'])
+GUNS={'operator','odin'}
+def gear(state):
+    """player -> (Operators and Odins held, credits) from a full state."""
+    return {p['id']:([i['id'] for i in p.get('inventory',{}).get('items',[]) if i['id'] in GUNS],p.get('money'))
+            for tm in state['teams'] for p in tm.get('players',[])}
 def rd(p):
     with zstandard.open(p,'rb') as f:
         for l in io.BufferedReader(f,1<<20): yield orjson.loads(l)
@@ -40,9 +45,9 @@ def one(sid):
                         if not L or t>L[-1][0]: L.append((t,q['x'],q['y']))
             if ty=='round-started-freezetime':
                 sides={tm['id']:tm.get('side') for tm in cur['teams']}
-                rs.append(dict(gid=gid,buy=t,live=None,end=None,kills=[],plant=None,win=None,sides=sides,casts=[],dmg=[]))
+                rs.append(dict(gid=gid,buy=t,live=None,end=None,kills=[],plant=None,win=None,sides=sides,casts=[],dmg=[],gear0=gear(cur),gear1=None))
             elif not rs: continue
-            elif ty=='round-ended-freezetime': rs[-1]['live']=t
+            elif ty=='round-ended-freezetime': rs[-1]['live']=t; rs[-1]['gear1']=gear(cur)
             elif ty=='team-won-round' and rs[-1]['end'] is None: rs[-1]['end']=t; rs[-1]['win']=ev['actor']['id']
             elif ty=='player-killed-player' : 
                 q=ev['target']['state'].get('game',{}).get('position') or {}

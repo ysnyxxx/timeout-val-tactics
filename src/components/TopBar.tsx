@@ -1,4 +1,4 @@
-import { CircleHelp, Crosshair, Database, Map as MapIcon, Share2, Timer, Trophy } from 'lucide-react'
+import { CircleHelp, Crosshair, Database, Radar, Map as MapIcon, Share2, Timer, Trophy } from 'lucide-react'
 
 import type { Side, SiteFilter, Workspace } from '../types/tactics.ts'
 import type { SampleTeam } from '../types/tactics.ts'
@@ -55,6 +55,9 @@ export function TopBar(props: TopBarProps) {
       )}
 
       <div className="segmented" role="group" aria-label="Workspace">
+        <button aria-pressed={props.workspace === 'scout'} onClick={() => props.onWorkspaceChange('scout')}>
+          <Radar size={15} /> Scout
+        </button>
         <button aria-pressed={props.workspace === 'sandbox'} onClick={() => props.onWorkspaceChange('sandbox')}>
           <MapIcon size={15} /> Sandbox
         </button>
@@ -84,7 +87,7 @@ export function TopBar(props: TopBarProps) {
         </label>
       )}
 
-      {props.workspace !== 'teams' && (
+      {props.workspace !== 'teams' && props.workspace !== 'scout' && (
         <div className="segmented" role="group" aria-label="Side">
           {SIDES.map((s) => (
             <button

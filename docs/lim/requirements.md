@@ -53,6 +53,18 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | Kill icon and X mark. | ✅ Built |
 | Enemy agents in red with an enemy tag. They can use skills too. | ✅ Built |
 
+## Scouting one team (VALORANT category)
+
+| What the category asks for | Status |
+| --- | --- |
+| Heatmap of where one team uses its skills, traps first. | ✅ Built, in the Scout screen. 53 teams, 7 maps. |
+| Who holds the Operator or Odin, how often, where and when. | ✅ Built. Guns picked up during a round are not in the data. |
+| Filter by team, map, player, agent, line-up, patch, side, weapon and skill. | ✅ Built. Patch and line-up are one list, so pick one of them at a time. |
+| Show the numbers behind each habit. | ✅ Built |
+| Ideas for Cloud9 to beat it. | ✅ Built. Test the skill spots in a custom game. |
+| Check Cloud9's own habits. | ✅ Built, for Cloud9 and Cloud9 GC. |
+| Made with a JetBrains tool. | 🟡 The team has to show this. Add the pictures to `AI_SHOWCASE.md`. |
+
 ## Pro teams
 
 | What I want | Status |
