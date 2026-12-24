@@ -97,6 +97,27 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 
 ---
 
+### 5. Lost matches: why Cloud9 lost, and what to change
+
+**Sandbox → Lost matches** lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
+Pick one to see the score, both line-ups, where Cloud9 players died, and why it was lost.
+**Smoke practice** beside it is the line-of-sight sandbox from section 1.
+
+- **Why we lost** compares 11 things, such as rounds won after the plant, with all teams of the same league.
+  The red number is the gap in rounds. A missed first kill or plant counts as part of a round, by how
+  much it usually changes the result. Reasons overlap, so the numbers don't add up to the score.
+- Every reason shows its count. Under 8 is marked **Low sample**, under 3 is not used as a reason.
+- **How to fix it** has two general steps, plus pro spots for that side, site and part of the round.
+- Deaths go to the closest named place. A place with one death is left out.
+- Draw on the map with the same tools as Agent tactics. Each map and side keeps its own drawing.
+- Single matches are **not in this repository**. The browser reads them from the hackathon's own
+  [data repository](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) when you open one (about
+  1 MB each, `src/data/lossFeed.ts`). So this screen needs internet.
+- What teams usually do is a total over all maps, built with `scripts/extract_losses.py` (local only) and `scripts/build_losses.py`.
+- Some plants in the data have no position. When too many of a map's plants lack one, no weak site is named.
+
+---
+
 ## Engineering honesty notes
 
 These are the decisions we are proudest of, and the ones most likely to be probed
@@ -191,10 +212,12 @@ Where the map, icons and sample data come from:
   design belongs to Riot Games. Agent and ability pictures also belong to Riot
   Games. See [`NOTICE`](./NOTICE).
 - Icons are [lucide-react](https://lucide.dev/) (ISC).
-- **Sandbox and Timeout** use **synthetic** match data, labelled `Sample Team A/B` with
+- **Smoke practice (in Sandbox) and Timeout** use **synthetic** match data, labelled `Sample Team A/B` with
   `SMPL-*` handles so it cannot be mistaken for real match data.
 - **Scout, Agent tactics and Teams** use totals counted from the hackathon's GRID data.
   They hold no match, round, exact time or exact position.
+- **Lost matches (in Sandbox)** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
+  Single matches are read from the hackathon's data repository while the app runs, and are not saved.
 
 Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
 stays under Apache-2.0 — see [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
@@ -264,7 +287,7 @@ button in TIMEOUT performs its real state change — there are no mock controls.
 | **Match Insights tab** | A third right-panel tab nobody reaches in a 2-minute demo. Live Sim + OP Profiler carry the story. |
 | **Timeout sound toggle** | Zero judging value; a coach's timer is already audible in the room. |
 | **Auto-Switch Plan B** | Doubles the authored callout content for a marginal gain. |
-| **Multi-map support in the Sandbox** | One map done honestly, with real elevation handling, beats seven done shallowly. Scout and Agent tactics cover seven maps. |
+| **Multi-map support in Smoke practice** | One map done honestly, with real elevation handling, beats seven done shallowly. Scout, Agent tactics and Lost matches cover more maps. |
 
 Drawing on the map and plan links were cut from the MVP too. They came back later, on
 the Agent tactics screen.

@@ -1,0 +1,40 @@
+/* Sandbox: Cloud9's lost maps. Panels and lists come from scout.css. */
+.loss-wide { display: flex; margin-bottom: 10px; }
+.loss-wide button { flex: 1; }
+.loss-list { list-style: none; display: grid; gap: 5px; margin: 8px 0 0; padding: 0; }
+.loss-list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; padding: 8px 9px; text-align: left; font-size: 12px; }
+.loss-list button[aria-pressed='true'] { border-color: var(--accent); background: var(--bg-3); }
+.loss-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.loss-list b { color: var(--tac-enemy); font-size: 13px; font-variant-numeric: tabular-nums; }
+.loss-list span { color: var(--fg-1); }
+.loss-list span:last-child { text-align: right; }
+
+.loss-spot circle { fill: rgb(255 92 105 / 72%); stroke: #0b0f18; stroke-width: 1.5; }
+.loss-spot .loss-spot__first { fill: none; stroke: #fff; stroke-width: 2.5; }
+.loss-spot text { fill: #fff; font-size: 15px; font-weight: 800; stroke: #0b0f18; stroke-width: 3; paint-order: stroke; pointer-events: none; }
+
+.loss-lineup { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; font-weight: 650; }
+.loss-agents { display: flex; gap: 4px; }
+.loss-agents button { padding: 1px; line-height: 0; border-color: var(--tac-plan); }
+.loss-lineup[data-enemy='true'] button { border-color: var(--tac-enemy); }
+
+.loss-stages { display: flex; gap: 2px; }
+.loss-stages span { display: flex; flex-basis: 34px; align-items: center; justify-content: center; gap: 4px; min-width: 34px; padding: 5px 0; background: var(--phase); color: #0b0f18; font-size: 12px; font-weight: 750; }
+.loss-stages span:first-child { border-radius: 6px 0 0 6px; }
+.loss-stages span:last-child { border-radius: 0 6px 6px 0; }
+.loss-stages span:only-child { border-radius: 6px; }
+.loss-key { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 6px 0 2px; }
+.loss-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--phase); }
+
+.loss-reasons { margin-bottom: 8px; }
+.loss-cost { justify-self: center; align-self: center; color: var(--tac-enemy); font-size: 19px; font-variant-numeric: tabular-nums; }
+.loss-fact { margin: 8px 0 0; font-size: 13px; font-weight: 650; }
+.loss-good, .loss-results, .loss-always { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; font-size: 13px; }
+.loss-good li { padding: 8px 9px; border-left: 3px solid var(--tac-plan); border-radius: var(--radius-sm); background: var(--bg-2); }
+.loss-always li { display: grid; gap: 2px; padding: 8px 9px; border-radius: var(--radius-sm); background: var(--bg-2); }
+.loss-heading { margin: 8px 0 5px; font-size: 13px; }
+.loss-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 8px 9px; border-radius: var(--radius-sm); background: var(--bg-2); }
+.loss-results .loss-agents { grid-column: 1 / -1; }
+
+.loss-failed { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.loss-failed p { margin: 0; }

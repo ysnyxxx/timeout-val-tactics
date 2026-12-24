@@ -8,6 +8,7 @@ import './styles/timeout.css'
 import './styles/tactics.css'
 import './styles/teams.css'
 import './styles/scout.css'
+import './styles/losses.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

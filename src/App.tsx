@@ -14,6 +14,7 @@ import type { TacticsStart } from './components/tactics/TacticsView.tsx'
 import { TacticsView } from './components/tactics/TacticsView.tsx'
 import { TeamsView } from './components/teams/TeamsView.tsx'
 import { ScoutView } from './components/scout/ScoutView.tsx'
+import { LossesView } from './components/losses/LossesView.tsx'
 import { TimeoutMode } from './components/timeout/TimeoutMode.tsx'
 import { DataSourceModal } from './components/modals/DataSourceModal.tsx'
 import { HelpModal } from './components/modals/HelpModal.tsx'
@@ -32,6 +33,8 @@ export default function App() {
     const hash = window.location.hash.slice(1)
     return hash === 'tactics' || hash === 'teams' || hash === 'sandbox' ? hash : 'scout'
   })
+  /** The Sandbox shows the Operator smoke board, which has example data, instead of the lost matches. */
+  const [practice, setPractice] = useState(false)
   const [tacticsStart, setTacticsStart] = useState<TacticsStart | null>(null)
   const [cloud, setCloud] = useState<Cloud>(NO_CLOUD)
   const [shared, setShared] = useState<SharedPlan | null>(null)
@@ -104,6 +107,8 @@ export default function App() {
       <TopBar
         workspace={workspace}
         onWorkspaceChange={setWorkspace}
+        practice={workspace === 'sandbox' && practice}
+        onPractice={setPractice}
         teams={SAMPLE_TEAMS}
         teamId={teamId}
         onTeamChange={setTeamId}
@@ -117,7 +122,7 @@ export default function App() {
       />
 
       {/* Kept mounted so switching to tactics doesn't clear the board. */}
-      <div style={{ display: workspace === 'sandbox' ? 'contents' : 'none' }}>
+      <div style={{ display: workspace === 'sandbox' && practice ? 'contents' : 'none' }}>
         <SandboxView
           team={team}
           side={side}
@@ -129,6 +134,16 @@ export default function App() {
           onPinnedSampleCount={setPinnedSampleCount}
         />
       </div>
+      {workspace === 'sandbox' && !practice && (
+        <LossesView
+          onOpenTactics={(start, ourSide) => {
+            if (shared !== null) closeShared()
+            setSide(ourSide)
+            setTacticsStart(start)
+            setWorkspace('tactics')
+          }}
+        />
+      )}
       {workspace === 'tactics' && (
         <TacticsView
           // A new key starts it again, so a shared plan and your own never mix.

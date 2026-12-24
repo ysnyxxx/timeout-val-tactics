@@ -65,6 +65,14 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | Check Cloud9's own habits. | ✅ Built, for Cloud9 and Cloud9 GC. |
 | Made with a JetBrains tool. | 🟡 The team has to show this. Add the pictures to `AI_SHOWCASE.md`. |
 
+## Learning from lost matches
+
+| What I want | Status |
+| --- | --- |
+| A list of the matches Cloud9 lost. | ✅ Built, in Sandbox. 22 maps for Cloud9 and 11 for Cloud9 GC. |
+| See why we lost and how to overcome it. | ✅ Built. The steps are general advice, so check them with a coach. |
+| Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |
+
 ## Pro teams
 
 | What I want | Status |

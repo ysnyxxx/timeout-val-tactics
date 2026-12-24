@@ -8,6 +8,9 @@ import { GameIcon } from './common/GameIcons.tsx'
 interface TopBarProps {
   readonly workspace: Workspace
   readonly onWorkspaceChange: (workspace: Workspace) => void
+  /** The Operator smoke board is open, which needs its own choices up here. */
+  readonly practice: boolean
+  readonly onPractice: (open: boolean) => void
   readonly teams: readonly SampleTeam[]
   readonly teamId: string
   readonly onTeamChange: (id: string) => void
@@ -41,7 +44,7 @@ export function TopBar(props: TopBarProps) {
         TIMEOUT
       </button>
 
-      {props.workspace === 'sandbox' && (
+      {props.practice && (
         <span className="badge badge--map" title="Map drawing adapted from Icarus (Apache-2.0)">
           <MapIcon size={13} /> {MAP_LABEL}
         </span>
@@ -64,6 +67,13 @@ export function TopBar(props: TopBarProps) {
 
       {/* Tactics come from many teams on many maps, so these choices don't apply there. */}
       {props.workspace === 'sandbox' && (
+        <div className="segmented" role="group" aria-label="Sandbox">
+          <button aria-pressed={!props.practice} onClick={() => props.onPractice(false)}>Lost matches</button>
+          <button aria-pressed={props.practice} onClick={() => props.onPractice(true)}>Smoke practice</button>
+        </div>
+      )}
+
+      {props.practice && (
         <label className="row" style={{ gap: 5 }}>
           <span className="visually-hidden">Enemy team</span>
           <select
@@ -80,7 +90,7 @@ export function TopBar(props: TopBarProps) {
         </label>
       )}
 
-      {props.workspace === 'sandbox' && (
+      {props.practice && (
         <div className="segmented" role="group" aria-label="Site filter">
           {SITES.map((s) => (
             <button
@@ -96,7 +106,7 @@ export function TopBar(props: TopBarProps) {
 
       <span className="topbar__spacer" />
 
-      {props.workspace === 'sandbox' && (
+      {props.practice && (
         <button className="badge" onClick={props.onOpenDataSource} title="Change data">
           <Database size={13} /> <span className="topbar__data">{props.dataSourceLabel}</span>
         </button>
@@ -106,7 +116,7 @@ export function TopBar(props: TopBarProps) {
         <CircleHelp size={15} />
       </button>
 
-      {props.workspace === 'sandbox' && (
+      {props.practice && (
         <button onClick={props.onOpenExport} title="Save as image or text">
           <Share2 size={14} /> Export
         </button>

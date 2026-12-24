@@ -12,7 +12,7 @@ The dates below are a first idea. The team can change them.
 
 - The maps, agent tactics, skills, round timeline, drawing tools and pro teams are built. Esther agreed to merge everything into `main`.
 - The app is online at https://timeout-ywjweuwysq-as.a.run.app, and follows `main`.
-- The Sandbox screen still uses example data. The Agent tactics and Teams screens use numbers from real pro matches.
+- Sandbox shows Cloud9's real lost matches. Only Smoke practice and Timeout still use example data.
 
 ## What we do next
 
@@ -25,6 +25,7 @@ The dates below are a first idea. The team can change them.
 
 - [x] Agree to merge our work into `main`.
 - [ ] Check the game art and names against the hackathon rules.
+- [ ] Ask the organizers if the Lost matches screen may read their data live from GitHub.
 - [x] Update the README to match the app.
 
 ### 3. Put the app online (by 2 January)
@@ -56,4 +57,3 @@ No new features after 6 January. Only fixes.
 
 1. Skill videos: record our own and drop them in the video storage. The app is ready for them.
 2. AI video: try it on one match first. For pro matches, link to the official video and don't save a copy.
-3. Use real match data in the Sandbox screen.
