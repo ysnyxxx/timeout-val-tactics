@@ -16,3 +16,4 @@
 **/*.sqlite
 **/*.duckdb
 **/.DS_Store
+**/*.test.ts

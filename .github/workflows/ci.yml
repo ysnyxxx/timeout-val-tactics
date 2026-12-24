@@ -35,7 +35,7 @@ jobs:
         if: failure()
         run: docker logs timeout
 
-  # Skipped until the values from deploy/setup-gcp.sh are saved in the repository.
+  # Skipped until the values from deploy/auto-deploy.sh are saved in the repository.
   deploy:
     needs: check
     if: github.event_name == 'push' && vars.GCP_PROJECT_ID != ''

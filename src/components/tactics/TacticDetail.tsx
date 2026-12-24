@@ -4,6 +4,8 @@ import { GameIcon } from '../common/GameIcons.tsx'
 import { ReachNote } from './ReachNote.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
+import type { Clip } from '../../data/cloud.ts'
+import { Clips } from './Clips.tsx'
 import type { MapTactics, Phase, Tactic } from '../../data/tactics.ts'
 import {
   abilityName,
@@ -24,6 +26,7 @@ interface TacticDetailProps {
   readonly map: MapTactics
   readonly tactic: Tactic
   readonly comboIndex: number
+  readonly clips: readonly Clip[]
   readonly onCombo: (index: number) => void
   readonly onBack: () => void
   /** Copies the spot into the user's own plan. */
@@ -32,7 +35,7 @@ interface TacticDetailProps {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
-export function TacticDetail({ map, tactic: t, comboIndex, onCombo, onBack, onAdd }: TacticDetailProps) {
+export function TacticDetail({ map, tactic: t, comboIndex, clips, onCombo, onBack, onAdd }: TacticDetailProps) {
   const base = baselineFor(map, t)
   const stage = mainStage(t)
   const moments = standoutMoments(map, t)
@@ -85,6 +88,8 @@ export function TacticDetail({ map, tactic: t, comboIndex, onCombo, onBack, onAd
         </p>
         <ReachNote ability={t.ability} />
       </section>
+
+      <Clips heading="How to use it" clips={clips} />
 
       <section className="panel__section">
         <h3 className="panel__title"><Users size={12} /> Teammate combo</h3>

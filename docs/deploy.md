@@ -1,28 +1,57 @@
 # Put the app online
 
-The app runs on Google Cloud Run in Singapore. Each merge to `main` updates it.
+The app runs on Google Cloud Run in Singapore. Shared plans are kept in Firestore, and videos in Cloud Storage.
 
-## Set up once
+## Go live
 
-You need a Google Cloud project with billing on, and admin access to the GitHub repository.
+You need a Google Cloud project with billing on.
 
-1. Open [Cloud Shell](https://shell.cloud.google.com).
-2. Run this with your own project ID:
+1. Open [Cloud Shell](https://shell.cloud.google.com). If it asks, click **Authorize**.
+2. Paste this, with your own project ID at the end:
 
    ```sh
-   git clone https://github.com/ysnyxxx/timeout-val-tactics
-   cd timeout-val-tactics
-   bash deploy/setup-gcp.sh YOUR_PROJECT_ID
+   git clone -b lim https://github.com/ysnyxxx/timeout-val-tactics && cd timeout-val-tactics && bash deploy/go-live.sh YOUR_PROJECT_ID
    ```
 
-3. In GitHub, open **Settings > Secrets and variables > Actions > Variables**. Add the two values the script prints.
-4. Open **Actions**, pick the latest run on `main` and choose **Re-run all jobs**. The web address shows on the run page.
+3. Wait a few minutes. The last lines show the app link.
 
-No Google key is saved in GitHub. Only the `main` branch of this repository can deploy.
+If it stops with an error, fix that and run it again. It carries on from there.
+
+## Update the live app
+
+```sh
+cd ~/timeout-val-tactics && git pull && bash deploy/go-live.sh YOUR_PROJECT_ID
+```
+
+## Add videos
+
+Open the videos link the script shows, then drag your files in. Use `.mp4` or `.webm`.
+
+| Video | Where to put it | Where it shows |
+| --- | --- | --- |
+| How to use a skill | `skills/kayo/flash-drive.mp4` | On that skill |
+| Your own match | `matches/haven/my-game.mp4` | On that map |
+
+- The folder is the agent or map name. The file name starts with the skill name. Add more after it for more videos, like `flash-drive-2.mp4`.
+- New videos show after about a minute, when you reload the app.
+- Anyone with the app link can watch them. Only add videos you made or may share. For pro matches, link to the official video instead.
+
+## Shared plans
+
+**Share this plan** makes a link to one map and side. Anyone with the link can see it. Google deletes it after 90 days.
+
+## Update by itself after each merge (optional)
+
+This needs an admin of the GitHub repository, and the app must be live.
+
+1. In Cloud Shell, run `bash deploy/auto-deploy.sh YOUR_PROJECT_ID`.
+2. In GitHub, open **Settings > Secrets and variables > Actions > Variables**. Add the two values it prints.
+
+Each merge to `main` then updates the app. No Google key is saved in GitHub, and only `main` can deploy.
 
 ## Cost
 
-The app sleeps when nobody uses it, and never runs more than 3 copies. Small demo traffic should fit the [free limits](https://cloud.google.com/run/pricing). Set a budget alert in Google Cloud too. It warns you, but it does not stop spending.
+The app sleeps when nobody uses it, and never runs more than 3 copies. Small demo traffic should fit the [free limits](https://cloud.google.com/run/pricing). Videos cost a little for the space they take and each time they play. The app stops sending videos for a day after 20 GB from one copy. Set a budget alert in Google Cloud too. It warns you, but it does not stop spending.
 
 For judging, keep one copy awake so the first visit is fast. This costs roughly $10 or more a month:
 
@@ -52,4 +81,4 @@ docker build -t timeout .
 docker run --rm -p 8080:8080 timeout
 ```
 
-Then open http://localhost:8080.
+Then open http://localhost:8080. Plan links and videos only work on Google Cloud.

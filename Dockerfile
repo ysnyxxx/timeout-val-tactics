@@ -6,12 +6,13 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
 
-# Run it. The server uses only Node's own modules, so there is nothing to install.
+# Run it. Node runs the TypeScript server as it is.
 FROM node:24-slim
 ENV NODE_ENV=production
 WORKDIR /app
-COPY package.json ./
-COPY server/app.ts server/main.ts ./server/
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY server ./server/
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 8080

@@ -1,9 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { Side, SiteFilter, Workspace } from './types/tactics.ts'
 import type { ValidationResult } from './data/gridSchema.ts'
 import { adaptSupplement } from './data/gridSchema.ts'
 import { SAMPLE_DATA_LABEL, SAMPLE_TEAMS } from './data/sampleData.ts'
+import type { Cloud } from './data/cloud.ts'
+import { loadCloud, loadSharedPlan, NO_CLOUD } from './data/cloud.ts'
+import type { SharedPlan } from './components/tactics/saved.ts'
+import { readShared } from './components/tactics/saved.ts'
 import { TopBar } from './components/TopBar.tsx'
 import { SandboxView } from './components/sandbox/SandboxView.tsx'
 import type { TacticsStart } from './components/tactics/TacticsView.tsx'
@@ -17,13 +21,19 @@ import { useToast } from './hooks/useToast.ts'
 
 type ModalKind = 'none' | 'data-source' | 'export' | 'help'
 
+/** The plan id in a share link, such as `/?plan=…`. */
+const LINKED_PLAN = new URLSearchParams(window.location.search).get('plan')
+
 export default function App() {
   const [mode, setMode] = useState<'sandbox' | 'timeout'>('sandbox')
   const [workspace, setWorkspace] = useState<Workspace>(() => {
+    if (LINKED_PLAN !== null) return 'tactics'
     const hash = window.location.hash.slice(1)
     return hash === 'tactics' || hash === 'teams' ? hash : 'sandbox'
   })
   const [tacticsStart, setTacticsStart] = useState<TacticsStart | null>(null)
+  const [cloud, setCloud] = useState<Cloud>(NO_CLOUD)
+  const [shared, setShared] = useState<SharedPlan | null>(null)
   const [modal, setModal] = useState<ModalKind>('none')
   const [teamId, setTeamId] = useState(SAMPLE_TEAMS[0]!.id)
   const [side, setSide] = useState<Side>('attack')
@@ -32,6 +42,30 @@ export default function App() {
   const [pinnedSampleCount, setPinnedSampleCount] = useState(0)
 
   const { toast, show } = useToast()
+
+  const closeShared = useCallback(() => {
+    setShared(null)
+    // A reload should not open the link's plan again.
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+  }, [])
+
+  useEffect(() => {
+    loadCloud().then(setCloud)
+    if (LINKED_PLAN === null) return
+    loadSharedPlan(LINKED_PLAN).then(
+      (text) => {
+        const plan = readShared(text)
+        if (plan === null) {
+          show('This shared plan is gone', 'error')
+          closeShared()
+          return
+        }
+        setSide(plan.side)
+        setShared(plan)
+      },
+      () => show("Shared plan didn't load. Reload the page", 'error'),
+    )
+  }, [show, closeShared])
 
   const team = SAMPLE_TEAMS.find((t) => t.id === teamId) ?? SAMPLE_TEAMS[0]!
 
@@ -95,10 +129,21 @@ export default function App() {
           onPinnedSampleCount={setPinnedSampleCount}
         />
       </div>
-      {workspace === 'tactics' && <TacticsView side={side} start={tacticsStart} />}
+      {workspace === 'tactics' && (
+        <TacticsView
+          // A new key starts it again, so a shared plan and your own never mix.
+          key={shared === null ? 'own' : 'shared'}
+          side={side}
+          start={shared === null ? tacticsStart : null}
+          cloud={cloud}
+          shared={shared}
+          onCloseShared={closeShared}
+        />
+      )}
       {workspace === 'teams' && (
         <TeamsView
           onOpenTactics={(start) => {
+            if (shared !== null) closeShared()
             setTacticsStart(start)
             setWorkspace('tactics')
           }}

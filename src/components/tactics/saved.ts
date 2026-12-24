@@ -1,7 +1,7 @@
 import { ABILITY_REACH, choices } from '../../data/abilityReach.ts'
 import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import { ROSTER_SIZE, TACTIC_MAPS } from '../../data/tactics.ts'
-import type { Vec2 } from '../../types/tactics.ts'
+import type { Side, Vec2 } from '../../types/tactics.ts'
 import type { Board, Mark } from './board.ts'
 import type { PlanItem } from './plan.ts'
 
@@ -63,6 +63,34 @@ export function readSaved(text: string | null): Saved | null {
     showPros: data.showPros !== false,
     boards,
   }
+}
+
+/** A plan someone shared: one map and side. */
+export interface SharedPlan {
+  readonly side: Side
+  readonly saved: Saved
+}
+
+export const boardKey = (mapId: string, side: Side) => `${mapId}-${side}`
+
+/** Reads a plan from a link with the same checks as a save, since anyone can make one. */
+export function readShared(text: string | null): SharedPlan | null {
+  const saved = readSaved(text)
+  if (text === null || saved === null) return null
+  const { mapId, side } = JSON.parse(text) as Loose
+  // A map this version doesn't have would open as an empty plan on another map.
+  if (mapId !== saved.mapId || (side !== 'attack' && side !== 'defense')) return null
+  const key = boardKey(saved.mapId, side)
+  return { side, saved: { ...saved, boards: { [key]: saved.boards[key] ?? { plan: [], marks: [] } } } }
+}
+
+export function writeShared({ side, saved }: SharedPlan): string {
+  return JSON.stringify({ ...(JSON.parse(writeSaved(saved)) as Loose), side })
+}
+
+/** Your own save with the shared plan put in. Your other maps stay as they are. */
+export function keepShared(own: Saved | null, { saved }: SharedPlan): Saved {
+  return { ...saved, boards: { ...own?.boards, ...saved.boards } }
 }
 
 /** The text to save. Undo steps and empty maps are not kept. */

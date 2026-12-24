@@ -30,7 +30,7 @@ The dates below are a first idea. The team can change them.
 
 ### 3. Put the app online (by 2 January)
 
-- [ ] Set up Google Cloud. The steps are in [deploy.md](../deploy.md).
+- [ ] Run the go-live command. The steps are in [deploy.md](../deploy.md).
 - [ ] Open the link on another computer and check that it works.
 
 ### 4. Finish the main missing part (by 6 January)
@@ -55,7 +55,6 @@ No new features after 6 January. Only fixes.
 
 ## Only if we have time
 
-1. Skill videos: record our own and add them to each skill.
+1. Skill videos: record our own and drop them in the video storage. The app is ready for them.
 2. AI video: try it on one match first. For pro matches, link to the official video and don't save a copy.
-3. Save plans online, so teammates can see them. Now they stay only in your own browser.
-4. Use real match data in the Sandbox screen.
+3. Use real match data in the Sandbox screen.

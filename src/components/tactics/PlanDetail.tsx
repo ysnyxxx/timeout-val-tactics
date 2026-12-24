@@ -6,8 +6,10 @@ import { abilityName, agentName, markerTime } from '../../data/tactics.ts'
 import { cast } from '../../engine/cast.ts'
 import type { SkyPlace } from '../../engine/sky.ts'
 import type { ReachMap } from '../../engine/reach.ts'
+import type { Clip } from '../../data/cloud.ts'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
+import { Clips } from './Clips.tsx'
 import type { PlanItem } from './plan.ts'
 import { ReachNote } from './ReachNote.tsx'
 
@@ -17,13 +19,14 @@ interface PlanDetailProps {
   readonly item: PlanItem
   /** Pro spot nearby; undefined for an enemy's skill, which hides that part. */
   readonly pro: Tactic | null | undefined
+  readonly clips: readonly Clip[]
   readonly onPro: (id: string) => void
   readonly onChoose: (choice: number) => void
   readonly onDelete: () => void
   readonly onBack: () => void
 }
 
-export function PlanDetail({ map, places, item, pro, onPro, onChoose, onDelete, onBack }: PlanDetailProps) {
+export function PlanDetail({ map, places, item, pro, clips, onPro, onChoose, onDelete, onBack }: PlanDetailProps) {
   const spec = ABILITY_REACH[item.ability]!
   const { problem, warning } = cast(map, item.ability, spec, item, places)
   const options = choices(spec)
@@ -51,6 +54,7 @@ export function PlanDetail({ map, places, item, pro, onPro, onChoose, onDelete, 
         <ReachNote ability={item.ability} choice={item.choice} />
         {isSky(spec, item.choice) && <p className="tac-dim">On the map: green has open sky, red has a roof, orange is not sure.</p>}
       </section>
+      <Clips heading="How to use it" clips={clips} />
       {pro !== undefined && <section className="panel__section">
         <h3 className="panel__title">What pros do here</h3>
         {pro === null ? (

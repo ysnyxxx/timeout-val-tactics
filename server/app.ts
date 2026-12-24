@@ -2,7 +2,14 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { extname, join, relative, sep } from 'node:path'
+import { pipeline } from 'node:stream'
 import { gzipSync } from 'node:zlib'
+
+import type { PlanStore } from './plans.ts'
+import { cleanPlan, isPlanId, PLAN_DAYS, PLAN_MAX_BYTES } from './plans.ts'
+import { Quota } from './quota.ts'
+import type { VideoStore } from './videos.ts'
+import { parseRange } from './videos.ts'
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.css': 'text/css; charset=utf-8',
@@ -54,6 +61,12 @@ function loadStaticFiles(root: string): Map<string, StaticFile> {
   return files
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+}
+
 function send(
   req: IncomingMessage,
   res: ServerResponse,
@@ -62,9 +75,7 @@ function send(
   body: Buffer | string,
 ) {
   res.writeHead(status, {
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    ...SECURITY_HEADERS,
     'Content-Length': String(Buffer.byteLength(body)),
     ...headers,
   })
@@ -91,25 +102,137 @@ function sendJson(
   )
 }
 
+/** The request's text, or null when it is longer than `limit` bytes. */
+async function readBody(req: IncomingMessage, limit: number): Promise<string | null> {
+  const parts: Buffer[] = []
+  let size = 0
+  for await (const part of req as AsyncIterable<Buffer>) {
+    size += part.length
+    // Keep reading without storing, so the browser still gets the answer.
+    if (size <= limit) parts.push(part)
+  }
+  return size > limit ? null : Buffer.concat(parts).toString('utf8')
+}
+
+/** Cloud Run adds the real address last. Anything before it can be made up. */
+function clientAddress(req: IncomingMessage): string {
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim()
+  return forwarded || (req.socket.remoteAddress ?? '')
+}
+
+function logError(message: string, error: unknown) {
+  console.error(JSON.stringify({ severity: 'ERROR', message: `${message}: ${String(error)}` }))
+}
+
+/** Google services the app can use. It works without them, but hides what needs them. */
+export interface Services {
+  readonly plans?: PlanStore
+  readonly videos?: VideoStore
+}
+
+const HOUR = 60 * 60 * 1000
+const GB = 1024 ** 3
+/** One answer to a ranged request. The browser asks again for the next part. */
+const VIDEO_PART_BYTES = 8 * 1024 * 1024
+
 /** Build the server for a folder holding the output of `vite build`. */
-export function createApp(staticRoot: string): Server {
+export function createApp(staticRoot: string, { plans, videos }: Services = {}): Server {
   const files = loadStaticFiles(staticRoot)
   if (!files.has('/index.html')) {
     throw new Error(`No index.html in ${staticRoot}. Run "npm run build" first.`)
   }
 
-  return createServer((req, res) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendJson(req, res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' })
+  // Limits on what strangers can make us pay for.
+  const sharesPerAddress = new Quota(30, HOUR)
+  const sharesInTotal = new Quota(3000, 24 * HOUR)
+  const videoBytes = new Quota(20 * GB, 24 * HOUR)
+
+  async function sendCloud(req: IncomingMessage, res: ServerResponse) {
+    const list = await videos?.list().catch((error: unknown) => {
+      logError('Could not list the videos', error)
+      return []
+    })
+    sendJson(req, res, 200, {
+      share: plans !== undefined,
+      videos: (list ?? []).map((video) => video.path),
+    })
+  }
+
+  async function savePlan(req: IncomingMessage, res: ServerResponse, store: PlanStore) {
+    // Other websites can't send this type without asking first, which we never allow.
+    if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) {
+      sendJson(req, res, 415, { error: 'Send JSON' })
       return
     }
-
-    const path = (req.url ?? '/').split('?', 1)[0]!
-    if (path === '/api/health') {
-      sendJson(req, res, 200, { status: 'ok' })
+    const body = await readBody(req, PLAN_MAX_BYTES)
+    if (body === null) {
+      sendJson(req, res, 413, { error: 'Plan is too big' })
       return
     }
+    const plan = cleanPlan(body)
+    if (plan === null) {
+      sendJson(req, res, 400, { error: 'Not a plan' })
+      return
+    }
+    if (!sharesPerAddress.take(clientAddress(req)) || !sharesInTotal.take()) {
+      sendJson(req, res, 429, { error: 'Too many plans. Try again later' })
+      return
+    }
+    sendJson(req, res, 201, { id: await store.save(plan), days: PLAN_DAYS })
+  }
 
+  async function sendPlan(req: IncomingMessage, res: ServerResponse, store: PlanStore, id: string) {
+    const plan = isPlanId(id) ? await store.load(id) : null
+    if (plan === null) {
+      sendJson(req, res, 404, { error: 'Not found' })
+      return
+    }
+    const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, max-age=3600' }
+    send(req, res, 200, headers, plan)
+  }
+
+  async function sendVideo(req: IncomingMessage, res: ServerResponse, store: VideoStore, path: string) {
+    const video = (await store.list()).find((v) => v.path === path)
+    if (video === undefined) {
+      sendJson(req, res, 404, { error: 'Not found' })
+      return
+    }
+    const range = parseRange(req.headers.range, video.size)
+    if (range === null) {
+      sendJson(req, res, 416, { error: 'Outside the video' }, { 'Content-Range': `bytes */${video.size}` })
+      return
+    }
+    const start = range?.start ?? 0
+    const end = range === undefined ? video.size - 1 : Math.min(range.end, start + VIDEO_PART_BYTES - 1)
+    const headers: Record<string, string> = {
+      ...SECURITY_HEADERS,
+      'Content-Type': video.contentType,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'public, max-age=3600',
+    }
+    if (range !== undefined) {
+      headers['Content-Range'] = `bytes ${start}-${end}/${video.size}`
+      headers['Content-Length'] = String(end - start + 1)
+    }
+    // Without a range there is no length: Cloud Run refuses a known length over 32 MiB.
+    const status = range === undefined ? 200 : 206
+    if (req.method === 'HEAD') {
+      res.writeHead(status, headers)
+      res.end()
+      return
+    }
+    if (!videoBytes.take('', end - start + 1)) {
+      sendJson(req, res, 429, { error: 'Too many videos played today' })
+      return
+    }
+    res.writeHead(status, headers)
+    pipeline(store.read(video.path, start, end), res, (error) => {
+      // People skip ahead or close the page all the time. That is not a fault.
+      if (error && error.code !== 'ERR_STREAM_PREMATURE_CLOSE') logError('Could not send a video', error)
+    })
+  }
+
+  function sendStatic(req: IncomingMessage, res: ServerResponse, path: string) {
     const file = files.get(path === '/' ? '/index.html' : path)
     if (file === undefined) {
       sendJson(req, res, 404, { error: 'Not found' })
@@ -131,5 +254,42 @@ export function createApp(staticRoot: string): Server {
       return
     }
     send(req, res, 200, headers, file.body)
+  }
+
+  async function answer(req: IncomingMessage, res: ServerResponse) {
+    const path = (req.url ?? '/').split('?', 1)[0]!
+    if (req.method === 'POST' && path === '/api/plans' && plans !== undefined) {
+      await savePlan(req, res, plans)
+    } else if (req.method !== 'GET' && req.method !== 'HEAD') {
+      sendJson(req, res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' })
+    } else if (path === '/api/health') {
+      sendJson(req, res, 200, { status: 'ok' })
+    } else if (path === '/api/cloud') {
+      await sendCloud(req, res)
+    } else if (path.startsWith('/api/plans/') && plans !== undefined) {
+      await sendPlan(req, res, plans, path.slice('/api/plans/'.length))
+    } else if (path.startsWith('/videos/') && videos !== undefined) {
+      await sendVideo(req, res, videos, decodePath(path.slice('/videos/'.length)))
+    } else {
+      sendStatic(req, res, path)
+    }
+  }
+
+  return createServer((req, res) => {
+    answer(req, res).catch((error: unknown) => {
+      if (req.destroyed && !req.complete) return
+      logError(`Could not answer ${req.method}`, error)
+      if (res.headersSent) res.destroy()
+      else sendJson(req, res, 503, { error: 'Try again later' })
+    })
   })
+}
+
+/** Bad escapes match no file, so they end as "not found". */
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return ''
+  }
 }

@@ -284,3 +284,11 @@
   .tac-tools__agents { margin-top: 48px; max-height: 210px; overflow-y: auto; }
 }
 .tac-saved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 12px; }
+
+.tac-shared { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; padding: 10px; border: 1px solid var(--accent); border-radius: var(--radius-sm); }
+.tac-shared > :is(strong, p) { width: 100%; margin: 0; }
+.tac-share { margin: 0 0 12px; }
+.tac-share p { margin: 5px 0 0; }
+.tac-share input { width: 100%; padding: 6px 8px; font-size: 12px; color: var(--fg-0); background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.tac-clip > button { display: flex; align-items: center; gap: 6px; width: 100%; font-size: 12px; text-align: left; }
+.tac-clip video { display: block; width: 100%; margin-top: 6px; border-radius: var(--radius-sm); background: #000; }

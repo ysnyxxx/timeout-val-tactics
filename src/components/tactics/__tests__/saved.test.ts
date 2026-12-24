@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Mark } from '../board.ts'
 import type { PlanItem } from '../plan.ts'
 import type { Saved } from '../saved.ts'
-import { loadSaved, readSaved, storeSaved, writeSaved } from '../saved.ts'
+import { keepShared, loadSaved, readSaved, readShared, storeSaved, writeSaved, writeShared } from '../saved.ts'
 
 const at = { x: 1, y: 2 }
 const marks: readonly Mark[] = [
@@ -43,5 +43,32 @@ describe('saved plans', () => {
   it('does not fail without browser storage', () => {
     expect(loadSaved()).toBeNull()
     expect(() => storeSaved(saved)).not.toThrow()
+  })
+})
+
+describe('shared plans', () => {
+  const text = writeShared({ side: 'attack', saved })
+
+  it('come back the same', () => {
+    expect(readShared(text)).toEqual({ side: 'attack', saved })
+  })
+
+  it('hold one map and side only', () => {
+    const more = JSON.stringify({ ...JSON.parse(text), boards: { ...saved.boards, 'haven-attack': { plan: [], marks } } })
+    expect(Object.keys(readShared(more)!.saved.boards)).toEqual(['bind-attack'])
+  })
+
+  it('are refused when the map or side is unknown', () => {
+    for (const part of [{ mapId: 'summit' }, { side: 'both' }]) {
+      expect(readShared(JSON.stringify({ ...JSON.parse(text), ...part }))).toBeNull()
+    }
+    for (const bad of [null, '', '[]']) expect(readShared(bad)).toBeNull()
+  })
+
+  it('replace only the same map and side when kept', () => {
+    const mine = { plan: [], marks: [marks[1]!] }
+    const own: Saved = { ...saved, mapId: 'haven', boards: { 'bind-attack': mine, 'haven-attack': mine } }
+    expect(keepShared(own, { side: 'attack', saved })).toEqual({ ...saved, boards: { ...saved.boards, 'haven-attack': mine } })
+    expect(keepShared(null, { side: 'attack', saved })).toEqual(saved)
   })
 })

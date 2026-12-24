@@ -32,7 +32,12 @@ import { EnemyDetail } from './EnemyDetail.tsx'
 import { MarkTools } from './MarkTools.tsx'
 import type { Tool } from './tools.ts'
 import { lineTool } from './tools.ts'
-import { loadSaved, storeSaved } from './saved.ts'
+import type { SharedPlan } from './saved.ts'
+import { boardKey, keepShared, loadSaved, storeSaved, writeShared } from './saved.ts'
+import { SharePlan } from './SharePlan.tsx'
+import { Clips } from './Clips.tsx'
+import type { Cloud } from '../../data/cloud.ts'
+import { matchClips, skillClips } from '../../data/cloud.ts'
 import { choosePlanItem, makePlanItem, movePlanItem, proSpotNear } from './plan.ts'
 import type { Armed } from './RosterPanel.tsx'
 import { RosterPanel } from './RosterPanel.tsx'
@@ -51,6 +56,10 @@ export interface TacticsStart {
 interface TacticsViewProps {
   readonly side: Side
   readonly start: TacticsStart | null
+  readonly cloud: Cloud
+  /** A plan opened from a link. It is shown without touching the one saved here. */
+  readonly shared: SharedPlan | null
+  readonly onCloseShared: () => void
 }
 
 /** Angle of a throw towards the top of the map, where defenders start. */
@@ -59,8 +68,8 @@ const UP = -Math.PI / 2
 const SITE_LABELS: Readonly<Record<TacticSite, string>> = { a: 'A', mid: 'Mid', b: 'B', c: 'C' }
 
 /** Map picker and loading; the panels below only ever see a loaded map. */
-export function TacticsView({ side, start }: TacticsViewProps) {
-  const [saved] = useState(loadSaved)
+export function TacticsView({ side, start, cloud, shared, onCloseShared }: TacticsViewProps) {
+  const [saved] = useState(() => shared?.saved ?? loadSaved())
   const [mapId, setMapId] = useState(start?.mapId ?? saved?.mapId ?? 'haven')
   const [map, setMap] = useState<MapTactics | null>(null)
   const [failed, setFailed] = useState(false)
@@ -71,7 +80,9 @@ export function TacticsView({ side, start }: TacticsViewProps) {
     Object.fromEntries(Object.entries(saved?.boards ?? {}).map(([key, board]) => [key, { ...EMPTY_BOARD, ...board }])),
   )
 
-  const latest = useEffectEvent(() => storeSaved({ mapId, roster, showPros, boards }))
+  const latest = useEffectEvent(() => {
+    if (shared === null) storeSaved({ mapId, roster, showPros, boards })
+  })
   useEffect(() => {
     // A drag changes the board many times a second, so wait for a pause.
     const timer = setTimeout(latest, 300)
@@ -130,15 +141,52 @@ export function TacticsView({ side, start }: TacticsViewProps) {
       </div>
     )
   }
-  const boardKey = `${map.id}-${side}`
+  const key = boardKey(map.id, side)
+  const team = roster ?? topAgents(map, side)
+  const board = boards[key] ?? EMPTY_BOARD
   return (
     <LoadedTactics
       key={map.id} map={map} side={side} picker={picker}
-      roster={roster ?? topAgents(map, side)} onRoster={setRoster}
-      board={boards[boardKey] ?? EMPTY_BOARD}
+      roster={team} onRoster={setRoster}
+      board={board}
       showPros={showPros} onShowPros={setShowPros}
-      onBoard={(change) => setBoards((all) => ({ ...all, [boardKey]: change(all[boardKey] ?? EMPTY_BOARD) }))}
+      onBoard={(change) => setBoards((all) => ({ ...all, [key]: change(all[key] ?? EMPTY_BOARD) }))}
+      cloud={cloud}
+      shareText={writeShared({ side, saved: { mapId: map.id, roster: team, showPros, boards: { [key]: board } } })}
+      notice={shared !== null && (
+        <SharedNotice
+          replaces={hasPlan(shared)}
+          onKeep={() => {
+            storeSaved(keepShared(loadSaved(), shared))
+            onCloseShared()
+          }}
+          onClose={onCloseShared}
+        />
+      )}
     />
+  )
+}
+
+/** True when the user already has their own plan on the shared plan's map and side. */
+function hasPlan({ side, saved }: SharedPlan): boolean {
+  const own = loadSaved()?.boards[boardKey(saved.mapId, side)]
+  return own !== undefined && own.plan.length + own.marks.length > 0
+}
+
+interface SharedNoticeProps {
+  readonly replaces: boolean
+  readonly onKeep: () => void
+  readonly onClose: () => void
+}
+
+function SharedNotice({ replaces, onKeep, onClose }: SharedNoticeProps) {
+  return (
+    <div className="tac-shared">
+      <strong>Shared plan</strong>
+      <p className="tac-dim">Changes you make here are not saved.</p>
+      <button className="tac-back" onClick={onKeep}>{replaces ? 'Keep it and replace mine' : 'Keep it'}</button>
+      <button className="tac-back" onClick={onClose}>Close</button>
+    </div>
   )
 }
 
@@ -153,9 +201,14 @@ interface LoadedTacticsProps {
   /** Off leaves only the user's own plan on the map. */
   readonly showPros: boolean
   readonly onShowPros: (show: boolean) => void
+  readonly cloud: Cloud
+  /** This map and side as text, for a share link. */
+  readonly shareText: string
+  /** Shown first when this is a shared plan, which is not saved here. */
+  readonly notice: ReactNode
 }
 
-function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros }: LoadedTacticsProps) {
+function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros, cloud, shareText, notice }: LoadedTacticsProps) {
   const view = useViewport(MAP_SIZE)
   const { plan, marks } = board
   /** Changes the board; pass `remember` false for the later steps of one drag. */
@@ -303,6 +356,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     <div className="sandbox tac-view">
       <aside className="panel">
         <div className="panel__body">
+          {notice}
           {picker}
           <section className="panel__section">
             <h3 className="panel__title">Area</h3>
@@ -473,6 +527,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               tactic={selected}
               comboIndex={comboIndex}
               onCombo={setComboIndex}
+              clips={skillClips(cloud.videos, selected.agent, selected.ability)}
               onBack={() => select(null)}
               onAdd={() =>
                 addItem(selected.agent, selected.ability, toMap(map.geometry, selected.pos), ((selected.aim?.deg ?? -90) * Math.PI) / 180)
@@ -480,6 +535,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             />
           ) : planItem !== null ? (
             <PlanDetail
+              clips={skillClips(cloud.videos, planItem.agent, planItem.ability)}
               map={reach} places={places} item={planItem} pro={planItem.enemy === undefined ? proSpotNear(map, side, planItem) : undefined}
               onPro={(id) => {
                 setFocus(planItem.agent)
@@ -534,10 +590,11 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               )}
               {plan.length + marks.length > 0 && (
                 <p className="tac-saved">
-                  <span className="tac-dim">Saved in this browser.</span>
+                  {!notice && <span className="tac-dim">Saved in this browser.</span>}
                   <button className="tac-back" title="Undo in the drawing tools brings it back" onClick={clear}><Trash2 size={13} /> Clear this map</button>
                 </p>
               )}
+              {cloud.share && plan.length + marks.length > 0 && <SharePlan plan={shareText} />}
               {!showPros && (
                 <p className="tac-dim">
                   {ownPlan.length === 0 && 'Click a skill on the left, then the map, to place it. '}Pro tactics are off.
@@ -585,6 +642,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                     ))}
                 </div>
               )}
+              <Clips heading="Match videos" clips={matchClips(cloud.videos, map.id)} />
               <p className="tac-source" title={map.source.events.join(', ')}>
                 From {map.source.matches} pro matches on {map.name}. Data: GRID.
               </p>
