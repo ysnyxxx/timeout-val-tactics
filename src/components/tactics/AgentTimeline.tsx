@@ -11,6 +11,8 @@ interface AgentTimelineProps {
   /** Null for the whole roster. */
   readonly agent: string | null
   readonly side: Side
+  /** The phase scrolled to. */
+  readonly near: Phase | null
   /** The agent's spots after the area, ability and combo filters. */
   readonly tactics: readonly Tactic[]
   readonly onSelect: (id: string) => void
@@ -19,11 +21,11 @@ interface AgentTimelineProps {
 }
 
 /** What to do and when, phase by phase, then the moments that can happen at any time. */
-export function AgentTimeline({ agent, side, tactics, onSelect, onHover, onPhase }: AgentTimelineProps) {
+export function AgentTimeline({ agent, side, near, tactics, onSelect, onHover, onPhase }: AgentTimelineProps) {
   const section = (phases: readonly Phase[], rail: boolean) => (
     <ol className={rail ? 'tac-timeline tac-timeline--rail' : 'tac-timeline'}>
       {agentTimeline(tactics, phases, agent === null ? STEPS_FOR_TEAM : STEPS_PER_PHASE).map(({ phase, steps, spots }) => (
-        <li key={phase} data-phase={phase}>
+        <li key={phase} data-phase={phase} data-near={near === phase}>
           <h4><GameIcon name={phase} /> {phaseLabel(phase, side)}</h4>
           <p className="tac-dim">{phaseHint(phase)}</p>
           {steps.length === 0 ? (
@@ -53,7 +55,7 @@ export function AgentTimeline({ agent, side, tactics, onSelect, onHover, onPhase
   return (
     <section aria-label={`${agent === null ? 'Team' : agentName(agent)} round timeline`}>
       <h3 className="panel__title">Round timeline</h3>
-      <p className="tac-dim">Click one to see it on the map.</p>
+      <p className="tac-dim">Scroll to light up one phase on the map. Click a skill to see it.</p>
       {section(STAGES, true)}
       <h3 className="panel__title">If this happens</h3>
       {section(MOMENTS, false)}

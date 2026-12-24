@@ -72,3 +72,12 @@ describe('shared plans', () => {
     expect(keepShared(null, { side: 'attack', saved })).toEqual(saved)
   })
 })
+
+it('keeps your own agents and their skills, but not skills of a missing agent', () => {
+  const ally = { id: 'a', kind: 'ally', agent: 'kay/o', at: { x: 1, y: 2 } }
+  const skill = { id: 's', agent: 'kay/o', ability: 'zero-point', from: { x: 1, y: 2 }, to: { x: 3, y: 4 }, choice: 0, bend: 0, ally: 'a' }
+  const read = (marks: unknown[]) => readSaved(JSON.stringify({ mapId: 'bind', boards: { 'bind-attack': { plan: [skill], marks } } }))!.boards['bind-attack']
+  expect(read([ally])).toEqual({ plan: [skill], marks: [ally] })
+  expect(read([])).toEqual({ plan: [], marks: [] })
+  expect(read([{ ...ally, kind: 'enemy' }])!.plan).toEqual([])
+})

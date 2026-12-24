@@ -18,7 +18,12 @@ export interface PlanItem {
   readonly bend: number
   /** The enemy marker that uses it, or undefined for the user's own team. */
   readonly enemy?: string
+  /** The marker of the user's own agent that uses it, when the agent was dragged onto the map. */
+  readonly ally?: string
 }
+
+/** The agent marker a skill belongs to and moves with, if any. */
+export const ownerOf = (item: PlanItem): string | undefined => item.enemy ?? item.ally
 
 /** The parts of a placed skill that can be dragged. */
 export type PlanEnd = 'from' | 'to' | 'bend'

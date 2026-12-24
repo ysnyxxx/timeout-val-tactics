@@ -19,6 +19,8 @@ const PARTS: Readonly<Record<Stage, { from: number; to: number; time: string }>>
 interface RoundBarProps {
   readonly side: Side
   readonly phase: Phase | null
+  /** The phase scrolled to in the list on the right. It is marked, but filters nothing. */
+  readonly near: Phase | null
   readonly onPhase: (phase: Phase | null) => void
   /** Spots on the map; each gets a dot at its usual time. */
   readonly tactics: readonly Tactic[]
@@ -26,10 +28,10 @@ interface RoundBarProps {
 }
 
 /** The round as one coloured line. Click a part to see only the skills used then. */
-export function RoundBar({ side, phase, onPhase, tactics, hoveredId }: RoundBarProps) {
+export function RoundBar({ side, phase, near, onPhase, tactics, hoveredId }: RoundBarProps) {
   const button = (p: Phase) => (
     <button
-      key={p} data-phase={p} aria-pressed={phase === p} title={phaseHint(p)}
+      key={p} data-phase={p} aria-pressed={phase === p} data-near={near === p} title={phaseHint(p)}
       onClick={() => onPhase(phase === p ? null : p)}
     >
       <GameIcon name={p} size={13} /> {phaseLabel(p, side)}
@@ -38,7 +40,7 @@ export function RoundBar({ side, phase, onPhase, tactics, hoveredId }: RoundBarP
   const dots = tactics.map((t) => ({ id: t.id, stage: markerPhase(t, phase), seconds: markerSeconds(t, phase) }))
 
   return (
-    <div className="round-bar" role="group" aria-label="Round timeline" data-picked={phase !== null}>
+    <div className="round-bar" role="group" aria-label="Round timeline" data-picked={(phase ?? near) !== null}>
       <div className="round-bar__line">
         {STAGES.map(button)}
         {STAGES.map((stage) => {

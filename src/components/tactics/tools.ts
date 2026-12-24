@@ -1,5 +1,5 @@
 /** What the next click or drag on the map does. */
-export type Tool = 'move' | 'go' | 'walk' | 'solid' | 'dashed' | 'kill' | 'cross' | { readonly enemy: string }
+export type Tool = 'move' | 'go' | 'walk' | 'solid' | 'dashed' | 'kill' | 'cross' | { readonly enemy: string } | { readonly ally: string }
 
 /** How each drawing tool's line looks. */
 const LINE_TOOLS = {

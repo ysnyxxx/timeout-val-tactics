@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 import type { Aim, MapTactics, Phase, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } from '../../data/tactics.ts'
@@ -15,7 +15,8 @@ import type { ReachMap } from '../../engine/reach.ts'
 import { distance } from '../../engine/reach.ts'
 import type { LineMark, Mark, MarkPart } from './board.ts'
 import { simplify } from './board.ts'
-import { LineShape, MarkView } from './MarkLayer.tsx'
+import type { UsualSpot } from '../../data/proPlay.ts'
+import { AgentPin, LineShape, MarkView } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
 import { PlaceHint } from './PlaceHint.tsx'
 import { PlanMarker } from './PlanMarker.tsx'
@@ -90,6 +91,13 @@ interface TacticsMapProps {
   readonly selectedId: string | null
   /** The phase being filtered on; markers then show their time in that phase. */
   readonly phase: Phase | null
+  /** Ids of the spots to keep bright, or null for all of them. */
+  readonly lit: ReadonlySet<string> | null
+  /** The user's own agents are on the map, so every pro spot steps back. */
+  readonly faded: boolean
+  /** Where enemies usually are, and the place being pointed at. */
+  readonly enemies: readonly UsualSpot[]
+  readonly hoveredEnemy: string | null
   /** Index into the selected tactic's combos. */
   readonly comboIndex: number
   readonly onSelect: (id: string | null) => void
@@ -115,8 +123,12 @@ interface TacticsMapProps {
   /** A skill is waiting for a place; the next click on the map gives it. */
   readonly placing: boolean
   readonly onPlace: (point: Vec2) => void
+  /** Gives the map position under the pointer, or null outside the map. */
+  readonly pointRef: Ref<PointOnMap>
   readonly children?: ReactNode
 }
+
+export type PointOnMap = (event: { clientX: number; clientY: number }) => Vec2 | null
 
 export function TacticsMap(props: TacticsMapProps) {
   const { map, tactics, phase, selectedId, view, onSelect } = props
@@ -169,6 +181,10 @@ export function TacticsMap(props: TacticsMapProps) {
     return { x: p.x, y: p.y }
   }, [])
 
+  useImperativeHandle(props.pointRef, () => (event) =>
+    svgRef.current!.contains(document.elementFromPoint(event.clientX, event.clientY)) ? toMapPoint(event) : null,
+  [toMapPoint])
+
   // React attaches wheel listeners as passive, which would scroll the page too.
   const { zoomIn, zoomOut } = view
   useEffect(() => {
@@ -184,6 +200,17 @@ export function TacticsMap(props: TacticsMapProps) {
 
   const active = props.plan.find((item) => item.id === props.planId) ?? null
   const dim = selected !== null || active !== null || props.markId !== null || props.placing || props.drawing !== null
+  const opacityOf = (t: Tactic) => {
+    if (t.id === selectedId) return 1
+    if (dim) return 0.35
+    const bright = props.lit === null || props.lit.has(t.id)
+    if (props.faded) return bright ? 0.35 : 0.12
+    return bright ? 1 : 0.2
+  }
+  const enemyPoints = useMemo(
+    () => spreadPoints(props.enemies.map((e) => toMap(map.geometry, e.pos)), 54 * size, 40 * size),
+    [map, props.enemies, size],
+  )
   const markView = (mark: Mark) => (
     <MarkView
       key={mark.id} mark={mark} active={mark.id === props.markId} size={size} toMapPoint={toMapPoint}
@@ -290,7 +317,7 @@ export function TacticsMap(props: TacticsMapProps) {
                 tabIndex={0}
                 aria-label={label}
                 aria-pressed={isSelected}
-                opacity={dim && !isSelected ? 0.35 : 1}
+                opacity={opacityOf(t)}
                 onClick={() => !props.placing && onSelect(t.id)}
                 onKeyDown={(event) => {
                   if (event.key !== 'Enter' && event.key !== ' ') return
@@ -337,6 +364,21 @@ export function TacticsMap(props: TacticsMapProps) {
             </g>
           )}
 
+          {props.enemies.map((e, i) => {
+            const label = `${e.place}: enemy there ${e.pct}% of the time. ${e.agents.map((a) => `${agentName(a.agent)} ${a.pct}%`).join(', ')}`
+            const on = e.place === props.hoveredEnemy
+            return (
+              <g
+                key={e.place} className="tac-usual" role="img" aria-label={label}
+                opacity={props.hoveredEnemy === null || on ? 1 : 0.4}
+                transform={`translate(${enemyPoints[i]!.x} ${enemyPoints[i]!.y}) scale(${size})`}
+              >
+                <title>{label}</title>
+                <AgentPin agent={e.agents[0]?.agent ?? ''} tag={`${e.pct}%`} color="var(--tac-enemy)" thick={on} />
+              </g>
+            )
+          })}
+
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
           {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.places} size={size} />}
           {props.marks.filter((mark) => mark.kind === 'line').map(markView)}
@@ -364,7 +406,7 @@ export function TacticsMap(props: TacticsMapProps) {
                 key={t.id}
                 className="tac-node"
                 aria-hidden
-                opacity={dim && i !== selectedIndex ? 0.35 : 1}
+                opacity={opacityOf(t)}
                 transform={`translate(${p.x} ${p.y}) scale(${size})`}
                 onClick={() => !props.placing && onSelect(t.id)}
               >

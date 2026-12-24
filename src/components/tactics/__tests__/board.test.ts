@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { MapGeometry } from '../../../data/maps/types.ts'
 import { reachMap } from '../../../engine/reach.ts'
 import type { Board, BoardState, Mark } from '../board.ts'
-import { arrowHead, changeBoard, EMPTY_BOARD, linePath, moveMark, removeFrom, simplify, undoBoard } from '../board.ts'
+import { arrowHead, changeBoard, EMPTY_BOARD, keepTeam, linePath, moveMark, putAlly, removeFrom, simplify, undoBoard } from '../board.ts'
 import type { PlanItem } from '../plan.ts'
 import { makePlanItem } from '../plan.ts'
 
@@ -86,5 +86,36 @@ describe('drawn lines', () => {
     expect(linePath(loop)).toMatch(/^M0 0L.*L0 0$/)
     expect(linePath(loop)).not.toContain('NaN')
     expect(arrowHead(loop, 10)).toContain('L0 0L')
+  })
+})
+
+describe("the user's own agents on the map", () => {
+  const own: Board = {
+    marks: [enemy, { id: 'a', kind: 'ally', agent: 'kay/o', at: { x: 250, y: 250 } }],
+    plan: [skill('loose'), { ...skill('his'), ally: 'a' }, skill('theirs', 'e')],
+  }
+
+  it('get one marker each', () => {
+    const one = putAlly(map, board, 'a', 'kay/o', { x: 100, y: 100 })
+    expect(one.marks).toHaveLength(3)
+    const moved = putAlly(map, one, 'b', 'kay/o', { x: 120, y: 100 })
+    expect(moved.marks).toHaveLength(3)
+    expect(moved.marks[2]).toMatchObject({ id: 'a', at: { x: 120, y: 100 } })
+    expect(putAlly(map, moved, 'c', 'sova', { x: 120, y: 100 }).marks).toHaveLength(4)
+  })
+
+  it('stay on the floor', () => {
+    expect(putAlly(map, board, 'a', 'kay/o', { x: 900, y: 100 })).toBe(board)
+  })
+
+  it('take their skills along when moved or deleted', () => {
+    const next = putAlly(map, own, 'x', 'kay/o', { x: 200, y: 200 })
+    expect(next.plan.map((item) => item.from.x)).toEqual([250, 200, 250])
+    expect(removeFrom(own, 'a')).toEqual({ marks: [enemy], plan: [own.plan[0], own.plan[2]] })
+  })
+
+  it('leave with the team, and enemies stay', () => {
+    expect(keepTeam(own, ['sova'])).toEqual({ marks: [enemy], plan: [own.plan[2]] })
+    expect(keepTeam(own, ['kay/o'])).toBe(own)
   })
 })

@@ -11,6 +11,7 @@ import { AbilityMark } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
 import { DeleteDot } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
+import { ownerOf } from './plan.ts'
 import { CastLayer } from './ReachLayer.tsx'
 
 const COLOR = 'var(--tac-plan)'
@@ -97,8 +98,8 @@ export function PlanMarker({ item, active, dimmed, size, map, places, toMapPoint
           </g>
         </g>
       )}
-      {/* An enemy's own marker is drawn on top, and moving it moves its skills. */}
-      {item.enemy === undefined && (
+      {/* An agent on the map has its own marker, drawn on top. Moving that moves its skills. */}
+      {ownerOf(item) === undefined && (
         <g {...handle('from')} aria-label={`Move ${name}`}>
           <g transform={`translate(${from.x} ${from.y}) scale(${size})`}>
             <AgentDisc agent={item.agent} x={0} y={0} r={17} ring={COLOR} thick={active} />
@@ -106,7 +107,7 @@ export function PlanMarker({ item, active, dimmed, size, map, places, toMapPoint
         </g>
       )}
       {active && (
-        <DeleteDot at={item.enemy === undefined ? from : to} size={size} label={`Delete ${name}`} onDelete={() => onDelete(item.id)} />
+        <DeleteDot at={ownerOf(item) === undefined ? from : to} size={size} label={`Delete ${name}`} onDelete={() => onDelete(item.id)} />
       )}
     </g>
   )

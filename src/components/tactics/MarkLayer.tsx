@@ -6,7 +6,7 @@ import type { Vec2 } from '../../types/tactics.ts'
 import { GameIconShape } from '../common/GameIcons.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
 import type { LineMark, Mark, MarkPart } from './board.ts'
-import { arrowHead, linePath } from './board.ts'
+import { arrowHead, isAgentMark, linePath } from './board.ts'
 
 const KEYS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
@@ -57,8 +57,26 @@ export function DeleteDot({ at, size, label, onDelete }: {
   )
 }
 
+/** An agent with a tag under it, in the colour of its team. */
+export function AgentPin({ agent, tag, color, thick = false }: {
+  readonly agent: string
+  readonly tag: string
+  readonly color: string
+  readonly thick?: boolean
+}) {
+  const width = tag.length * 7 + 13
+  return (
+    <>
+      <AgentDisc agent={agent} x={0} y={0} r={18} ring={color} thick={thick} />
+      <rect x={-width / 2} y="16" width={width} height="16" rx="4" fill={color} stroke="#0b0f18" strokeWidth="1.5" />
+      <text className="tac-time" y="28" textAnchor="middle">{tag}</text>
+    </>
+  )
+}
+
 const markName = (mark: Mark) => {
   if (mark.kind === 'enemy') return `Enemy ${agentName(mark.agent)}`
+  if (mark.kind === 'ally') return agentName(mark.agent)
   if (mark.kind === 'line') return `${mark.dashed ? 'Dashed' : 'Solid'} ${mark.arrow ? 'arrow' : 'line'}`
   return mark.kind === 'kill' ? 'Kill' : 'X mark'
 }
@@ -151,12 +169,8 @@ export function MarkView({ mark, active, size, toMapPoint, onPick, onMove, onDel
         ) : (
           <g transform={`translate(${mark.at.x} ${mark.at.y}) scale(${size})`}>
             <circle r="24" fill="transparent" />
-            {mark.kind === 'enemy' && (
-              <>
-                <AgentDisc agent={mark.agent} x={0} y={0} r={18} ring="var(--tac-enemy)" thick={active} />
-                <rect x="-24" y="16" width="48" height="16" rx="4" fill="var(--tac-enemy)" stroke="#0b0f18" strokeWidth="1.5" />
-                <text className="tac-time" y="28" textAnchor="middle">ENEMY</text>
-              </>
+            {isAgentMark(mark) && (
+              <AgentPin agent={mark.agent} tag={mark.kind === 'enemy' ? 'ENEMY' : agentName(mark.agent)} color={mark.kind === 'enemy' ? 'var(--tac-enemy)' : 'var(--tac-plan)'} thick={active || mark.kind === 'ally'} />
             )}
             {mark.kind === 'kill' && (
               <>

@@ -2,7 +2,7 @@ import type { ReachMap } from '../../engine/reach.ts'
 import { distance, onFloor } from '../../engine/reach.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import type { PlanItem } from './plan.ts'
-import { movePlanItem } from './plan.ts'
+import { movePlanItem, ownerOf } from './plan.ts'
 
 /** A drawn path: a solid arrow to go, a dashed one to walk, or a plain line. */
 export interface LineMark {
@@ -19,18 +19,20 @@ export interface StampMark {
   readonly at: Vec2
 }
 
-/** An enemy agent. Its skills are plan items whose `enemy` is this mark's id. */
-export interface EnemyMark {
+/** An agent, the user's own or an enemy. Its skills are plan items whose `ally` or `enemy` is this mark's id. */
+export interface AgentMark {
   readonly id: string
-  readonly kind: 'enemy'
+  readonly kind: 'ally' | 'enemy'
   readonly agent: string
   readonly at: Vec2
 }
 
-export type Mark = LineMark | StampMark | EnemyMark
+export type Mark = LineMark | StampMark | AgentMark
 
 /** The whole mark, or one end of a line. */
 export type MarkPart = 'all' | 'start' | 'end'
+
+export const isAgentMark = (mark: Mark): mark is AgentMark => mark.kind === 'ally' || mark.kind === 'enemy'
 
 /** Everything the user put on one map and side. */
 export interface Board {
@@ -58,18 +60,18 @@ export function undoBoard(state: BoardState): BoardState {
   return last === undefined ? state : { ...last, past: state.past.slice(0, -1) }
 }
 
-/** Removes a mark or a placed skill. An enemy takes its skills along. */
+/** Removes a mark or a placed skill. An agent takes its skills along. */
 export function removeFrom(board: Board, id: string): Board {
   return {
-    plan: board.plan.filter((item) => item.id !== id && item.enemy !== id),
+    plan: board.plan.filter((item) => item.id !== id && ownerOf(item) !== id),
     marks: board.marks.filter((mark) => mark.id !== id),
   }
 }
 
-/** Moves a mark. An enemy stays on the floor, and its skills follow. */
+/** Moves a mark. An agent stays on the floor, and its skills follow. */
 export function moveMark(map: ReachMap, board: Board, id: string, part: MarkPart, to: Vec2, by: Vec2): Board {
   const mark = board.marks.find((m) => m.id === id)
-  if (mark === undefined || (mark.kind === 'enemy' && !onFloor(map, to))) return board
+  if (mark === undefined || (isAgentMark(mark) && !onFloor(map, to))) return board
   const moved: Mark =
     mark.kind !== 'line'
       ? { ...mark, at: to }
@@ -83,10 +85,28 @@ export function moveMark(map: ReachMap, board: Board, id: string, part: MarkPart
   return {
     marks: board.marks.map((m) => (m === mark ? moved : m)),
     plan:
-      mark.kind === 'enemy' && board.plan.some((item) => item.enemy === id)
-        ? board.plan.map((item) => (item.enemy === id ? movePlanItem(map, item, 'from', to) : item))
+      isAgentMark(mark) && board.plan.some((item) => ownerOf(item) === id)
+        ? board.plan.map((item) => (ownerOf(item) === id ? movePlanItem(map, item, 'from', to) : item))
         : board.plan,
   }
+}
+
+/** Puts one of the user's agents on the map. Each has one marker, so a second drop moves it. */
+export function putAlly(map: ReachMap, board: Board, id: string, agent: string, at: Vec2): Board {
+  if (!onFloor(map, at)) return board
+  const there = allyOf(board, agent)
+  if (there !== undefined) return moveMark(map, board, there.id, 'all', at, at)
+  return { ...board, marks: [...board.marks, { id, kind: 'ally', agent, at }] }
+}
+
+export const allyOf = (board: Board, agent: string) =>
+  board.marks.find((mark) => mark.kind === 'ally' && mark.agent === agent)
+
+/** Drops the user's agents that left the team, with their skills. Enemies stay. */
+export function keepTeam(board: Board, roster: readonly string[]): Board {
+  const plan = board.plan.filter((item) => item.enemy !== undefined || roster.includes(item.agent))
+  const marks = board.marks.filter((mark) => mark.kind !== 'ally' || roster.includes(mark.agent))
+  return plan.length === board.plan.length && marks.length === board.marks.length ? board : { plan, marks }
 }
 
 /** Fewer points for a hand-drawn path, never further than `slack` from the original. */

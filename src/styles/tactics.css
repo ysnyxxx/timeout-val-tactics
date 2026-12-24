@@ -22,7 +22,7 @@
 
 .round-bar { flex: none; padding: 9px 12px 8px; border-bottom: 1px solid var(--line); }
 .round-bar__line { display: grid; grid-template-columns: 1.1fr 1.15fr 1.9fr 1.1fr 1.5fr; gap: 2px; }
-.round-bar button { border: 0; }
+.round-bar button, .round-bar button:hover { border: 0; background: var(--phase); }
 .round-bar__line button {
   position: relative;
   display: flex;
@@ -40,8 +40,9 @@
 }
 .round-bar__line button:first-child { border-radius: 6px 0 0 6px; }
 .round-bar__line button:last-child { border-radius: 0 6px 6px 0; }
-.round-bar[data-picked='true'] button[aria-pressed='false'] { opacity: 0.45; }
-.round-bar button[aria-pressed='true'] { outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-bar[data-picked='true'] button[aria-pressed='false'][data-near='false'] { opacity: 0.45; }
+.round-bar button[aria-pressed='true'],
+.round-bar button[data-near='true'] { outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
 .round-bar__dots { position: relative; display: block; height: 9px; }
 .round-bar__dots i {
   position: absolute;
@@ -264,7 +265,7 @@
 
 /* An enemy's skills use the same drawing as the user's own, in red. */
 .tac-enemy { --tac-plan: var(--tac-enemy); }
-.tac-enemy__tag { padding: 2px 8px; border-radius: 4px; background: var(--tac-enemy); color: #0b0f18; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.tac-side-tag { padding: 2px 8px; border-radius: 4px; background: var(--tac-plan); color: #0b0f18; font-size: 12px; font-weight: 700; text-transform: uppercase; }
 
 .tac-tools { position: absolute; z-index: 2; left: 10px; top: 10px; display: flex; align-items: flex-start; gap: 6px; pointer-events: none; }
 .tac-tools > * { pointer-events: auto; background: rgb(10 14 20 / 92%); border: 1px solid var(--line); border-radius: var(--radius-sm); }
@@ -302,3 +303,37 @@
 .tac-hint li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
 .tac-hint b { display: grid; justify-items: end; font-family: var(--mono); line-height: 1.15; }
 .tac-hint small { color: var(--fg-1); font: 400 10px var(--font); }
+
+/* The phase scrolled to, and the agents that act in it. */
+.tac-timeline > li { transition: opacity 160ms ease; }
+.tac-timeline:has(> [data-near='true']) > [data-near='false'] { opacity: 0.55; }
+.tac-timeline > [data-near='true'] h4 { color: var(--phase); }
+.tac-node, .tac-slot { transition: opacity 160ms ease; }
+.tac-slot[data-busy='true'] { border-color: var(--phase); box-shadow: inset 3px 0 0 var(--phase); }
+.tac-slot[data-busy='false'] { opacity: 0.4; }
+.tac-slot[data-busy='false']:is(:hover, :focus-within) { opacity: 1; }
+
+.tac-slot .tac-slot__agent { cursor: grab; touch-action: none; }
+.tac-slot .tac-slot__agent:hover .tac-face { outline: 2px solid var(--tac-plan); }
+.tac-ghost { position: fixed; z-index: 50; translate: -50% -50%; line-height: 0; pointer-events: none; }
+.tac-ghost .tac-face { border-radius: 50%; outline: 3px solid var(--tac-plan); }
+body:has(.tac-ghost) * { cursor: grabbing; }
+
+.tac-lineups, .tac-lineup__teams { list-style: none; margin: 0; padding: 0; }
+.tac-lineups { display: grid; gap: 8px; }
+.tac-lineup { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-2); font-size: 12px; }
+.tac-lineup[data-on='true'] { border-color: var(--tac-plan); }
+.tac-lineup p { margin: 4px 0 0; }
+.tac-lineup > button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 4px 6px; }
+.tac-lineup__agents { display: flex; gap: 3px; line-height: 0; }
+.tac-lineup__win b { font-size: 16px; }
+.tac-lineup__teams li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; color: var(--fg-1); }
+.tac-lineup summary { cursor: pointer; padding: 2px 0; color: var(--accent); }
+
+.tac-usual { cursor: help; }
+.tac-timeline .tac-phase { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.tac-enemy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-2); font-size: 13px; }
+.tac-enemy-row[data-on='true'] { border-color: var(--tac-enemy); }
+.tac-enemy-row > b { color: var(--tac-enemy); }
+.tac-enemy-row__agents { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.tac-enemy-row__agents span { display: inline-flex; align-items: center; gap: 4px; }

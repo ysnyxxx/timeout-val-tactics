@@ -54,9 +54,11 @@ export function MarkTools({ tool, onTool, canUndo, onUndo, canClear, onClear }: 
       </div>
     )
   }
-  const enemy = typeof tool === 'object' ? tool.enemy : null
+  const enemy = typeof tool === 'object' && 'enemy' in tool ? tool.enemy : null
+  const ally = typeof tool === 'object' && 'ally' in tool ? tool.ally : null
   const hint =
-    enemy !== null ? `Click where enemy ${agentName(enemy)} stands.`
+    ally !== null ? `Click where ${agentName(ally)} stands.`
+    : enemy !== null ? `Click where enemy ${agentName(enemy)} stands.`
     : lineTool(tool) !== null ? 'Drag on the map to draw.'
     : tool === 'move' ? null : 'Click the map to add it.'
 

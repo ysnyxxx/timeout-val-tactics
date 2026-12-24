@@ -114,6 +114,18 @@ export function onFloor(map: ReachMap, p: Vec2): boolean {
   return inside
 }
 
+/** `p`, or the closest floor within `most` of it, so a drop on a wall still counts. Null when there is none. */
+export function nearestFloor(map: ReachMap, p: Vec2, most: number): Vec2 | null {
+  if (onFloor(map, p)) return p
+  for (let r = 3; r <= most; r += 3) {
+    for (let i = 0; i < 16; i++) {
+      const at = { x: p.x + Math.cos((i * Math.PI) / 8) * r, y: p.y + Math.sin((i * Math.PI) / 8) * r }
+      if (onFloor(map, at)) return at
+    }
+  }
+  return null
+}
+
 /** The parts of the floor outline with floor on one side only. */
 function floorEdges(map: ReachMap): Wall[] {
   const side = 0.2 * map.metre

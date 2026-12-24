@@ -26,7 +26,7 @@ function isMark(v: unknown): v is Mark {
   if (v.kind === 'line') {
     return typeof v.arrow === 'boolean' && typeof v.dashed === 'boolean' && list(v.points).length > 1 && list(v.points).every(isPoint)
   }
-  if (v.kind === 'enemy') return isAgent(v.agent) && isPoint(v.at)
+  if (v.kind === 'enemy' || v.kind === 'ally') return isAgent(v.agent) && isPoint(v.at)
   return (v.kind === 'kill' || v.kind === 'cross') && isPoint(v.at)
 }
 
@@ -52,8 +52,8 @@ export function readSaved(text: string | null): Saved | null {
   for (const [key, board] of Object.entries(isObject(data.boards) ? data.boards : {})) {
     if (!isObject(board)) continue
     const marks = list(board.marks).filter(isMark)
-    const enemies = new Set(marks.filter((mark) => mark.kind === 'enemy').map((mark) => mark.id))
-    const plan = list(board.plan).filter(isPlanItem).filter((item) => item.enemy === undefined || enemies.has(item.enemy))
+    const has = (kind: Mark['kind'], id: unknown) => id === undefined || marks.some((mark) => mark.kind === kind && mark.id === id)
+    const plan = list(board.plan).filter(isPlanItem).filter((item) => has('enemy', item.enemy) && has('ally', item.ally))
     boards[key] = { plan, marks }
   }
   const known = TACTIC_MAPS.some((m) => m.id === data.mapId && m.load !== null)
