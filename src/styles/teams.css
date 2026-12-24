@@ -32,8 +32,8 @@
 .team__roster strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
 .team__traits { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .team__traits li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 13px; font-weight: 650; }
-.team__traits li[data-kind='good'] { border-color: #5fe08c; color: #5fe08c; }
-.team__traits li[data-kind='bad'] { border-color: #ff8f8f; color: #ff8f8f; }
+.team__traits li[data-kind='good'] { border-color: var(--sev-calm); color: var(--sev-calm); }
+.team__traits li[data-kind='bad'] { border-color: #ff8fc7; color: #ff8fc7; }
 .team__traits li[data-kind='pace'] { border-color: #ffa24a; color: #ffa24a; }
 .team__traits li[data-kind='good']::before { content: '+ '; }
 .team__traits li[data-kind='bad']::before { content: '\2212\00a0'; }

@@ -10,7 +10,7 @@ You need a Google Cloud project with billing on.
 2. Paste this, with your own project ID at the end:
 
    ```sh
-   git clone -b lim https://github.com/ysnyxxx/timeout-val-tactics && cd timeout-val-tactics && bash deploy/go-live.sh YOUR_PROJECT_ID
+   git clone https://github.com/ysnyxxx/timeout-val-tactics && cd timeout-val-tactics && bash deploy/go-live.sh YOUR_PROJECT_ID
    ```
 
 3. Wait a few minutes. The last lines show the app link.
@@ -25,14 +25,14 @@ Run this once in Cloud Shell:
 cd ~/timeout-val-tactics && git pull && bash deploy/auto-deploy.sh YOUR_PROJECT_ID
 ```
 
-After that, each push to `lim` tests the code and updates the live app. If a test fails, the live app stays as it is. See each update under [Actions](https://github.com/ysnyxxx/timeout-val-tactics/actions). No Google key is saved in GitHub, and no other branch can update the app.
+After that, each push to `main` tests the code and updates the live app. If a test fails, the live app stays as it is. See each update under [Actions](https://github.com/ysnyxxx/timeout-val-tactics/actions). No Google key is saved in GitHub, and no other branch can update the app.
 
-To use `main` later, run the script again with `main` at the end, and change `refs/heads/lim` in `.github/workflows/ci.yml`. For another Google project, change the project values in that file too.
+To use another branch, run the script again with its name at the end, and change `main` in `.github/workflows/ci.yml`. For another Google project, change the project values in that file too.
 
 ## Update by hand
 
 ```sh
-cd ~/timeout-val-tactics && git pull && bash deploy/go-live.sh YOUR_PROJECT_ID
+cd ~/timeout-val-tactics && git switch main && git pull && bash deploy/go-live.sh YOUR_PROJECT_ID
 ```
 
 ## Add videos

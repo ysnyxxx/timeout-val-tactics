@@ -16,7 +16,7 @@ function pct(value: number): string {
  *
  * Shows the LOS delta, which is pure geometry, and the re-peek delta, which is
  * behavioural and therefore governed by the sample-size rules. When the sample
- * is too thin the re-peek row renders "Not enough data" rather than a
+ * is too thin the re-peek row renders "Insufficient data" rather than a
  * number - the same refusal the Live Sim panel makes.
  */
 export function AutoCounterPill({ result, onDismiss }: AutoCounterPillProps) {
@@ -48,7 +48,7 @@ export function AutoCounterPill({ result, onDismiss }: AutoCounterPillProps) {
         <span className="auto-pill__label">Re-peek</span>
         {rePeekDelta === null || before.rePeekPct === null || after.rePeekPct === null ? (
           <span className="pill pill--none">
-            <CircleSlash size={11} aria-hidden /> Not enough data
+            <CircleSlash size={11} aria-hidden /> Insufficient data
           </span>
         ) : (
           <>
@@ -63,7 +63,7 @@ export function AutoCounterPill({ result, onDismiss }: AutoCounterPillProps) {
             </span>
           </>
         )}
-        <span className="reaction__n">{before.sampleCount} rounds</span>
+        <span className="reaction__n">n={before.sampleCount}</span>
       </div>
 
       <p className="auto-pill__verdict">{result.verdict}</p>

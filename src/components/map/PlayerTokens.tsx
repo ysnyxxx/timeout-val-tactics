@@ -23,7 +23,14 @@ const CONE_HALF = (55 * Math.PI) / 180 / 2
 interface PlayerTokensProps {
   readonly idPrefix: string
   readonly players: readonly PlayerSnapshot[]
-  /** The Operator whose duel the sandbox is built around. */
+  /**
+   * The Operator whose duel the sandbox is built around.
+   *
+   * This player is NOT drawn here: the sandbox already renders an
+   * interactive, draggable Operator node with its live raycast sightline
+   * at the same position. Drawing both stacked two "OP" circles on top of
+   * each other, so A Main appeared to hold two defenders.
+   */
   readonly focusId: string
   /** Dim everyone except the Operator, so the duel reads at a glance. */
   readonly dimOthers: boolean
@@ -53,19 +60,21 @@ export function PlayerTokens(props: PlayerTokensProps) {
   return (
     <g className="tokens">
       {players.map((player) => {
-        const isFocus = player.id === focusId
+        // Suppressed: the interactive Operator node stands in for it.
+        if (player.id === focusId) return null
+
         const attack = player.team === 'attack'
         const colour = attack ? 'var(--team-atk)' : 'var(--team-def)'
         const coneFill = `url(#${idPrefix}-${attack ? 'atk' : 'def'}-cone)`
 
         // The Operator's real sightline is drawn by the raycast engine, so its
         // token only needs the brighter ring - not a second, fake cone.
-        const dim = dimOthers && !isFocus
+        const dim = dimOthers
 
         return (
           <g
             key={player.id}
-            className={`token${dim ? ' token--dim' : ''}${isFocus ? ' token--focus' : ''}`}
+            className={`token${dim ? ' token--dim' : ''}`}
             onPointerDown={
               props.onSelect === undefined
                 ? undefined
@@ -76,45 +85,40 @@ export function PlayerTokens(props: PlayerTokensProps) {
             }
             style={{ cursor: props.onSelect === undefined ? 'default' : 'pointer' }}
           >
-            {!isFocus && (
-              <path
+            <path
                 d={conePath(player.at.x, player.at.y, player.facing, CONE_RANGE, CONE_HALF)}
                 fill={coneFill}
                 stroke={colour}
                 strokeWidth="1"
-                strokeOpacity="0.28"
-              />
-            )}
+              strokeOpacity="0.3"
+            />
 
+            {/* Dark backing ring: separates the token from the floor. */}
+            <circle
+              cx={player.at.x}
+              cy={player.at.y}
+              r={TOKEN_R + 2}
+              fill="var(--bp-bg)"
+              fillOpacity="0.72"
+              stroke="var(--bp-bg)"
+              strokeWidth="2.5"
+            />
             <circle
               cx={player.at.x}
               cy={player.at.y}
               r={TOKEN_R}
               fill="var(--bp-bg)"
-              fillOpacity="0.9"
+              fillOpacity="0.96"
               stroke={colour}
-              strokeWidth={isFocus ? 4 : 2.4}
-              strokeDasharray={attack ? undefined : '7 3.5'}
+              strokeWidth="3.1"
+              strokeDasharray={attack ? undefined : '10 3'}
             />
-
-            {isFocus && (
-              <circle
-                className="token__halo"
-                cx={player.at.x}
-                cy={player.at.y}
-                r={TOKEN_R + 6}
-                fill="none"
-                stroke={colour}
-                strokeWidth="1.6"
-                strokeOpacity="0.65"
-              />
-            )}
 
             <text
               x={player.at.x}
               y={player.at.y + 5}
               textAnchor="middle"
-              fontSize="13.5"
+              fontSize="14"
               fontWeight="800"
               letterSpacing="0.03em"
               fill={colour}
@@ -123,9 +127,7 @@ export function PlayerTokens(props: PlayerTokensProps) {
             </text>
 
             <title>
-              {`${player.handle} · ${player.role} · ${attack ? 'Attack' : 'Defense'}${
-                isFocus ? ' · active Operator' : ''
-              }`}
+              {`${player.handle} · ${player.role} · ${attack ? 'Attack' : 'Defense'}`}
             </title>
           </g>
         )

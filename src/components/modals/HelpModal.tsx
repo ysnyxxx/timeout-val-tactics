@@ -51,7 +51,7 @@ export function HelpModal({ onClose }: { readonly onClose: () => void }) {
           </li>
           <li><strong>Dashed circle</strong> = raised. Solid circle = on the ground.</li>
           <li>Only <strong>Smoke</strong> blocks view.</li>
-          <li><strong>CAN SEE YOU</strong> = your smoke is too low for that OP.</li>
+          <li><strong>ANGLE OPEN</strong> = your smoke is too low for that OP.</li>
         </ul>
       </section>
 

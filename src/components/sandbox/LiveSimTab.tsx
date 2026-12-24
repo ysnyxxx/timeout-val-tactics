@@ -49,7 +49,7 @@ export function LiveSimTab(props: LiveSimTabProps) {
           <div className="hero-kpi__fill" style={{ width: `${blocked}%` }} />
         </div>
         <div className="hero-kpi__foot">
-          <span>Estimate</span>
+          <span>2D approx. · area-based</span>
           <span>{props.operator?.label ?? 'No OP picked'}</span>
         </div>
       </section>
@@ -60,7 +60,7 @@ export function LiveSimTab(props: LiveSimTabProps) {
           <div className={`kpi__value${showNumbers ? '' : ' kpi__value--text'}`}>
             {showNumbers ? REACTION_LABELS[top.reaction] : 'Not sure'}
           </div>
-          <div className="kpi__sub">{n} rounds</div>
+          <div className="kpi__sub">n={n}</div>
         </div>
         <div className="kpi" title="Our guess from how much is blocked">
           <div className="kpi__label">Time you get</div>
@@ -89,7 +89,7 @@ export function LiveSimTab(props: LiveSimTabProps) {
 
             {result.probability === null ? (
               <p className="reaction__refusal">
-                Not enough data ({result.sampleCount} rounds).
+                Insufficient data (n={result.sampleCount}).
               </p>
             ) : (
               <div className="bar">
@@ -115,7 +115,7 @@ export function LiveSimTab(props: LiveSimTabProps) {
       {/* ---- Methodology: collapsed by default, never removed. ---- */}
       <details className="methodology">
         <summary>
-          <Info size={13} aria-hidden /> How it works
+          <Info size={13} aria-hidden /> Methodology &amp; evidence
         </summary>
         <div className="methodology__body">
           <p>
@@ -123,7 +123,7 @@ export function LiveSimTab(props: LiveSimTabProps) {
             your smoke blocks. How much it changes is our guess, not match data.
           </p>
           <p>
-            <strong>Rounds:</strong> under {LOW_SAMPLE_THRESHOLD} shows &quot;Few rounds&quot;.
+            <strong>n</strong> is the number of rounds. Under {LOW_SAMPLE_THRESHOLD} shows &quot;Low sample&quot;.
             Under {INSUFFICIENT_DATA_THRESHOLD} shows no number.
           </p>
           <p>

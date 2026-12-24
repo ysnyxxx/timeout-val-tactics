@@ -192,13 +192,13 @@ export function SandboxView(props: SandboxViewProps) {
       `Ascent · ${props.side} · site: ${props.site}`,
       `Enemy: ${props.team.name}`,
       '',
-      `${selectedOperator?.label ?? 'No OP'}: ${blockedPct.toFixed(0)}% of view blocked (estimate)`,
+      `${selectedOperator?.label ?? 'No OP'}: ${blockedPct.toFixed(0)}% of view blocked (2D approx.)`,
       '',
       'What they do next:',
     ]
     for (const result of livePredictions) {
-      const pct = result.probability === null ? 'not enough data' : `${(result.probability * 100).toFixed(0)}%`
-      lines.push(`  - ${REACTION_LABELS[result.reaction]}: ${pct} (${result.sampleCount} rounds)`)
+      const pct = result.probability === null ? 'insufficient data' : `${(result.probability * 100).toFixed(0)}%`
+      lines.push(`  - ${REACTION_LABELS[result.reaction]}: ${pct} (n=${result.sampleCount})`)
     }
     lines.push('', `Tip: ${counterTipFor(blockedPct, top)}`)
     if (selectedSightline?.elevatedAngleUnblockedWarning === true) {

@@ -3,13 +3,13 @@ import { AlertTriangle, CircleSlash, Info, Layers } from 'lucide-react'
 import type { PredictionResult } from '../../types/tactics.ts'
 
 /**
- * The round-count chip. Shown next to EVERY percentage in the app - a coach must
+ * The "n=" chip. Shown next to EVERY percentage in the app - a coach must
  * always be able to see how many rounds a number rests on.
  */
 export function SampleCountBadge({ n }: { readonly n: number }) {
   return (
     <span className="reaction__n" title={`From ${n} rounds`}>
-      {n} rounds
+      n={n}
     </span>
   )
 }
@@ -22,14 +22,14 @@ export function ConfidencePill({ result }: { readonly result: PredictionResult }
   if (result.insufficientData) {
     return (
       <span className="pill pill--none">
-        <CircleSlash size={11} aria-hidden /> Not enough data
+        <CircleSlash size={11} aria-hidden /> Insufficient data
       </span>
     )
   }
   if (result.lowSample) {
     return (
       <span className="pill pill--low">
-        <AlertTriangle size={11} aria-hidden /> Few rounds
+        <AlertTriangle size={11} aria-hidden /> Low sample
       </span>
     )
   }
@@ -52,7 +52,7 @@ export function ElevatedAngleWarning({ operatorLabel }: { readonly operatorLabel
     <div className="notice notice--warn" role="alert">
       <AlertTriangle size={15} aria-hidden style={{ flex: '0 0 auto', marginTop: 1 }} />
       <span>
-        <strong>OP can still see.</strong> {operatorLabel} is up high and your smoke is too
+        <strong>Angle still open.</strong> {operatorLabel} is up high and your smoke is too
         low. Raise the smoke if it can really reach.
       </span>
     </div>

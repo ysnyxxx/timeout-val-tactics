@@ -16,7 +16,7 @@ import type {
   Vec2,
 } from '../../types/tactics.ts'
 import type { SightlineResult } from '../../engine/raycast.ts'
-import { MAP_CALLOUTS, MAP_SIZE } from '../../data/sampleData.ts'
+import { ANGLE_OPEN_FONT, ANGLE_OPEN_OFFSET, MAP_CALLOUTS, MAP_SIZE } from '../../data/sampleData.ts'
 import {
   BlueprintDefs,
   BlueprintWalls,
@@ -471,15 +471,21 @@ export function MapCanvas(props: MapCanvasProps) {
                   {elevated ? 'H' : 'OP'}
                 </text>
                 {result !== undefined && result.elevatedAngleUnblockedWarning && (
+                  /* Lifted clear of both the Operator ring and the HEAVEN
+                     caption on the elevated shelf just below it. */
                   <text
                     x={op.position.x}
-                    y={op.position.y - 23}
+                    y={op.position.y - ANGLE_OPEN_OFFSET}
                     textAnchor="middle"
-                    fontSize="15"
+                    fontSize={ANGLE_OPEN_FONT}
                     fontWeight="800"
+                    letterSpacing="0.1em"
                     fill="var(--sev-critical)"
+                    stroke="var(--bp-bg)"
+                    strokeWidth="4.5"
+                    paintOrder="stroke"
                   >
-                    CAN SEE YOU
+                    ANGLE OPEN
                   </text>
                 )}
               </g>
@@ -537,7 +543,7 @@ export function MapCanvas(props: MapCanvasProps) {
         >
           <strong>{hoveredOperator.label ?? 'Operator'}</strong>
           <br />
-          View blocked:{' '}
+          View blocked (2D approx.):{' '}
           <strong className="mono">
             {(props.sightlines.get(hoveredOperator.id)?.planarLosBlockedPct ?? 0).toFixed(1)}%
           </strong>

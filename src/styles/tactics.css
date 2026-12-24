@@ -2,13 +2,13 @@
 :root {
   --tac-solo: #38bdf8;
   --tac-combo: #facc15;
-  --tac-plan: #4ade80;
+  --tac-plan: #2dd4bf;
   --tac-enemy: #ff5c69;
 }
 
 /* One colour per phase, the same on the round line, the map and the lists. */
 [data-phase='setup'] { --phase: #b4c0d3; }
-[data-phase='start'] { --phase: #5fe08c; }
+[data-phase='start'] { --phase: #f5dc4d; }
 [data-phase='mid'] { --phase: #5cb8ff; }
 [data-phase='late'] { --phase: #ffa24a; }
 [data-phase='postplant'] { --phase: #ff7474; }

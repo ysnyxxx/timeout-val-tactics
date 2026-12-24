@@ -4,7 +4,7 @@
 set -euo pipefail
 
 PROJECT_ID="${1:?Usage: bash deploy/auto-deploy.sh PROJECT_ID [BRANCH] [GITHUB_OWNER/REPO]}"
-BRANCH="${2:-lim}"
+BRANCH="${2:-main}"
 GITHUB_REPO="${3:-ysnyxxx/timeout-val-tactics}"
 REGION="asia-southeast1"
 SERVICE="timeout"

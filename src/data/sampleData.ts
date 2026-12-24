@@ -721,3 +721,12 @@ export const ADJUSTMENT_LABELS = {
   'default-bait': 'Slow and bait',
   'mid-split': 'Mid split',
 } as const
+
+/**
+ * How far above an Operator the "ANGLE OPEN" badge is drawn, in map units. It
+ * has to clear the Operator's ring and the name of the place they stand in.
+ */
+export const ANGLE_OPEN_OFFSET = 38
+
+/** Font size of that badge, used for its clearance box. */
+export const ANGLE_OPEN_FONT = 16

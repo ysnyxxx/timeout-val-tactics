@@ -4,7 +4,7 @@ By Lim. Last updated: 24 December 2026.
 
 This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 
-- ✅ Built = in the code on branch `lim`
+- ✅ Built = in the code
 - 🟡 Partly = some of it is built
 - ⬜ Not yet = not started in the app
 
@@ -34,7 +34,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | --- | --- |
 | A skill can only go where it can reach. | ✅ Built. Some distances are estimates. |
 | KAY/O flash bounces off walls. Drag it up to about 25 m. | ✅ Built |
-| KAY/O can throw the flash into the sky, but not under a roof. | ✅ Built. Orange spots are not sure, so test them in the game. |
+| KAY/O can throw the flash into the sky, but not under a roof. | ✅ Built. Spots with a ? are not sure, so test them in the game. |
 | Breach flash goes through the wall to the other side. | ✅ Built |
 | The other agents' skills follow the game too. | ✅ Built for skills you place or throw. Skills that only move or heal an agent are left out. |
 

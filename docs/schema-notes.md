@@ -129,5 +129,7 @@ demonstrable live: OP Profiler → select SMPL-B3.
 
 ## 6. Out of MVP scope (do not implement)
 
-Molt/Delay · freehand Draw Arrow/Eraser · Match Insights tab · Sound toggle ·
-Auto-Switch Plan B · Share Link.
+Molt/Delay · Match Insights tab · Sound toggle · Auto-Switch Plan B.
+
+Drawing on the map and share links were on this list. The Agent tactics screen has
+both now.

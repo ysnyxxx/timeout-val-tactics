@@ -188,6 +188,9 @@ Seven features were cut (listed in the
 drawing, Match Insights, sound toggle, Auto-Switch Plan B, share links,
 multi-map.
 
+After the MVP, the team brought three of these back on the Agent tactics screen:
+drawing on the map, plan links and more maps.
+
 The AI's role was to make each cut *cheap to reason about* — surfacing what each
 would cost against a 21-day calendar spanning Christmas and New Year, with one
 engineer. **Every cut decision was made by a human.** The agent's standing

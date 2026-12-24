@@ -29,7 +29,7 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
         >
           {props.team.players.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.handle} — {p.role} ({p.reactions.length} rounds)
+              {p.handle} — {p.role} (n={p.reactions.length})
             </option>
           ))}
         </select>
@@ -39,7 +39,7 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
         <div className="kpi">
           <div className="kpi__label">Buys OP</div>
           <div className="kpi__value">{(player.opBuyRate * 100).toFixed(0)}%</div>
-          <div className="kpi__sub">{player.opBuyRounds} rounds</div>
+          <div className="kpi__sub">n={player.opBuyRounds}</div>
         </div>
         <div className="kpi">
           <div className="kpi__label">Rounds seen</div>
@@ -75,7 +75,7 @@ export function OpProfilerTab(props: OpProfilerTabProps) {
                   lineHeight: 1.5,
                 }}
               >
-                Not enough data ({result.sampleCount} rounds).
+                Insufficient data (n={result.sampleCount}).
               </p>
             ) : (
               <div className="bar">

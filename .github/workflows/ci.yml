@@ -3,7 +3,7 @@ name: Check and deploy
 on:
   pull_request:
   push:
-    branches: [main, lim]
+    branches: [main]
 
 permissions:
   contents: read
@@ -35,10 +35,10 @@ jobs:
         if: failure()
         run: docker logs timeout
 
-  # Each push to lim updates the live app. deploy/auto-deploy.sh lets it in, for this branch only.
+  # Each push to main updates the live app. deploy/auto-deploy.sh lets it in, for this branch only.
   deploy:
     needs: check
-    if: github.repository == 'ysnyxxx/timeout-val-tactics' && github.event_name == 'push' && github.ref == 'refs/heads/lim'
+    if: github.repository == 'ysnyxxx/timeout-val-tactics' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

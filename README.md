@@ -5,7 +5,7 @@
 Built for the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** — Category 1:
 VALORANT & Game Changers Tactical Scouting, Utility Placement & Operator Profiler.
 
-🔗 **Live demo:** `<!-- TODO: paste the Cloud Run URL here before submission -->`
+🔗 **Live demo:** https://timeout-ywjweuwysq-as.a.run.app
 
 📺 **Demo video:** `<!-- TODO: paste YouTube URL here before submission -->`
 
@@ -240,12 +240,13 @@ button in TIMEOUT performs its real state change — there are no mock controls.
 | Cut | Reason |
 | --- | --- |
 | **Molt / Delay utility** | Smoke + Flash + Recon already demonstrate utility placement. A fourth kind added content cost, not insight. |
-| **Freehand Draw Arrow / Eraser** | Canvas drawing is a deep time sink that no judging criterion rewards. |
 | **Match Insights tab** | A third right-panel tab nobody reaches in a 2-minute demo. Live Sim + OP Profiler carry the story. |
 | **Timeout sound toggle** | Zero judging value; a coach's timer is already audible in the room. |
 | **Auto-Switch Plan B** | Doubles the authored callout content for a marginal gain. |
-| **Export share link** | PNG + text brief already cover handoff. URL state encoding is a rabbit hole. |
 | **Multi-map support in the Sandbox** | One map done honestly, with real elevation handling, beats seven done shallowly. Scout and Agent tactics cover seven maps. |
+
+Drawing on the map and plan links were cut from the MVP too. They came back later, on
+the Agent tactics screen.
 
 What we spent that time on instead: the elevation-honesty guard, the sample-size
 refusal states, the GRID schema validator, and the unit tests.

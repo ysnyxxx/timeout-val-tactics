@@ -87,7 +87,7 @@ interface CastLayerProps {
   readonly sample?: boolean
 }
 
-const SKY_MARKS = { open: '#5fe08c', roof: '#ff6b6b', unsure: '#ffa24a' } as const
+const SKY_MARKS = { open: '#38bdf8', roof: '#fb4d7d', unsure: '#facc15' } as const
 
 /** Marks each place as open sky, roof, or not sure. */
 export function SkyLayer({ places, size }: { readonly places: readonly SkyPlace[]; readonly size: number }) {

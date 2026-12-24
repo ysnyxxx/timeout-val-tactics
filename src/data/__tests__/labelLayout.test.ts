@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAP_CALLOUTS } from '../sampleData.ts'
+import { ANGLE_OPEN_FONT, ANGLE_OPEN_OFFSET, MAP_CALLOUTS, SAMPLE_OPERATORS } from '../sampleData.ts'
 import { TACTIC_MAPS } from '../tactics.ts'
 import { layoutTags, pinBox, siteLetter, type LabelPlace, type Rect } from '../../components/map/labelLayout.ts'
 
@@ -35,6 +35,26 @@ describe('place names', () => {
       expect(clashes(map.places), option.name).toEqual([])
       for (const { text, box } of layoutTags(map.places, 11)) {
         expect(box.x >= 0 && box.x + box.w <= 1000, `${option.name}: ${text}`).toBe(true)
+      }
+    }
+  })
+})
+
+describe('ANGLE OPEN badge', () => {
+  it('clears the Operator ring, every place name and every site pin', () => {
+    expect(ANGLE_OPEN_OFFSET - ANGLE_OPEN_FONT * 0.72).toBeGreaterThan(15)
+    const raised = SAMPLE_OPERATORS.filter((op) => op.plane === 'elevated')
+    expect(raised.length).toBeGreaterThan(0)
+    const taken = [
+      ...layoutTags(MAP_CALLOUTS, 11).map((t) => t.box),
+      ...MAP_CALLOUTS.filter((p) => siteLetter(p.name) !== null).map((p) => pinBox(p.position)),
+    ]
+    const w = 'ANGLE OPEN'.length * ANGLE_OPEN_FONT * 0.72
+    for (const { position } of raised) {
+      const badge = { x: position.x - w / 2, y: position.y - ANGLE_OPEN_OFFSET - ANGLE_OPEN_FONT * 0.72, w, h: ANGLE_OPEN_FONT }
+      for (const box of taken) {
+        const apart = badge.x + w < box.x || box.x + box.w < badge.x || badge.y + badge.h < box.y || box.y + box.h < badge.y
+        expect(apart).toBe(true)
       }
     }
   })

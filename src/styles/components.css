@@ -1027,27 +1027,12 @@ kbd {
   transition: opacity 160ms ease;
 }
 
+/* Dimmed, not hidden: the other nine must still be countable at a glance.
+   0.32 made the coral defenders read as missing against the gray floor. */
 .token--dim {
-  opacity: 0.32;
+  opacity: 0.55;
 }
 
-.token__halo {
-  animation: token-halo 2.4s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes token-halo {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .token__halo {
-    animation: none;
-  }
-}
 
 /* ---------- Score / phase chip ---------- */
 .scorechip {

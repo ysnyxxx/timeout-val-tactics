@@ -52,7 +52,7 @@ export function PlanDetail({ map, places, item, pro, clips, onPro, onChoose, onD
         {problem !== null && <p className="tac-bad">{problem}</p>}
         {warning !== null && <p className="tac-warn">{warning}</p>}
         <ReachNote ability={item.ability} choice={item.choice} />
-        {isSky(spec, item.choice) && <p className="tac-dim">On the map: green has open sky, red has a roof, orange is not sure.</p>}
+        {isSky(spec, item.choice) && <p className="tac-dim">On the map: ✓ has open sky, ✕ has a roof, ? is not sure.</p>}
       </section>
       <Clips heading="How to use it" clips={clips} />
       {pro !== undefined && <section className="panel__section">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { layoutCaptions } from '../timeoutCaptions.ts'
 import {
   CROP_PADDING,
   MARK_GEOMETRY,
@@ -71,19 +72,17 @@ describe('cropBoxFor', () => {
     }
   })
 
-  it('never clips a caption hanging below a numbered circle', () => {
-    const g = MARK_GEOMETRY
-    const labelBottom = g.utilityRadius + g.utilityStroke / 2 + g.labelGap + g.labelFontSize
+  it('never clips a caption, wherever the placer put it', () => {
     for (const script of CALLOUT_SCRIPTS) {
       const box = cropBoxFor(script)
-      for (const mark of [...script.utilityMarks, script.warningMark]) {
-        expect(mark.y + labelBottom).toBeLessThanOrEqual(box.y + box.size)
-        expect(mark.x - g.labelHalfWidth).toBeGreaterThanOrEqual(box.x)
-        expect(mark.x + g.labelHalfWidth).toBeLessThanOrEqual(box.x + box.size)
+      for (const caption of layoutCaptions(script)) {
+        expect(caption.box.minX, `${script.id}/${caption.id}`).toBeGreaterThanOrEqual(box.x)
+        expect(caption.box.minY, `${script.id}/${caption.id}`).toBeGreaterThanOrEqual(box.y)
+        expect(caption.box.maxX, `${script.id}/${caption.id}`).toBeLessThanOrEqual(box.x + box.size)
+        expect(caption.box.maxY, `${script.id}/${caption.id}`).toBeLessThanOrEqual(box.y + box.size)
       }
     }
   })
-
   it('keeps at least CROP_PADDING of clear space on every side', () => {
     for (const script of CALLOUT_SCRIPTS) {
       const box = cropBoxFor(script)
@@ -130,7 +129,11 @@ describe('cropBoxFor', () => {
       ],
       warningMark: { x: 501, y: 501 },
     }
-    expect(cropBoxFor(tight).size).toBe(MIN_CROP)
+    const size = cropBoxFor(tight).size
+    // Captions fan out to avoid each other, so the box is at least the
+    // floor - but it must still be a close crop, not the whole map.
+    expect(size).toBeGreaterThanOrEqual(MIN_CROP)
+    expect(size).toBeLessThan(700)
   })
 
   it('keeps the play centred in the box', () => {

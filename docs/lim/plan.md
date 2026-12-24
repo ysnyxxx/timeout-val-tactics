@@ -10,8 +10,8 @@ The dates below are a first idea. The team can change them.
 
 ## Where we are
 
-- The maps, agent tactics, skills, round timeline, drawing tools and pro teams are built. They are on branch `lim`, not on `main` yet.
-- The app is online at https://timeout-ywjweuwysq-as.a.run.app, from branch `lim`.
+- The maps, agent tactics, skills, round timeline, drawing tools and pro teams are built. Esther agreed to merge everything into `main`.
+- The app is online at https://timeout-ywjweuwysq-as.a.run.app, and follows `main`.
 - The Sandbox screen still uses example data. The Agent tactics and Teams screens use numbers from real pro matches.
 
 ## What we do next
@@ -19,14 +19,13 @@ The dates below are a first idea. The team can change them.
 ### 1. Test and fix (by 27 December)
 
 - [ ] Try every screen and write down what is wrong.
-- [ ] Test the flashes and the orange sky throw spots in a custom game.
+- [ ] Test the flashes and the "not sure" sky throw spots in a custom game.
 
 ### 2. Join with the team's work (by 30 December)
 
-- [ ] Agree on two things. The README says one map only and no agent pictures, but branch `lim` has 7 maps with tactics and agent pictures.
+- [x] Agree to merge our work into `main`.
 - [ ] Check the game art and names against the hackathon rules.
-- [ ] Update the README to match what we choose.
-- [ ] Merge `lim` into `main`.
+- [x] Update the README to match the app.
 
 ### 3. Put the app online (by 2 January)
 
