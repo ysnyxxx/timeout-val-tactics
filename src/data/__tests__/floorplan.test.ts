@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ANGLE_OPEN_FONT,
+  ANGLE_OPEN_OFFSET,
   COVER,
   FLOORPLAN_WALLS,
   FLOOR_LABELS,
@@ -274,5 +276,43 @@ describe('no sightline escapes the floorplan', () => {
         ).toBe(0)
       }
     }
+  })
+})
+
+describe('ANGLE OPEN badge clearance', () => {
+  /** Vertical half-extent of a caption drawn at `size`. */
+  function capHalfHeight(size: number): number {
+    return size * 0.72
+  }
+
+  it('clears every callout caption for an elevated Operator', () => {
+    const elevated = SAMPLE_OPERATORS.filter((o) => o.plane === 'elevated')
+    expect(elevated.length).toBeGreaterThan(0)
+
+    for (const op of elevated) {
+      const badgeY = op.position.y - ANGLE_OPEN_OFFSET
+      const badgeTop = badgeY - capHalfHeight(ANGLE_OPEN_FONT)
+      const badgeBottom = badgeY + capHalfHeight(ANGLE_OPEN_FONT) * 0.35
+
+      for (const label of FLOOR_LABELS) {
+        // Only captions that could sit under the badge horizontally matter.
+        const halfW = (label.text.length * 15 * 0.62) / 2
+        const overlapX = Math.abs(label.at.x - op.position.x) < halfW + 60
+        if (!overlapX) continue
+
+        const labelTop = label.at.y - capHalfHeight(15)
+        const labelBottom = label.at.y + capHalfHeight(15) * 0.35
+        const clear = badgeBottom < labelTop || badgeTop > labelBottom
+        expect(
+          clear,
+          `ANGLE OPEN for ${op.id} collides with "${label.text}"`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('also clears the Operator ring itself', () => {
+    // The ring is r=15; the badge must sit fully above it.
+    expect(ANGLE_OPEN_OFFSET - capHalfHeight(ANGLE_OPEN_FONT)).toBeGreaterThan(15)
   })
 })

@@ -28,6 +28,7 @@ import {
 } from '../map/Floorplan.tsx'
 import { PlayerTokens } from '../map/PlayerTokens.tsx'
 import { SCHEMATIC_WALLS } from '../../data/sampleData.ts'
+import { ANGLE_OPEN_FONT, ANGLE_OPEN_OFFSET } from '../../data/floorplan.ts'
 import type { PlayerSnapshot } from '../../data/roster.ts'
 import type { Viewport } from '../../hooks/useViewport.ts'
 import { useRafThrottle } from '../../hooks/useRafThrottle.ts'
@@ -494,13 +495,19 @@ export function MapCanvas(props: MapCanvasProps) {
                   {elevated ? 'H' : 'OP'}
                 </text>
                 {result !== undefined && result.elevatedAngleUnblockedWarning && (
+                  /* Lifted clear of both the Operator ring and the HEAVEN
+                     caption on the elevated shelf just below it. */
                   <text
                     x={op.position.x}
-                    y={op.position.y - 23}
+                    y={op.position.y - ANGLE_OPEN_OFFSET}
                     textAnchor="middle"
-                    fontSize="15"
+                    fontSize={ANGLE_OPEN_FONT}
                     fontWeight="800"
+                    letterSpacing="0.1em"
                     fill="var(--sev-critical)"
+                    stroke="var(--fp-void)"
+                    strokeWidth="4.5"
+                    paintOrder="stroke"
                   >
                     ANGLE OPEN
                   </text>

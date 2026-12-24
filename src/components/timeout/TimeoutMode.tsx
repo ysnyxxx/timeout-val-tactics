@@ -18,6 +18,7 @@ import {
 } from '../../data/sampleData.ts'
 import { TIMEOUT_SECONDS, useTimeoutClock } from '../../hooks/useTimeoutClock.ts'
 import { MARK_GEOMETRY as G, cropViewBox } from '../../data/timeoutMapCrop.ts'
+import { layoutCaptions } from '../../data/timeoutCaptions.ts'
 import {
   FloorplanCover,
   FloorplanDefs,
@@ -66,6 +67,7 @@ export function TimeoutMode(props: TimeoutModeProps) {
   const script = resolved.script
 
   const mapViewBox = useMemo(() => cropViewBox(script), [script])
+  const captions = useMemo(() => layoutCaptions(script), [script])
 
   const pct = (clock.remaining / TIMEOUT_SECONDS) * 100
   const seconds = Math.ceil(clock.remaining)
@@ -231,20 +233,6 @@ export function TimeoutMode(props: TimeoutModeProps) {
                 >
                   {index + 1}
                 </text>
-                <text
-                  x={mark.x}
-                  y={mark.y + G.utilityRadius + G.labelGap + G.labelFontSize * 0.8}
-                  textAnchor="middle"
-                  fontSize={G.labelFontSize}
-                  fontWeight="800"
-                  letterSpacing="0.08em"
-                  fill="var(--fg-0)"
-                  stroke="var(--bp-bg)"
-                  strokeWidth="6"
-                  paintOrder="stroke"
-                >
-                  {script.utilityLabels[index]}
-                </text>
               </g>
             ))}
 
@@ -268,21 +256,27 @@ export function TimeoutMode(props: TimeoutModeProps) {
                 strokeWidth={G.warningStroke}
                 strokeLinecap="round"
               />
+            </g>
+
+            {/* Captions come from the collision-free placer, which may put
+                a label above, beside or below its mark. */}
+            {captions.map((caption) => (
               <text
-                x={script.warningMark.x}
-                y={script.warningMark.y + G.warningArm + G.labelGap + G.labelFontSize * 0.8}
-                textAnchor="middle"
+                key={caption.id}
+                x={caption.x}
+                y={caption.y}
+                textAnchor={caption.anchor}
                 fontSize={G.labelFontSize}
                 fontWeight="800"
                 letterSpacing="0.08em"
-                fill="var(--sev-critical)"
-                stroke="var(--bp-bg)"
+                fill={caption.kind === 'warning' ? 'var(--sev-critical)' : 'var(--fg-0)'}
+                stroke="var(--fp-void)"
                 strokeWidth="6"
                 paintOrder="stroke"
               >
-                {script.warningLabelShort}
+                {caption.text}
               </text>
-            </g>
+            ))}
           </svg>
 
           <div className="to-map__legend">

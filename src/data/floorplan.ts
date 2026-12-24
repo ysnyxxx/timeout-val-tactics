@@ -257,3 +257,16 @@ export function isWalkable(
       point.y <= r.y + r.h + tolerance,
   )
 }
+
+/**
+ * How far above an Operator the "ANGLE OPEN" badge is drawn, in map units.
+ *
+ * It has to clear two things: the Operator's own ring, and the callout caption
+ * of whatever area the Operator is standing in. On the Heaven shelf those sit
+ * almost on top of each other, which is why the badge needs this much lift.
+ * `floorplan.test.ts` asserts the clearance against every caption.
+ */
+export const ANGLE_OPEN_OFFSET = 38
+
+/** Font size of that badge, used for its clearance box. */
+export const ANGLE_OPEN_FONT = 16

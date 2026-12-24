@@ -12,6 +12,7 @@
  */
 
 import type { CalloutScript, Vec2 } from '../types/tactics.ts'
+import { layoutCaptions } from './timeoutCaptions.ts'
 
 /**
  * Drawn sizes of everything on the Timeout minimal map, in map units.
@@ -72,22 +73,13 @@ function symmetric(point: Vec2, radius: number): Extent {
   return { x: point.x, y: point.y, left: radius, right: radius, top: radius, bottom: radius }
 }
 
-/** A marker plus the caption drawn beneath it. */
-function labelled(point: Vec2, radius: number): Extent {
-  const g = MARK_GEOMETRY
-  return {
-    x: point.x,
-    y: point.y,
-    left: Math.max(radius, g.labelHalfWidth),
-    right: Math.max(radius, g.labelHalfWidth),
-    top: radius,
-    // circle edge -> gap -> full cap height of the caption
-    bottom: radius + g.labelGap + g.labelFontSize,
-  }
-}
-
 /**
  * Every drawn element of a callout, with its true on-screen extent.
+ *
+ * Captions use their ACTUAL placed boxes from `layoutCaptions`, not an
+ * assumption that they hang below their mark. The placer may move a caption
+ * above or beside its mark to avoid a collision, and the crop has to follow
+ * or it would clip the very label the placer just rescued.
  *
  * Exported so a test can assert the crop contains all of them.
  */
@@ -96,19 +88,33 @@ export function markExtentsFor(script: CalloutScript): readonly Extent[] {
   const utilityOuter = g.utilityRadius + g.utilityStroke / 2
   const warningOuter = g.warningArm + g.warningStroke / 2
 
-  return [
+  const extents: Extent[] = [
     // Arrow tail: just the stroke cap.
     symmetric(script.routeArrow[0], g.arrowStroke),
     // Arrow head: overhangs the end point in every direction.
     symmetric(script.routeArrow[1], g.arrowHead),
-    // Numbered utility circles, each with a caption underneath.
-    labelled(script.utilityMarks[0], utilityOuter),
-    labelled(script.utilityMarks[1], utilityOuter),
-    // Warning X, also captioned.
-    labelled(script.warningMark, warningOuter),
+    // The marks themselves.
+    symmetric(script.utilityMarks[0], utilityOuter),
+    symmetric(script.utilityMarks[1], utilityOuter),
+    symmetric(script.warningMark, warningOuter),
   ]
-}
 
+  // Plus wherever the captions actually ended up.
+  for (const caption of layoutCaptions(script)) {
+    const cx = (caption.box.minX + caption.box.maxX) / 2
+    const cy = (caption.box.minY + caption.box.maxY) / 2
+    extents.push({
+      x: cx,
+      y: cy,
+      left: cx - caption.box.minX,
+      right: caption.box.maxX - cx,
+      top: cy - caption.box.minY,
+      bottom: caption.box.maxY - cy,
+    })
+  }
+
+  return extents
+}
 /**
  * Fit a square box around the ENTIRE play: arrow tail, arrow head, both
  * numbered circles, the warning X, and every caption, plus padding.
