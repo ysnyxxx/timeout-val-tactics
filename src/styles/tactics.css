@@ -322,7 +322,8 @@
 .map-place { pointer-events: auto; outline: none; }
 .map-place:focus-visible circle { stroke: #fff; }
 .tac-hint { position: absolute; z-index: 3; width: max-content; max-width: 250px; padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: rgb(10 14 20 / 95%); font-size: 12px; line-height: 1.4; pointer-events: none; }
-.hint-box { position: fixed; z-index: 60; }
+.hint-box { position: fixed; z-index: 60; pointer-events: none; }
+.tac-usual-at { pointer-events: none; }
 .tac-hint strong { font-size: 14px; }
 .tac-hint p { margin: 3px 0 0; color: var(--fg-1); }
 .tac-hint ul { display: grid; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }

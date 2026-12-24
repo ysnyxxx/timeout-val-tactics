@@ -20,7 +20,8 @@ import type { LineLook } from './tools.ts'
 import { isUndoKey } from './tools.ts'
 import type { HeatCell, MapSpot } from '../../data/scout.ts'
 import { HeatCells, HeatLayer, SpotPins } from '../scout/ScoutLayers.tsx'
-import type { UsualSpot } from '../../data/proPlay.ts'
+import type { HeatColor } from '../scout/heat.ts'
+import type { AgentPlaces, UsualSpot } from '../../data/proPlay.ts'
 import { AgentPin, LineShape, MarkView } from './MarkLayer.tsx'
 import type { PlanEnd, PlanItem } from './plan.ts'
 import { makePlanItem } from './plan.ts'
@@ -107,7 +108,11 @@ interface TacticsMapProps {
   /** Whose places these are and in which part of the round, for the hints. */
   readonly enemyWho: string
   readonly enemyWhen: string
-  /** What the heatmap counts, as "Leviatán used skills". */
+  /** Where each of their agents usually is in that part of the round. */
+  readonly enemyAgents: Readonly<Record<string, AgentPlaces>>
+  readonly onEnemyHover: (place: string | null) => void
+  readonly heatColor: HeatColor
+  /** What the heatmap counts, as "Enemies used skills". */
   readonly heatAbout: string
   /** Explain places while they are pointed at. */
   readonly hints: boolean
@@ -258,6 +263,22 @@ export function TacticsMap(props: TacticsMapProps) {
     [map, props.skillSpots, props.enemies, size],
   )
   const enemyPoints = rivalPoints.slice(props.skillSpots.length)
+  const usualText = (id: string) => {
+    const usual = props.enemyAgents[id]
+    if (usual === undefined || usual.places.length === 0) return ''
+    return [
+      `${props.enemyWhen}: ${agentName(id)} is mostly at (n=${usual.n})`,
+      ...usual.places.map(([name, pct], i) => `${i + 1}. ${name} ${pct}%`),
+    ].join('\n')
+  }
+  // The agent being pointed at, and the places marked for it.
+  const watched = !props.hints ? undefined
+    : props.hoveredSkill !== null ? props.skillSpots.find((s) => s.spot.key === props.hoveredSkill)?.spot.agent
+    : props.enemies.find((e) => e.place === props.hoveredEnemy)?.agents[0]?.agent
+  const usualAt = (watched === undefined ? undefined : props.enemyAgents[watched])?.places.flatMap(([name, pct], i) => {
+    const at = map.places.find((p) => p.name === name)?.position
+    return at === undefined ? [] : [{ at, name, text: `${i + 1}. ${pct}%` }]
+  }) ?? []
   const markView = (mark: Mark) => (
     <MarkView
       key={mark.id} mark={mark} active={mark.id === props.markId} size={size} metre={props.reach.metre} toMapPoint={toMapPoint}
@@ -335,7 +356,7 @@ export function TacticsMap(props: TacticsMapProps) {
         </defs>
         <g ref={layerRef} transform={`translate(${view.viewport.tx} ${view.viewport.ty}) scale(${view.viewport.scale})`}>
           <MapBase idPrefix="tac" geometry={map.geometry} />
-          <HeatLayer map={map} cells={props.heat} floor="tac-floor" />
+          <HeatLayer map={map} cells={props.heat} color={props.heatColor} floor="tac-floor" />
           <BlueprintWalls geometry={map.geometry} />
           <HeatCells map={map} cells={props.heat} about={props.heatAbout} />
           <MapLabels places={map.places} activeId={place?.id ?? null} onPoint={pointAt} />
@@ -422,11 +443,12 @@ export function TacticsMap(props: TacticsMapProps) {
               <g
                 key={e.place} className="tac-usual" role="img" aria-label={label}
                 data-hint={hint(
-                  `${e.pct}% at ${e.place}`, `${props.enemyWho} has someone here ${e.pct}% of the time.`,
-                  e.agents.length > 0 && `Mostly: ${e.agents.map((a) => `${agentName(a.agent)} ${a.pct}%`).join(', ')}.`,
-                  `${props.enemyWhen}, counted from ${props.enemyRounds} real rounds.`,
+                  `${e.pct}% at ${e.place}`, `${props.enemyWho}: someone is here ${e.pct}% of the time (n=${props.enemyRounds}).`,
+                  e.agents[0] !== undefined && usualText(e.agents[0].agent),
                 )}
                 opacity={props.hoveredEnemy === null || on ? 1 : 0.4}
+                data-hint-aside=""
+                onPointerEnter={() => props.onEnemyHover(e.place)} onPointerLeave={() => props.onEnemyHover(null)}
                 transform={`translate(${enemyPoints[i]!.x} ${enemyPoints[i]!.y}) scale(${size})`}
               >
                 <AgentPin agent={e.agents[0]?.agent ?? ''} tag={`${e.pct}%`} color={props.enemyColor} thick={on} />
@@ -434,7 +456,7 @@ export function TacticsMap(props: TacticsMapProps) {
             )
           })}
 
-          <SpotPins spots={props.skillSpots} points={rivalPoints} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} />
+          <SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} />
 
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
           {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}
@@ -452,6 +474,15 @@ export function TacticsMap(props: TacticsMapProps) {
           {stroke !== null && stroke.length > 1 && props.drawing !== null && (
             <LineShape line={{ ...props.drawing, points: simplify(stroke, 5) }} size={size} />
           )}
+
+          {usualAt.map(({ at, name, text }) => (
+            <g key={name} className="tac-usual-at" aria-hidden transform={`translate(${at.x} ${at.y}) scale(${size})`}>
+              <circle r="21" fill="none" stroke="#0b0f18" strokeWidth="6" />
+              <circle r="21" fill="none" stroke={props.enemyColor} strokeWidth="3" strokeDasharray="7 4" />
+              <rect x="-29" y="-42" width="58" height="19" rx="4" fill="#fff" stroke="#0b0f18" strokeWidth="1.5" />
+              <text y="-28" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0b0f18">{text}</text>
+            </g>
+          ))}
 
           {/* Times go on top, so a neighbouring marker never hides one. */}
           {order.map((i) => {

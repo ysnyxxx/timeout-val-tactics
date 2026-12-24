@@ -329,7 +329,6 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice)
   const enemies = showEnemies && tab !== 'rosters' ? rival.placesIn(enemyPhase) : NO_ENEMIES
   const skillsShown = rival.data !== null && tab !== 'rosters'
-  const who = rival.team?.name ?? 'enemies'
   const rivalColor = rival.mine ? 'var(--tac-plan)' : 'var(--tac-enemy)'
   const guide = phase === null || agent === null ? null : phaseGuide(map, agent, side, phase)
   const planItem = plan.find((item) => item.id === planId) ?? null
@@ -577,9 +576,12 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           enemies={enemies}
           hoveredEnemy={hoveredEnemy}
           enemyRounds={rival.roundsIn(enemyPhase)}
-          enemyWho={rival.team?.name ?? 'The enemy side'}
+          enemyWho={rival.team?.name ?? 'Enemies'}
+          enemyAgents={rival.agentsIn(enemyPhase)}
+          onEnemyHover={setHoveredEnemy}
+          heatColor={rival.mine ? 'own' : 'enemy'}
           enemyWhen={phaseLabel(enemyPhase, side)}
-          heatAbout={`${rival.team?.name ?? ''} ${isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'}`}
+          heatAbout={`${rival.mine ? 'Your team' : 'Enemies'} ${isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'}`}
           hints={hints}
           enemyColor={rivalColor}
           heat={skillsShown && choice.heat ? rival.cells : NO_ENEMIES}
@@ -661,8 +663,9 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               )}
               {skillsShown && (choice.heat || choice.numbers) && (
                 <span className="tac-heat-key">
-                  {rival.team!.name} skills, {rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}:
-                  {choice.heat && <HeatLegend />}
+                  <GameIcon name={rival.mine ? 'combo' : 'clutch'} size={14} />
+                  Where {rival.mine ? 'your team' : 'enemies'} {isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'} ({rival.team!.name}, {rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}):
+                  {choice.heat && <HeatLegend color={rival.mine ? 'own' : 'enemy'} />}
                   {choice.numbers && <span>5/9 = there in 5 of 9 rounds</span>}
                 </span>
               )}
@@ -689,15 +692,15 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 },
                 {
                   name: rival.mine ? 'Cloud9' : 'Enemies', icon: <GameIcon name="clutch" size={16} />, on: showEnemies, onChange: onShowEnemies,
-                  about: `Where ${who} usually stand. The % is how much of the time someone is there.`,
+                  about: `Where ${rival.mine ? 'your team' : 'enemies'} usually stand. 40% = someone is there 40% of the time.`,
                 },
                 {
                   name: 'Heatmap', icon: <Flame size={16} />, on: choice.heat, onChange: (heat) => onChoice({ heat }), disabled: rival.team === null,
-                  about: rival.team === null ? 'Pick a team on the right first.' : `Blue where ${who} use their skills. Darker = more often.`,
+                  about: rival.team === null ? 'Pick a team on the right first.' : `${rival.mine ? 'Green: where your team' : 'Red: where enemies'} used skills. Darker = more often.`,
                 },
                 {
                   name: 'Numbers', icon: <Hash size={16} />, on: choice.numbers, onChange: (numbers) => onChoice({ numbers }), disabled: rival.team === null,
-                  about: rival.team === null ? 'Pick a team on the right first.' : `The most used skill spots of ${who}. 42/69 = in 42 of 69 rounds.`,
+                  about: rival.team === null ? 'Pick a team on the right first.' : `The spots ${rival.mine ? 'your team uses' : 'enemies use'} most for skills. 42/69 = in 42 of 69 rounds.`,
                 },
                 {
                   name: 'Hints', icon: <MessageCircleQuestion size={16} />, on: hints, onChange: onHints,

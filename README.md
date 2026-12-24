@@ -53,7 +53,7 @@ does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 | Where abilities are used, traps first | Heatmap and spot list: Traps, Recon, Smokes, Stall, Flashes |
 | Operator and Odin: who, how often, where, when | Has it, has it when they can pay, wins with and without, changes hands, usual place and "far forward" for each part of the round |
 | Filters | Team, map, side, player, agent, skill, weapon, time in the round, and patch or line-up |
-| Density and hard numbers | Light to dark heat, plus `47/69` on the map |
+| Density and hard numbers | Light to dark heat, red for the enemy and green for Cloud9, plus `47/69` on the map |
 | Evidence | Every card shows rounds out of rounds and a Good data / Some data / Few rounds label |
 | Anti-strats | "What Cloud9 can do": a pro spot that aims at the trap or Operator, opened on the tactics map, and the sites where they win fewest rounds after a plant |
 | Self-scouting | Pick **Cloud9** or **Cloud9 GC** to see what others can read in us |
@@ -76,7 +76,8 @@ How it is counted (`scripts/build_scout.py`):
 
 Each phase of the round shows where that team stands (`scripts/build_proplay.py`) and which skills it uses from where. Switch
 to **Cloud9 setup** to see our own. **Show** opens a small panel that turns the pro spots, the places, the heatmap, the numbers and the hints
-on or off. Hints explain every number and marker you point at. **Use a pro roster**
+on or off. Hints explain every number and marker you point at. Pointing at an enemy also shows the
+top 4 places where that agent is in that part of the round. The heatmap is red for the enemy and green for Cloud9. **Use a pro roster**
 lists what Cloud9 and other teams played on the map, by win rate, by date or by use. The drawing tools have seven
 colors for every tool, `Ctrl+Z`, and enemy smoke, fire, flash, stun, slow and wall marks. Those marks are the coach's own what-if, not
 match data.
@@ -192,6 +193,9 @@ Severity runs **cyan → yellow → magenta**, never red/green, so it survives
 deuteranopia and protanopia. Colour is never the only channel: every state also
 carries an icon, a text label, or a dashed/solid stroke change. Half-height walls
 are dashed, elevated utility is dashed, and the warning mark is a shape.
+
+One exception: the heatmap is red for the enemy and green for Cloud9. The two never show together, and the
+key names the team in words and with an icon.
 
 ---
 

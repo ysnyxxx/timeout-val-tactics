@@ -21,6 +21,12 @@ it.each(maps.map((m) => [m.name, m] as const))('%s has places for every scouted 
       expect(enemySpots({ positions }, 'attack', 'setup').length).toBeGreaterThan(0)
       for (const phase of Object.values(positions).flatMap((side) => Object.values(side))) {
         expect(phase.rounds).toBeGreaterThanOrEqual(8)
+        for (const { n, places } of Object.values(phase.agents)) {
+          expect(n).toBeGreaterThanOrEqual(8)
+          expect(places.length).toBeLessThanOrEqual(4)
+          expect(places.every(([name]) => names.has(name))).toBe(true)
+          expect(places.map(([, pct]) => pct)).toEqual(places.map(([, pct]) => pct).sort((a, b) => b - a))
+        }
         for (const spot of phase.places) {
           expect(names.has(spot.place)).toBe(true)
           expect(spot.pct).toBeLessThanOrEqual(100)

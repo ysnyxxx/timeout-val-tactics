@@ -9,15 +9,17 @@ import type { Vec2 } from '../../types/tactics.ts'
 import { hint } from '../common/hint.ts'
 import { AbilityBadge } from '../tactics/AbilityIcon.tsx'
 import { AgentDisc } from '../tactics/AgentPortrait.tsx'
+import type { HeatColor } from './heat.ts'
 import { heatImage, HEAT_STOPS } from './heat.ts'
 
 /** Heatmap of where a team is, for under the walls. `floor` is the id of the floor's clip path. */
-export function HeatLayer({ map, cells, floor }: {
+export function HeatLayer({ map, cells, color, floor }: {
   readonly map: MapTactics
   readonly cells: readonly HeatCell[]
+  readonly color: HeatColor
   readonly floor: string
 }) {
-  const heat = useMemo(() => heatImage(cells, map.geometry), [cells, map])
+  const heat = useMemo(() => heatImage(cells, map.geometry, color), [cells, map, color])
   return heat === null ? null : (
     <image href={heat} width={MAP_SIZE} height={MAP_SIZE} preserveAspectRatio="none" clipPath={`url(#${floor})`} pointerEvents="none" />
   )
@@ -27,7 +29,7 @@ export function HeatLayer({ map, cells, floor }: {
 export function HeatCells({ map, cells, about }: {
   readonly map: MapTactics
   readonly cells: readonly HeatCell[]
-  /** What was counted, as "Leviatán used skills". */
+  /** What was counted, as "Enemies used skills". */
   readonly about: string
 }) {
   const half = cellRadius(map.geometry) / 2
@@ -36,17 +38,19 @@ export function HeatCells({ map, cells, about }: {
     return (
       <rect
         key={c.pos.join()} className="scout-cell" x={p.x - half} y={p.y - half} width={2 * half} height={2 * half}
-        data-hint={hint('Heatmap', `${about} from this spot ${c.rounds} ${c.rounds === 1 ? 'time' : 'times'}.`, 'Darker blue = more often.')}
+        data-hint={hint('Heatmap', `${about} here ${c.rounds} ${c.rounds === 1 ? 'time' : 'times'}.`, 'Darker = more often.')}
       />
     )
   })
 }
 
 /** The clearest spots, each with its rounds out of rounds. */
-export function SpotPins({ spots, points, hovered, onHover, size, color = '#fff' }: {
+export function SpotPins({ spots, points, usual, hovered, onHover, size, color = '#fff' }: {
   readonly spots: readonly MapSpot[]
   /** Where to draw each one, moved apart when they are close. */
   readonly points: readonly Vec2[]
+  /** Lines for the hint about where this agent usually is. */
+  readonly usual: (agent: string) => string
   readonly hovered: string | null
   readonly onHover: (key: string | null) => void
   readonly size: number
@@ -58,10 +62,11 @@ export function SpotPins({ spots, points, hovered, onHover, size, color = '#fff'
       data-hint={hint(
         `${spot.rounds}/${spot.of} at ${spot.place}`,
         `${player} (${agentName(spot.agent)}) ${spot.ability === null ? `held the ${gunName(spot.gun!)}` : `used ${abilityName(spot.ability)}`} from here in ${spot.rounds} of ${spot.of} rounds.`,
-        spot.ability !== null && 'This is where the player stood, not where the skill landed.',
+        usual(spot.agent),
       )}
       opacity={hovered === null || hovered === spot.key ? 1 : 0.3}
       transform={`translate(${points[i]!.x} ${points[i]!.y}) scale(${size})`}
+      data-hint-aside=""
       onPointerEnter={() => onHover(spot.key)} onPointerLeave={() => onHover(null)}
     >
       <AgentDisc agent={spot.agent} x={0} y={0} r={17} ring={color} thick={hovered === spot.key} />
@@ -72,12 +77,12 @@ export function SpotPins({ spots, points, hovered, onHover, size, color = '#fff'
   ))
 }
 
-export function HeatLegend() {
+export function HeatLegend({ color }: { readonly color: HeatColor }) {
   return (
     <>
-      <span>Few rounds</span>
-      <i style={{ background: `linear-gradient(90deg, ${HEAT_STOPS.join()})` }} />
-      <span>Many rounds</span>
+      <span>Few</span>
+      <i style={{ background: `linear-gradient(90deg, ${HEAT_STOPS[color].join()})` }} />
+      <span>Many</span>
     </>
   )
 }

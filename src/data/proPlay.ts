@@ -48,10 +48,19 @@ export interface UsualSpot {
   readonly agents: readonly { readonly agent: string; readonly pct: number; readonly n: number }[]
 }
 
+/** Up to 4 places where one agent is most often, highest first. */
+export interface AgentPlaces {
+  /** Rounds behind it. */
+  readonly n: number
+  readonly places: readonly (readonly [place: string, pct: number])[]
+}
+
 /** Phases with too few rounds are left out. */
 export type Positions = Readonly<Record<Side, Partial<Record<Phase, {
   readonly rounds: number
   readonly places: readonly UsualSpot[]
+  /** By agent. Agents with too few rounds are left out. */
+  readonly agents: Readonly<Record<string, AgentPlaces>>
 }>>>>
 
 export interface ProPlay {

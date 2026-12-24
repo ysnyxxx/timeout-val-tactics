@@ -12,7 +12,8 @@ month it was last used.
 Positions: each round is looked at every few seconds in each phase. "pct" is
 how often at least one living player of the side is at the place, with every
 round counting the same. An agent's "pct" is how often that agent is there
-while alive, in rounds where it was picked. The same is counted for each team
+while alive, in rounds where it was picked. "agents" lists the places each
+agent is at most, out of all places. The same is counted for each team
 on the Scout screen, and for each of its line-ups there.
 
 Usage: python3 build_proplay.py <path to stl-hackathon-2026-grid-starter> <extract.pkl> <maps.json> <tactics/map.json> <scout dir from build_scout.py> <teams.json from build_teams.py> <out.json> <teams out.json>
@@ -36,6 +37,7 @@ MIN_ROUNDS = 40          # rounds behind a phase before it is given
 MIN_AGENT_ROUNDS, MIN_AGENT_SERIES, MIN_AGENT_SHARE = 30, 6, 0.1
 MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS = 8, 8  # for one team; the app shows the round count next to it
 MIN_PCT, TOP_PLACES, TOP_AGENTS = 8, 6, 3
+AGENT_PLACES, MIN_AGENT_PCT = 4, 3  # where one agent usually is
 # Same phases as build_tactics.py. Seconds since the barriers drop, or since the plant.
 ROUND_START_S, TIME_END_S, SPIKE_S = 15, 70, 45
 FIRST_BLOOD_S = 10
@@ -226,7 +228,7 @@ PHASES = ("setup", "start", "mid", "late", "postplant", "clutch", "overtime", "r
 
 
 def summary(tally, min_rounds, min_agent_rounds, min_agent_series):
-    """side -> phase -> {rounds, places}, clearest places first."""
+    """side -> phase -> {rounds, places, agents}, clearest places first."""
     positions = {}
     for side, label in (("attacker", "attack"), ("defender", "defense")):
         positions[label] = {}
@@ -235,20 +237,23 @@ def summary(tally, min_rounds, min_agent_rounds, min_agent_series):
             if n < min_rounds:
                 continue
             rows = []
+            known_agents = {a: rounds for (s, w, a), rounds in tally.agent_rounds.items()
+                            if (s, w) == (side, phase) and rounds >= max(min_agent_rounds, MIN_AGENT_SHARE * n)
+                            and len(tally.agent_series[s, w, a]) >= min_agent_series}
+            usual = {}
+            for a, rounds in sorted(known_agents.items()):
+                top = sorted(((-round(100 * tally.agent_there[side, phase, name, a] / rounds), name) for name, _, _ in PLACES))
+                usual[a] = {"n": round(rounds), "places": [[name, -pct] for pct, name in top[:AGENT_PLACES] if -pct >= MIN_AGENT_PCT]}
             for name, _, _ in PLACES:
                 share = 100 * tally.there[side, phase, name] / n
                 if share < MIN_PCT:
                     continue
-                agents = []
-                for (s, w, a), rounds in tally.agent_rounds.items():
-                    if (s, w) == (side, phase) and rounds >= max(min_agent_rounds, MIN_AGENT_SHARE * n) \
-                            and len(tally.agent_series[s, w, a]) >= min_agent_series:
-                        agents.append((tally.agent_there[side, phase, name, a] / rounds, a, round(rounds)))
+                agents = [(tally.agent_there[side, phase, name, a] / rounds, a, round(rounds)) for a, rounds in known_agents.items()]
                 agents.sort(key=lambda x: (-x[0], x[1]))
                 rows.append({"place": name, "pct": round(share), "pos": busiest(tally.bins[side, phase, name]),
                              "agents": [{"agent": a, "pct": round(100 * v), "n": n} for i, (v, a, n) in enumerate(agents[:TOP_AGENTS]) if v >= 0.05 or (i == 0 and v >= 0.005)]})
             rows.sort(key=lambda x: (-x["pct"], x["place"]))
-            positions[label][phase] = {"rounds": n, "places": rows[:TOP_PLACES]}
+            positions[label][phase] = {"rounds": n, "places": rows[:TOP_PLACES], "agents": usual}
     return positions
 
 

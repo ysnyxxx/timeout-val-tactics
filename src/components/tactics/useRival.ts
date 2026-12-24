@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 
 import type { ScoutFilter, ScoutTeam, SpotCount } from '../../data/scout.ts'
 import { heatCells, ideas, insights, isOwnTeam, mapSpots, SCOUT_TEAMS, sliceOf, spotCounts } from '../../data/scout.ts'
+import type { AgentPlaces } from '../../data/proPlay.ts'
 import { enemySpots } from '../../data/proPlay.ts'
 import type { MapTactics, Phase } from '../../data/tactics.ts'
 import { useTeamScout } from '../../hooks/useTeamScout.ts'
@@ -40,6 +41,8 @@ const PHASE_SPOTS = 3
 const NONE: readonly never[] = []
 
 /** The enemy team, or Cloud9 itself: where they stand and where they use skills, for the phase shown. */
+const NO_AGENTS: Readonly<Record<string, AgentPlaces>> = {}
+
 export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, choice: RivalChoice) {
   const { rivals, ours } = useMemo(() => {
     const here = SCOUT_TEAMS.filter((t) => t.maps.some(([id]) => id === map.id))
@@ -105,6 +108,8 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
   return {
     rivals, ours, mine, team, swapped, side, data, slice, failed, matches, filter, full, window, mid, setMid,
     spotsIn, allSpots, pins, cells, found, insight, plan, placesIn,
+    /** Where each of their agents usually is. */
+    agentsIn: (p: Phase) => positions?.[side][p]?.agents ?? NO_AGENTS,
     roundsIn: (p: Phase) => positions?.[side][p]?.rounds ?? 0,
     setMatches: (id: string) => {
       setMatch({ of: teamKey, id })

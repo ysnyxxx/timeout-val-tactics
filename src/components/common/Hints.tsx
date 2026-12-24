@@ -4,14 +4,20 @@ const GAP = 14
 /** Bigger things on the map, like a drawn line, get their hint at the pointer instead of beside them. */
 const SMALL = 90
 const PHONE = 600
+const HEIGHT = 230
 
 interface Shown {
   readonly from: Element
   readonly text: string
+  /** Left edge of the side panel, for a hint that must not cover the map. */
+  readonly aside: number | null
   readonly box: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
 }
 
-/** Explains whatever has a `data-hint` while the pointer or the keyboard is on it. */
+/**
+ * Explains whatever has a `data-hint` while the pointer or the keyboard is on it.
+ * With `data-hint-aside` it opens over the side panel, so marks on the map stay in view.
+ */
 export function Hints() {
   const [shown, setShown] = useState<Shown | null>(null)
 
@@ -23,7 +29,8 @@ export function Hints() {
         if (now?.from === from) return now
         const box = from.getBoundingClientRect()
         const small = at === null || from instanceof HTMLElement || Math.max(box.width, box.height) < SMALL
-        return { from, text: from.getAttribute('data-hint')!, box: small ? box : { left: at.x, right: at.x, top: at.y, bottom: at.y } }
+        const panel = from.hasAttribute('data-hint-aside') ? document.querySelector('.sandbox > aside:last-child') : null
+        return { from, text: from.getAttribute('data-hint')!, aside: panel?.getBoundingClientRect().left ?? null, box: small ? box : { left: at.x, right: at.x, top: at.y, bottom: at.y } }
       })
     }
     // Not while something is dragged or drawn.
@@ -51,7 +58,7 @@ export function Hints() {
   }, [])
 
   if (shown === null) return null
-  const { box, text } = shown
+  const { box, text, aside } = shown
   const [title, ...lines] = text.split('\n')
   const { innerWidth: w, innerHeight: h } = window
   // Opens towards the middle of the screen, and above or below on a phone.
@@ -59,6 +66,7 @@ export function Hints() {
   const side = box.left + box.right > w ? { right: w - box.left + GAP } : { left: box.right + GAP }
   const style = w < PHONE
     ? { left: 10, right: 10, ...(low ? { bottom: h - box.top + GAP } : { top: box.bottom + GAP }) }
+    : aside !== null ? { left: aside + 8, top: Math.max(8, Math.min(box.top, h - HEIGHT)) }
     : { ...side, ...(low ? { bottom: Math.max(8, h - box.bottom) } : { top: Math.max(8, box.top) }) }
   return (
     <div className="tac-hint hint-box" role="tooltip" style={style}>
