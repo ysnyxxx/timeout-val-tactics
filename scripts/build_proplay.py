@@ -29,6 +29,8 @@ import pickle
 import re
 import sys
 
+from map_places import Areas
+
 DATA, EXTRACT, MAPS, TACTICS, SCOUT, TEAMS, OUT, TEAMS_OUT = sys.argv[1:9]
 tactics = json.load(open(TACTICS))  # from build_tactics.py
 MAP = tactics["map"]
@@ -88,12 +90,11 @@ lineups.sort(key=lambda x: (-x["played"], -x["won"], x["agents"]))
 
 # --- positions ------------------------------------------------------------
 A = next(m for m in json.load(open(MAPS))["maps"] if m["id"] == MAP)["gameToAttack"]
-PLACES = [(p["name"], p["x"], p["y"]) for p in tactics["places"]]
+areas = Areas(MAP)
 
 
 def place(p):
-    x, y = A[0] * p[0] + A[1] * p[1] + A[2], A[3] * p[0] + A[4] * p[1] + A[5]
-    return min(PLACES, key=lambda q: (q[1] - x) ** 2 + (q[2] - y) ** 2)[0]
+    return areas.at(A[0] * p[0] + A[1] * p[1] + A[2], A[3] * p[0] + A[4] * p[1] + A[5])
 
 
 def at(track, t):
@@ -253,11 +254,11 @@ def summary(tally, min_rounds, min_agent_rounds, min_agent_series, comp=False):
                             and len(tally.agent_series[s, w, a]) >= min_agent_series}
             usual = {}
             for a, rounds in sorted(known_agents.items()):
-                top = sorted(((-round(100 * tally.agent_there[side, phase, name, a] / rounds), name) for name, _, _ in PLACES))
+                top = sorted(((-round(100 * tally.agent_there[side, phase, name, a] / rounds), name) for name in areas.names))
                 usual[a] = {"n": round(rounds), "places": [[name, -pct] for pct, name in top[:AGENT_PLACES] if -pct >= MIN_AGENT_PCT]}
                 if comp and usual[a]["places"]:
                     usual[a]["pos"] = busiest(tally.agent_bins[side, phase, top[0][1], a])
-            for name, _, _ in PLACES:
+            for name in areas.names:
                 share = 100 * tally.there[side, phase, name] / n
                 if share < MIN_PCT:
                     continue

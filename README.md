@@ -52,13 +52,16 @@ does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 Two examples from the data, with **All rosters mixed**:
 
 - **Leviatán, Haven defense:** tex places Cypher's Trapwire from C Garage in **47 of 69 rounds (68%)**.
-- **G2, Lotus defense:** JAWGEMO holds the Operator at A Main in **10 of 27 rounds (37%)** in the first 20 s,
+- **G2, Lotus defense:** JAWGEMO holds the Operator at A Main in **9 of 27 rounds (33%)** in the first 20 s,
   and in **0 of 21** at 20-40 s.
 
 How it is counted (`scripts/build_scout.py`):
 
 - Rounds, not casts. Two trapwires at one place in one round count once.
 - A place is where the player **stood**. GRID has no landing location, so we don't show one.
+- Each spot of a map belongs to the place with the **shortest walk** to it, never through a wall, and the yellow plant area
+  belongs to its site (`scripts/build_map_areas.py`). The faint dashed borders on the map are those same areas. The game
+  gives a point for each place but no edges, so the borders are **our estimate**. **Borders** turns the lines off.
 - Before the round, only the last placement counts, because traps get picked up and moved.
 - The Operator and Odin are read when the barriers drop. The feed has no gun pick-ups during the round.
 - "Far forward" means closer to the enemy than two in three pro holders of that gun at that time.
@@ -68,7 +71,7 @@ How it is counted (`scripts/build_scout.py`):
 
 Each phase of the round shows where that team stands (`scripts/build_proplay.py`) and which skills it uses from where. For one
 roster, each of the five agents stands at the place where it is most, and its % is how often it is there while alive. Switch
-to **Cloud9 setup** to see our own. **Show** opens a small panel that turns the pro spots, the places, the heatmap, the numbers and the hints
+to **Cloud9 setup** to see our own. **Show** opens a small panel that turns the pro spots, the places, the heatmap, the numbers, the borders and the hints
 on or off. Hints explain every number and marker you point at. Pointing at an enemy also shows the
 top 4 places where that agent is in that part of the round. The heatmap is red for the enemy and green for Cloud9. **Use a pro roster**
 lists what Cloud9 and other teams played on the map, by win rate, by date or by use. The drawing tools have seven
@@ -102,7 +105,7 @@ Pick one to see the score, both line-ups, where Cloud9 players died, and why it 
   much it usually changes the result. Reasons overlap, so the numbers don't add up to the score.
 - Every reason shows its count. Under 8 is marked **Low sample**, under 3 is not used as a reason.
 - **How to fix it** has two general steps, plus pro spots for that side, site and part of the round.
-- Deaths go to the closest named place. A place with one death is left out.
+- Deaths go to the named place whose area they are in, as drawn on the map. A place with one death is left out.
 - Draw on the map with the same tools as Agent tactics. Turning the layer off keeps your drawing.
 - Single matches are **not in this repository**. The browser reads them from the hackathon's own
   [data repository](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) when you open one (about

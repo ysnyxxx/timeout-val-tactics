@@ -3,8 +3,13 @@
 Read off the callout labels in Icarus (Apache-2.0, see NOTICE), except Ascent,
 which repeats MAP_CALLOUTS in src/data/sampleData.ts. Checked against the game's
 own callout list (valorant-api.com, 24 December 2026). Ascent also marks its
-two upper-level places.
+two upper-level places, and its spawns are where players stand as the round opens.
+
+`Areas` says which place a position belongs to. Run build_map_areas.py after
+changing a place.
 """
+import json
+from pathlib import Path
 
 PLACES = {
     "ascent": {"A Site": (362, 158, "a"), "Heaven": (363, 116, "a"), "Window": (304, 117, "a"),
@@ -13,7 +18,8 @@ PLACES = {
                "Tree": (293, 185, "a"), "Mid": (200, 222, "mid"), "Mid Top": (237, 314, "mid"),
                "Catwalk": (225, 270, "mid"), "Cubby": (264, 215, "mid"), "Pizza": (212, 143, "mid"),
                "Market": (167, 141, "mid"), "Mid Link": (153, 244, "mid"), "B Site": (58, 148, "b"),
-               "Boat House": (15, 127, "b"), "B Main": (105, 186, "b"), "B Lobby": (90, 260, "b")},
+               "Boat House": (15, 127, "b"), "B Main": (105, 186, "b"), "B Lobby": (90, 260, "b"),
+               "Attacker spawn": (165, 412, "mid"), "Defender spawn": (225, 46, "mid")},
     "haven": {"A Site": (375, 172, "a"), "B Site": (198, 187, "b"), "C Site": (34, 169, "c"),
               "Mid Window": (199, 318, "mid"), "Mid Courtyard": (196, 274, "mid"), "A Lobby": (260, 296, "a"),
               "A Long": (338, 274, "a"), "A Sewer": (255, 232, "a"), "A Link": (266, 180, "a"),
@@ -109,3 +115,20 @@ PLACES = {
                "Attacker spawn": (205, 416, "mid")},
 }
 UPPER = {"ascent": {"Heaven", "Window"}}
+
+
+class Areas:
+    """The place each spot of a map belongs to, as drawn in the app."""
+
+    def __init__(self, name):
+        area = json.loads((Path(__file__).parent.parent / "src" / "data" / "maps" / "areas" / f"{name}.json").read_text())
+        self.names = area["names"]
+        self.rows = []
+        for times, *runs in area["rows"]:
+            row = [place for place, width in zip(runs[::2], runs[1::2]) for _ in range(width)]
+            self.rows += [row] * times
+
+    def at(self, x, y):
+        """The place at a point in drawing units."""
+        row = self.rows[min(max(int(y), 0), len(self.rows) - 1)]
+        return self.names[row[min(max(int(x), 0), len(row) - 1)]]

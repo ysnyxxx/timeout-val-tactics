@@ -8,6 +8,9 @@
  */
 import type { Side } from '../types/tactics.ts'
 import type { Count, Detail, FactKey, LostAt, MapResult, Match } from './losses.ts'
+import type { MapAreas } from './mapAreas.ts'
+import { placeAt } from './mapAreas.ts'
+import type { MapGeometry } from './maps/types.ts'
 
 const CLOUD9 = ['79', '3429']
 /** Where round start ends and time end begins, as in build_tactics.py. */
@@ -198,14 +201,20 @@ export function lineSplitter(onLine: (text: string) => void) {
 export interface PlaceFinder {
   readonly gridToMap: readonly number[]
   readonly places: readonly { readonly name: string; readonly position: Spot }[]
+  readonly areas: MapAreas
+  readonly drawing: Pick<MapGeometry, 'offset' | 'scale'>
 }
 
-function nearest({ gridToMap, places }: PlaceFinder, at: Spot, only: (name: string) => boolean = () => true): string {
+function onMap({ gridToMap }: PlaceFinder, at: Spot): Spot {
   const [a, b, c, d, e, f] = gridToMap as [number, number, number, number, number, number]
-  const x = a * at.x + b * at.y + c
-  const y = d * at.x + e * at.y + f
+  return { x: a * at.x + b * at.y + c, y: d * at.x + e * at.y + f }
+}
+
+/** The site closest to a plant, such as 'a'. */
+function siteAt(finder: PlaceFinder, plant: Spot): string {
+  const { x, y } = onMap(finder, plant)
   const far = (p: PlaceFinder['places'][number]) => Math.hypot(p.position.x - x, p.position.y - y)
-  return places.filter((p) => only(p.name)).reduce((best, p) => (far(p) < far(best) ? p : best)).name
+  return finder.places.filter((p) => p.name.endsWith(' Site')).reduce((best, p) => (far(p) < far(best) ? p : best)).name[0]!.toLowerCase()
 }
 
 const add = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
@@ -277,12 +286,12 @@ export function measure(match: Match, all: readonly Round[], lineups: Lineups, f
     if (opening !== undefined && opening.player in ours) add(firstAgents, ours[opening.player]!)
     for (const kill of kills) {
       if (!(kill.player in ours) || kill.at === null) continue
-      const place = nearest(finder, kill.at)
+      const place = placeAt(finder.areas, finder.drawing, onMap(finder, kill.at))
       add(deaths[side], place)
       if (kill === opening) add(first[side], place)
     }
     if (side === 'defense' && r.plant?.at != null) {
-      const site = nearest(finder, r.plant.at, (name) => name.endsWith(' Site'))[0]!.toLowerCase()
+      const site = siteAt(finder, r.plant.at)
       const count = (plants[site] ??= [0, 0])
       count[0] += 1
       count[1] += Number(!won)

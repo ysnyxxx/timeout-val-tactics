@@ -1,3 +1,4 @@
+import type { MapAreas } from '../../data/mapAreas.ts'
 import type { MapGeometry } from '../../data/maps/types.ts'
 import { MAP_GEOMETRY, MAP_SIZE } from '../../data/sampleData.ts'
 import type { Vec2 } from '../../types/tactics.ts'
@@ -30,6 +31,20 @@ export function MapBase({ idPrefix, geometry = MAP_GEOMETRY }: {
         ))}
       </g>
     </g>
+  )
+}
+
+/** Faint dashed lines where one place ends and the next begins. */
+export function AreaBorders({ geometry: { offset, scale }, areas }: {
+  readonly geometry: MapGeometry
+  readonly areas: MapAreas
+}) {
+  return (
+    <path
+      className="map-borders" d={areas.borders} transform={`translate(${offset.x} ${offset.y}) scale(${scale})`}
+      fill="none" stroke="var(--bp-label)" strokeOpacity="0.75" strokeWidth="0.7" strokeDasharray="2.4 2"
+      style={{ pointerEvents: 'none' }}
+    />
   )
 }
 

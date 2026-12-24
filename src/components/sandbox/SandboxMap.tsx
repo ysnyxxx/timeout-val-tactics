@@ -10,7 +10,7 @@ import type { useViewport } from '../../hooks/useViewport.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import { hint } from '../common/hint.ts'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
-import { MapBase, MapLabels } from '../map/MapBase.tsx'
+import { AreaBorders, MapBase, MapLabels } from '../map/MapBase.tsx'
 import type { Mark, MarkPart } from '../tactics/board.ts'
 import { colorOfOwner, simplify } from '../tactics/board.ts'
 import { LineShape, MarkView } from '../tactics/MarkLayer.tsx'
@@ -33,6 +33,8 @@ interface SandboxMapProps {
   readonly reach: ReachMap
   readonly sky: readonly SkyPlace[]
   readonly showNames: boolean
+  /** Where each place ends. */
+  readonly showBorders: boolean
   /** Where Cloud9 players died in the lost match, or none. */
   readonly deaths: readonly DeathPlace[]
   readonly view: ReturnType<typeof useViewport>
@@ -188,6 +190,7 @@ export function SandboxMap(props: SandboxMapProps) {
         <g ref={layerRef} transform={`translate(${view.viewport.tx} ${view.viewport.ty}) scale(${view.viewport.scale})`}>
           {/* The skill layers clip to "tac-floor". */}
           <MapBase idPrefix="tac" geometry={map.geometry} />
+          {props.showBorders && <AreaBorders geometry={map.geometry} areas={map.areas} />}
           <BlueprintWalls geometry={map.geometry} />
           {spots.map(({ name, deaths: n, first, at }) => (
             <g

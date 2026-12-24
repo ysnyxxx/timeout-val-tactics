@@ -126,7 +126,8 @@ export const loadMatches = () => ask<readonly Match[]>({ kind: 'matches' })
 
 /** Reads one match, which takes a few seconds. A second call stops the first one. */
 export async function loadLoss(match: Match, map: MapTactics, onShare: (share: number) => void): Promise<Loss> {
-  const finder = { gridToMap: map.geometry.gridToMap, places: map.places.map(({ name, position }) => ({ name, position })) }
+  const { gridToMap, offset, scale } = map.geometry
+  const finder: PlaceFinder = { gridToMap, places: map.places.map(({ name, position }) => ({ name, position })), areas: map.areas, drawing: { offset, scale } }
   return { ...match, ...await ask<Detail>({ kind: 'detail', matchId: match.id, finder }, onShare) }
 }
 

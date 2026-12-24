@@ -20,7 +20,7 @@ import sys
 import numpy as np
 from scipy.spatial import cKDTree
 
-from map_places import PLACES, UPPER
+from map_places import PLACES, UPPER, Areas
 
 EXTRACT, ROSTERS, MAPS, MAP, OUT = sys.argv[1:6]
 
@@ -265,10 +265,11 @@ if "Attacker spawn" not in places:  # not labelled on every map: use where playe
         x, y = to_svg(*(statistics.median(q[i] for q in spawn[side]) for i in (0, 1)))
         places[name] = (round(x), round(y), "mid")
 
+areas = Areas(MAP)
+
 
 def place(p):
-    s = to_svg(*p)
-    name = min(places, key=lambda n: math.dist(places[n][:2], s))
+    name = areas.at(*to_svg(*p))
     return name, places[name][2]
 
 

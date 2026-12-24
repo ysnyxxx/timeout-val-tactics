@@ -7,6 +7,7 @@
  */
 import { AGENT_SKILLS } from './agentSkills.ts'
 import type { MapCallout, Side, Vec2 } from '../types/tactics.ts'
+import type { MapAreas } from './mapAreas.ts'
 import type { MapGeometry } from './maps/types.ts'
 import type { ProPlay } from './proPlay.ts'
 import abilityInfo from './tactics/abilities.json'
@@ -93,6 +94,7 @@ export interface MapTactics {
   readonly id: string
   readonly name: string
   readonly geometry: MapGeometry
+  readonly areas: MapAreas
   readonly places: readonly TacticPlace[]
   readonly sites: readonly TacticSite[]
   readonly source: { readonly rounds: number; readonly matches: number; readonly events: readonly string[] }
@@ -109,7 +111,7 @@ interface TacticsFile {
   readonly spots: readonly object[]
 }
 
-export function makeMapTactics(id: string, name: string, file: TacticsFile, geometry: MapGeometry, proPlay: object): MapTactics {
+export function makeMapTactics(id: string, name: string, file: TacticsFile, geometry: MapGeometry, areas: MapAreas, proPlay: object): MapTactics {
   const places = file.places.map((p): TacticPlace => ({
     id: `${id}-${p.name}`,
     name: p.name,
@@ -121,6 +123,7 @@ export function makeMapTactics(id: string, name: string, file: TacticsFile, geom
     id,
     name,
     geometry,
+    areas,
     places,
     sites: (['a', 'mid', 'b', 'c'] as const).filter((s) => places.some((p) => p.site === s)),
     source: file.source,
@@ -144,51 +147,51 @@ export const TACTIC_MAPS: readonly TacticMapOption[] = [
   {
     id: 'haven', name: 'Haven', current: true,
     load: async () => {
-      const [d, g, p] = await Promise.all([import('./tactics/haven.json'), import('./maps/havenGeometry.ts'), import('./proplay/haven.json')])
-      return makeMapTactics('haven', 'Haven', d.default, g.HAVEN_GEOMETRY, p.default)
+      const [d, g, a, p] = await Promise.all([import('./tactics/haven.json'), import('./maps/havenGeometry.ts'), import('./maps/areas/haven.json'), import('./proplay/haven.json')])
+      return makeMapTactics('haven', 'Haven', d.default, g.HAVEN_GEOMETRY, a.default, p.default)
     },
   },
   {
     id: 'lotus', name: 'Lotus', current: true,
     load: async () => {
-      const [d, g, p] = await Promise.all([import('./tactics/lotus.json'), import('./maps/lotusGeometry.ts'), import('./proplay/lotus.json')])
-      return makeMapTactics('lotus', 'Lotus', d.default, g.LOTUS_GEOMETRY, p.default)
+      const [d, g, a, p] = await Promise.all([import('./tactics/lotus.json'), import('./maps/lotusGeometry.ts'), import('./maps/areas/lotus.json'), import('./proplay/lotus.json')])
+      return makeMapTactics('lotus', 'Lotus', d.default, g.LOTUS_GEOMETRY, a.default, p.default)
     },
   },
   {
     id: 'bind', name: 'Bind', current: true,
     load: async () => {
-      const [d, g, p] = await Promise.all([import('./tactics/bind.json'), import('./maps/bindGeometry.ts'), import('./proplay/bind.json')])
-      return makeMapTactics('bind', 'Bind', d.default, g.BIND_GEOMETRY, p.default)
+      const [d, g, a, p] = await Promise.all([import('./tactics/bind.json'), import('./maps/bindGeometry.ts'), import('./maps/areas/bind.json'), import('./proplay/bind.json')])
+      return makeMapTactics('bind', 'Bind', d.default, g.BIND_GEOMETRY, a.default, p.default)
     },
   },
   {
     id: 'sunset', name: 'Sunset', current: true,
     load: async () => {
-      const [d, g, p] = await Promise.all([import('./tactics/sunset.json'), import('./maps/sunsetGeometry.ts'), import('./proplay/sunset.json')])
-      return makeMapTactics('sunset', 'Sunset', d.default, g.SUNSET_GEOMETRY, p.default)
+      const [d, g, a, p] = await Promise.all([import('./tactics/sunset.json'), import('./maps/sunsetGeometry.ts'), import('./maps/areas/sunset.json'), import('./proplay/sunset.json')])
+      return makeMapTactics('sunset', 'Sunset', d.default, g.SUNSET_GEOMETRY, a.default, p.default)
     },
   },
   {
     id: 'corrode', name: 'Corrode', current: true,
     load: async () => {
-      const [d, g, p] = await Promise.all([import('./tactics/corrode.json'), import('./maps/corrodeGeometry.ts'), import('./proplay/corrode.json')])
-      return makeMapTactics('corrode', 'Corrode', d.default, g.CORRODE_GEOMETRY, p.default)
+      const [d, g, a, p] = await Promise.all([import('./tactics/corrode.json'), import('./maps/corrodeGeometry.ts'), import('./maps/areas/corrode.json'), import('./proplay/corrode.json')])
+      return makeMapTactics('corrode', 'Corrode', d.default, g.CORRODE_GEOMETRY, a.default, p.default)
     },
   },
   {
     id: 'abyss', name: 'Abyss', current: true,
     load: async () => {
-      const [d, g, p] = await Promise.all([import('./tactics/abyss.json'), import('./maps/abyssGeometry.ts'), import('./proplay/abyss.json')])
-      return makeMapTactics('abyss', 'Abyss', d.default, g.ABYSS_GEOMETRY, p.default)
+      const [d, g, a, p] = await Promise.all([import('./tactics/abyss.json'), import('./maps/abyssGeometry.ts'), import('./maps/areas/abyss.json'), import('./proplay/abyss.json')])
+      return makeMapTactics('abyss', 'Abyss', d.default, g.ABYSS_GEOMETRY, a.default, p.default)
     },
   },
   { id: 'summit', name: 'Summit', current: true, load: null },
   {
     id: 'ascent', name: 'Ascent', current: false,
     load: async () => {
-      const [d, g, p] = await Promise.all([import('./tactics/ascent.json'), import('./maps/ascentGeometry.ts'), import('./proplay/ascent.json')])
-      return makeMapTactics('ascent', 'Ascent', d.default, g.ASCENT_GEOMETRY, p.default)
+      const [d, g, a, p] = await Promise.all([import('./tactics/ascent.json'), import('./maps/ascentGeometry.ts'), import('./maps/areas/ascent.json'), import('./proplay/ascent.json')])
+      return makeMapTactics('ascent', 'Ascent', d.default, g.ASCENT_GEOMETRY, a.default, p.default)
     },
   },
 ]

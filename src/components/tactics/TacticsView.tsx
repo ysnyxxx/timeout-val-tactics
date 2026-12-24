@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, SquareDashed, Trash2 } from 'lucide-react'
 
 import type { MapTactics, Phase, Tactic, TacticSite } from '../../data/tactics.ts'
 import {
@@ -26,7 +26,7 @@ import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
-import { useHints } from '../common/hint.ts'
+import { BORDERS_ABOUT, useBorders, useHints } from '../common/hint.ts'
 import { Hints } from '../common/Hints.tsx'
 import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
@@ -255,6 +255,7 @@ interface LoadedTacticsProps {
 function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, showPros, onShowPros, showEnemies, onShowEnemies, choice, onChoice, cloud, shareText, notice, firstId }: LoadedTacticsProps) {
   const view = useViewport(MAP_SIZE)
   const [hints, onHints] = useHints()
+  const [borders, onBorders] = useBorders()
   const { plan, marks } = board
   /** Changes the board; pass `remember` false for the later steps of one drag. */
   const update = (change: (board: Board) => Board, remember = true) =>
@@ -576,6 +577,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
         <TacticsMap
           map={map}
           side={side}
+          showBorders={borders}
           tactics={shown}
           phase={now}
           lit={lit}
@@ -712,6 +714,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 {
                   name: 'Numbers', icon: <Hash size={16} />, on: choice.numbers, onChange: (numbers) => onChoice({ numbers }), disabled: rival.team === null,
                   about: rival.team === null ? 'Pick a team on the right first.' : `The spots ${rival.mine ? 'your team uses' : 'enemies use'} most for skills. 42/69 = in 42 of 69 rounds.`,
+                },
+                {
+                  name: 'Borders', icon: <SquareDashed size={16} />, on: borders, onChange: onBorders,
+                  about: BORDERS_ABOUT,
                 },
                 {
                   name: 'Hints', icon: <MessageCircleQuestion size={16} />, on: hints, onChange: onHints,

@@ -30,7 +30,7 @@ import { PlaceHint } from './PlaceHint.tsx'
 import { PlanMarker } from './PlanMarker.tsx'
 import { CastLayer, ReachArea, SkyLayer } from './ReachLayer.tsx'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
-import { MapBase, MapLabels } from '../map/MapBase.tsx'
+import { AreaBorders, MapBase, MapLabels } from '../map/MapBase.tsx'
 
 function AimArrow({ from, aim, length, color }: {
   readonly from: Vec2
@@ -95,6 +95,8 @@ function spotHint(t: Tactic, phase: Phase | null): string {
 interface TacticsMapProps {
   readonly map: MapTactics
   readonly side: Side
+  /** Where each place ends. */
+  readonly showBorders: boolean
   readonly tactics: readonly Tactic[]
   readonly selectedId: string | null
   /** The phase being filtered on; markers then show their time in that phase. */
@@ -375,6 +377,7 @@ export function TacticsMap(props: TacticsMapProps) {
         <g ref={layerRef} transform={`translate(${view.viewport.tx} ${view.viewport.ty}) scale(${view.viewport.scale})`}>
           <MapBase idPrefix="tac" geometry={map.geometry} />
           <HeatLayer map={map} cells={props.heat} color={props.heatColor} floor="tac-floor" />
+          {props.showBorders && <AreaBorders geometry={map.geometry} areas={map.areas} />}
           <BlueprintWalls geometry={map.geometry} />
           <HeatCells map={map} cells={props.heat} about={props.heatAbout} />
           <MapLabels places={map.places} activeId={place?.id ?? null} onPoint={pointAt} />

@@ -48,6 +48,8 @@ const FEED = [
 const FINDER: PlaceFinder = {
   gridToMap: [1, 0, 0, 0, 1, 0],
   places: [{ name: 'A Site', position: { x: 0, y: 0 } }, { name: 'B Main', position: { x: 890, y: 0 } }, { name: 'B Site', position: { x: 1000, y: 0 } }],
+  areas: { names: ['A Site', 'B Main', 'B Site'], rows: [[1, 0, 445, 1, 500, 2, 55]], borders: '' },
+  drawing: { offset: { x: 0, y: 0 }, scale: 1 },
 }
 const read = (lines: readonly string[]) => {
   const reader = roundReader(new Set(['g1']))

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useRef } from 'react'
-import { MapPin, MessageCircleQuestion, Pencil } from 'lucide-react'
+import { MapPin, MessageCircleQuestion, Pencil, SquareDashed } from 'lucide-react'
 
 import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import { MAP_IDS } from '../../data/allMaps.ts'
@@ -9,6 +9,7 @@ import { abilityName, agentName } from '../../data/tactics.ts'
 import { mapName } from '../../data/teams.ts'
 import type { Side } from '../../types/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { BORDERS_ABOUT, hint } from '../common/hint.ts'
 import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from '../tactics/AbilityIcon.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
@@ -42,6 +43,8 @@ interface SandboxPanelProps {
   readonly layers: Layers
   readonly onLayers: (change: Partial<Layers>) => void
   /** Hover text for what is on the map. */
+  readonly borders: boolean
+  readonly onBorders: (on: boolean) => void
   readonly hints: boolean
   readonly onHints: (on: boolean) => void
   /** The list of lost matches, shown under its switch. */
@@ -112,6 +115,7 @@ export function SandboxPanel(props: SandboxPanelProps) {
           <div className="sbx-layers">
             <LayerSwitch icon={<Pencil size={20} />} name="My plan" on={layers.board} onChange={(board) => onLayers({ board })} />
             <LayerSwitch icon={<MapPin size={20} />} name="Place names" on={layers.names} onChange={(names) => onLayers({ names })} />
+            <LayerSwitch icon={<SquareDashed size={20} />} name="Borders" about={BORDERS_ABOUT} on={props.borders} onChange={props.onBorders} />
             <LayerSwitch icon={<MessageCircleQuestion size={20} />} name="Hints" on={props.hints} onChange={props.onHints} />
             <LayerSwitch
               icon={<GameIcon name="kill" size={20} />} name="Lost matches" on={layers.losses}
@@ -129,14 +133,16 @@ export function SandboxPanel(props: SandboxPanelProps) {
   )
 }
 
-function LayerSwitch({ icon, name, on, onChange }: {
+function LayerSwitch({ icon, name, about, on, onChange }: {
   readonly icon: ReactNode
   readonly name: string
+  /** What it shows, for the hint. */
+  readonly about?: string
   readonly on: boolean
   readonly onChange: (on: boolean) => void
 }) {
   return (
-    <button role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+    <button role="switch" aria-checked={on} data-hint={about && hint(name, about)} onClick={() => onChange(!on)}>
       {icon} <span>{name}</span> <em><i aria-hidden /> {on ? 'On' : 'Off'}</em>
     </button>
   )

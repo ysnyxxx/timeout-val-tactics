@@ -13,7 +13,7 @@ import { nearestFloor, reachMap } from '../../engine/reach.ts'
 import { useDrawings } from '../../hooks/useDrawings.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
-import { useHints } from '../common/hint.ts'
+import { useBorders, useHints } from '../common/hint.ts'
 import { Hints } from '../common/Hints.tsx'
 import { AgentMarkDetail } from '../tactics/AgentMarkDetail.tsx'
 import type { AgentMark, Board, BoardState, MarkColor } from '../tactics/board.ts'
@@ -65,6 +65,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const [reason, setReason] = useState<Reason | null | undefined>(undefined)
   const dragged = useRef<string | null>(null)
   const [hints, setHints] = useHints()
+  const [borders, setBorders] = useBorders()
   const drawings = useDrawings()
   const view = useViewport(MAP_SIZE)
 
@@ -307,6 +308,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
         hint={hint}
         layers={layers} onLayers={(change) => setLayers((l) => ({ ...l, ...change }))}
         hints={hints} onHints={setHints}
+        borders={borders} onBorders={setBorders}
       >
         <LossPicker
           matches={losses.matches} teamId={losses.teamId} matchId={losses.match?.id ?? null} mapId={mapId} drawings={drawings}
@@ -327,7 +329,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
       ) : (
         <section className="panel">
           <SandboxMap
-            map={map} reach={reach} sky={sky} deaths={deaths} showNames={layers.names} view={view}
+            map={map} reach={reach} sky={sky} deaths={deaths} showNames={layers.names} showBorders={borders} view={view}
             plan={shown.plan} planId={planId} onPlan={(id) => select({ plan: id })}
             onPlanMove={(id, end, point, first) =>
               update((b) => ({ ...b, plan: b.plan.map((item) => (item.id === id ? movePlanItem(reach, item, end, point) : item)) }), first)}

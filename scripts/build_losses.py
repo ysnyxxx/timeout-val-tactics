@@ -18,7 +18,7 @@ import pickle
 import re
 import sys
 
-from map_places import PLACES
+from map_places import PLACES, Areas
 
 DATA, ROUNDS, OUT = sys.argv[1:4]
 CHECK = sys.argv[4] if len(sys.argv) > 4 else None
@@ -66,13 +66,14 @@ def geometry(name):
 
 
 GEOMETRY = {m: geometry(m) for m in {g["map"].lower() for g in games.values() if CLOUD9 & set(teams_of(g))}}
+AREAS = {m: Areas(m) for m in GEOMETRY}
 
 
 def place_at(name, x, y):
-    """The named place closest to a GRID position."""
+    """The named place a GRID position belongs to."""
     (a, b, c, d, e, f), scale, ox, oy = GEOMETRY[name]
     u, v = (a * x + b * y + c - ox) / scale, (d * x + e * y + f - oy) / scale
-    return min(PLACES[name].items(), key=lambda p: math.dist((u, v), p[1][:2]))[0]
+    return AREAS[name].at(u, v)
 
 
 rounds = collections.defaultdict(list)

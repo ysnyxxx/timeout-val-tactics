@@ -26,6 +26,8 @@ import os
 import pickle
 import sys
 
+from map_places import Areas
+
 DATA, MAPS, TEAMS, TACTICS, OUT = sys.argv[1:6]
 EXTRACTS = dict(a.split("=", 1) for a in sys.argv[6:])
 
@@ -147,14 +149,10 @@ for MAP, path in EXTRACTS.items():
     A = matrix[MAP]
     PLACES = [(p["name"], p["x"], p["y"]) for p in json.load(open(f"{TACTICS}/{MAP}.json"))["places"]]
     names_of_places = [p[0] for p in PLACES]
-    place_cache = {}
+    areas = Areas(MAP)
 
     def place(p):
-        k = (round(p[0] / 50), round(p[1] / 50))
-        if k not in place_cache:
-            x, y = A[0] * p[0] + A[1] * p[1] + A[2], A[3] * p[0] + A[4] * p[1] + A[5]
-            place_cache[k] = min(PLACES, key=lambda q: (q[1] - x) ** 2 + (q[2] - y) ** 2)[0]
-        return place_cache[k]
+        return areas.at(A[0] * p[0] + A[1] * p[1] + A[2], A[3] * p[0] + A[4] * p[1] + A[5])
 
     rounds = collections.defaultdict(list)
     for r in pickle.load(open(path, "rb")):

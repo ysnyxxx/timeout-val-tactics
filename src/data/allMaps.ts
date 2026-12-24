@@ -1,4 +1,5 @@
 /** Every map the app has a drawing of, also those without pro tactics. */
+import type { MapAreas } from './mapAreas.ts'
 import type { MapGeometry } from './maps/types.ts'
 import type { MapTactics } from './tactics.ts'
 import { makeMapTactics, TACTIC_MAPS } from './tactics.ts'
@@ -19,6 +20,15 @@ const DRAWINGS: Readonly<Record<string, () => Promise<MapGeometry>>> = {
   sunset: async () => (await import('./maps/sunsetGeometry.ts')).SUNSET_GEOMETRY,
 }
 
+/** Areas of the maps that come without pro tactics. */
+const AREAS: Readonly<Record<string, () => Promise<MapAreas>>> = {
+  fracture: async () => (await import('./maps/areas/fracture.json')).default,
+  icebox: async () => (await import('./maps/areas/icebox.json')).default,
+  pearl: async () => (await import('./maps/areas/pearl.json')).default,
+  split: async () => (await import('./maps/areas/split.json')).default,
+  summit: async () => (await import('./maps/areas/summit.json')).default,
+}
+
 export const MAP_IDS: readonly string[] = Object.keys(DRAWINGS)
 
 export const loadDrawing = (id: string): Promise<MapGeometry> => DRAWINGS[id]!()
@@ -27,10 +37,10 @@ export const loadDrawing = (id: string): Promise<MapGeometry> => DRAWINGS[id]!()
 export async function loadMap(id: string): Promise<MapTactics> {
   const known = TACTIC_MAPS.find((m) => m.id === id)?.load
   if (known !== undefined && known !== null) return known()
-  const [geometry, places] = await Promise.all([loadDrawing(id), import('./maps/places.json')])
+  const [geometry, places, areas] = await Promise.all([loadDrawing(id), import('./maps/places.json'), AREAS[id]!()])
   return makeMapTactics(
     id, mapName(id),
     { source: { rounds: 0, matches: 0, events: [] }, places: (places.default as Readonly<Record<string, Parameters<typeof makeMapTactics>[2]['places']>>)[id]!, baselines: {}, spots: [] },
-    geometry, { maps: 0, lineups: [], positions: { attack: {}, defense: {} } },
+    geometry, areas, { maps: 0, lineups: [], positions: { attack: {}, defense: {} } },
   )
 }
