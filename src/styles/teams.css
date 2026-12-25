@@ -92,7 +92,7 @@ details[open] > summary .roster__names strong::before { content: '\25BE\00a0'; }
 .team__traits li[data-kind='good']::before { content: '+ '; }
 .team__traits li[data-kind='bad']::before { content: '\2212\00a0'; }
 .team__style { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 9px 30px; font-size: 13px; }
-.team__style > div { display: grid; grid-template-columns: 136px minmax(0, 1fr) 40px 54px 56px; align-items: center; gap: 10px; }
+.team__style > div { display: grid; grid-template-columns: 136px minmax(0, 1fr) 40px 54px 108px; align-items: center; gap: 10px; }
 .team__none { grid-column: 2 / -1; }
 .team__maps { display: grid; gap: 6px; font-size: 13px; }
 .team__maps > div {
@@ -117,7 +117,8 @@ details[open] > summary .roster__names strong::before { content: '\25BE\00a0'; }
 @media (max-width: 480px) {
   .team__leagues li { grid-template-columns: minmax(0, 1fr) auto; }
   .team__leagues li > .tac-dim { grid-column: 1 / -1; grid-row: 2; }
-  .team__style > div { grid-template-columns: 104px minmax(0, 1fr) 36px 50px 44px; gap: 6px; }
+  .team__style > div { grid-template-columns: 104px minmax(0, 1fr) 36px 50px; gap: 2px 6px; }
+  .team__style > div > :nth-child(5) { grid-column: 2 / -1; }
   .team__maps > div { grid-template-columns: 1fr auto; }
   .team__comp { grid-column: 1 / -1; }
   .team__roster { grid-template-columns: minmax(0, 1fr); }

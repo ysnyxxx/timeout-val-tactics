@@ -5,6 +5,7 @@ import type { League, Team, TeamsFile } from '../../data/teams.ts'
 import {
   daysText, isCloud9, LEAGUES, mapName, monthsText, monthText, STYLE_ROWS, traitTexts,
 } from '../../data/teams.ts'
+import { fromText } from '../common/sampleText.ts'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 import type { TacticsStart } from '../tactics/TacticsView.tsx'
@@ -45,7 +46,7 @@ export function TeamDetail({ team, file, onOpenTactics }: {
               <strong>{file.leagues[id]!.name} <SampleTag played={played} /></strong>
               <span className="tac-dim">{daysText(file.leagues[id]!)}</span>
               <span>
-                <WinRate played={played} won={won ?? 0} /> <span className="tac-dim">{won}-{played - (won ?? 0)}</span>
+                <WinRate played={played} won={won ?? 0} /> <span className="tac-dim">· {won}-{played - (won ?? 0)}</span>
               </span>
             </li>
           ))}
@@ -74,7 +75,7 @@ export function TeamDetail({ team, file, onOpenTactics }: {
                     </i>
                     <b className="mono">{value.pct}%</b>
                     <span className="tac-dim">avg {average}%</span>
-                    <span className="tac-dim mono">n={value.n}</span>
+                    <span className="tac-dim">{fromText(value.n)}</span>
                   </>
                 )}
               </div>
@@ -89,7 +90,7 @@ export function TeamDetail({ team, file, onOpenTactics }: {
           {team.maps.map((m) => (
             <div key={m.map}>
               <strong>{mapName(m.map)} <SampleTag played={m.played} /></strong>
-              <span><WinRate {...m} /> <span className="tac-dim">{m.won}-{m.played - m.won}</span></span>
+              <span><WinRate {...m} /> <span className="tac-dim">· {m.won}-{m.played - m.won}</span></span>
               <span className="team__comp" title={m.comp.map(agentName).join(', ')}>
                 {m.comp.map((a) => <AgentPortrait key={a} agent={a} size={32} />)}
                 <span className="visually-hidden">{m.comp.map(agentName).join(', ')}</span>

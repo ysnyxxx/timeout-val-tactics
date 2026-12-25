@@ -164,11 +164,11 @@ counting them would inflate the blocked share.
 
 ### 3. Sample sizes are shown, and we refuse to guess
 
-Every percentage in the app ships with its `n`. The limits are in `src/types/tactics.ts`:
+Every percentage in the app ships with its count (`n` in the table below). The limits are in `src/types/tactics.ts`:
 
 | Condition | Behaviour |
 | --- | --- |
-| always | `sampleCount` (**n=**) is rendered next to the number |
+| always | The count is next to the number in words, such as **from 44 uses**, **from 60 rounds** or **from 7 maps** |
 | `n < 8` | **Low sample** badge — shown, but visibly tagged |
 | `n < 3` | **Insufficient data** — `probability` is `null` and **no bar is drawn** |
 

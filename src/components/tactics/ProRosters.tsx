@@ -99,7 +99,7 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
       {found.length > SHOWN && (
         <MoreButton open={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${found.length} rosters`}</MoreButton>
       )}
-      <p className="tac-source">Rosters a team played 2 or more times on {mapName}. n = maps. Data: GRID.</p>
+      <p className="tac-source">Rosters a team played 2 or more times on {mapName}. Data: GRID.</p>
     </section>
   )
 }

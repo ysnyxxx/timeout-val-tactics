@@ -42,7 +42,6 @@ interface SandboxPanelProps {
   readonly hint: string
   readonly layers: Layers
   readonly onLayers: (change: Partial<Layers>) => void
-  /** Hover text for what is on the map. */
   /** Enemies left in the clutch being set up, or null. */
   readonly clutch: number | null
   readonly onClutch: (enemies: number | null) => void
@@ -50,6 +49,7 @@ interface SandboxPanelProps {
   readonly placed: { readonly ally: number; readonly enemy: number }
   readonly borders: boolean
   readonly onBorders: (on: boolean) => void
+  /** Hover text for what is on the map. */
   readonly hints: boolean
   readonly onHints: (on: boolean) => void
   /** The list of lost matches, shown under its switch. */

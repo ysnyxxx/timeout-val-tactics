@@ -6,6 +6,7 @@ import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } 
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
+import { fromText } from '../common/sampleText.ts'
 import { hint } from '../common/hint.ts'
 import { AbilityBadge } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
@@ -270,7 +271,7 @@ export function TacticsMap(props: TacticsMapProps) {
     const usual = props.enemyAgents[id]
     if (usual === undefined || usual.places.length === 0) return ''
     return [
-      `${props.enemyWhen}: ${agentName(id)} is mostly at (n=${usual.n})`,
+      `${props.enemyWhen}: ${agentName(id)} is mostly at (${fromText(usual.n)})`,
       ...usual.places.map(([name, pct], i) => `${i + 1}. ${name} ${pct}%`),
     ].join('\n')
   }
@@ -462,9 +463,9 @@ export function TacticsMap(props: TacticsMapProps) {
             const on = e.key === props.hoveredEnemy
             return (
               <g
-                key={e.key} className="tac-usual" aria-label={`${e.place}: ${who} there ${e.pct}% of the time, n=${e.n}`} {...inspect}
+                key={e.key} className="tac-usual" aria-label={`${e.place}: ${who} there ${e.pct}% of the time, ${fromText(e.n)}`} {...inspect}
                 data-hint={hint(
-                  `${e.pct}% at ${e.place}`, `${props.enemyWho}: ${who} is here ${e.pct}% of the time (n=${e.n}).`,
+                  `${e.pct}% at ${e.place}`, `${props.enemyWho}: ${who} is here ${e.pct}% of the time (${fromText(e.n)}).`,
                   e.agent !== '' && usualText(e.agent), props.onInspect !== undefined && 'Click to choose the roster.',
                 )}
                 opacity={props.hoveredEnemy === null || on ? 1 : 0.4}

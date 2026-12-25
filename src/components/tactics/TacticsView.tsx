@@ -23,6 +23,7 @@ import { MAP_SIZE } from '../../data/sampleData.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
+import { fromText } from '../common/sampleText.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
@@ -641,7 +642,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           />
           <div className="tac-foot">
             <MapKey
-              now={enemies.length > 0 && <span className="tac-dim">{rival.team?.name ?? 'Enemies'}: {phaseLabel(enemyPhase, side).toLowerCase()}, n={rival.roundsIn(enemyPhase)}</span>}
+              now={enemies.length > 0 && <span className="tac-dim">{rival.team?.name ?? 'Enemies'}: {phaseLabel(enemyPhase, side).toLowerCase()}, {fromText(rival.roundsIn(enemyPhase))}</span>}
             >
               {showPros && tab !== 'enemies' && (
                 <>

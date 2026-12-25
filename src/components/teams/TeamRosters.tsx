@@ -45,7 +45,7 @@ export function TeamRosters({ team, leagues }: { readonly team: Team; readonly l
                 Used on {roster.played} of {team.played} maps, {monthsText(roster.from, roster.to)}
               </span>
               <span className="roster__rate">
-                <WinRate {...roster} /> <span className="tac-dim">{roster.won} won, {roster.played - roster.won} lost</span>
+                <WinRate {...roster} /> <span className="tac-dim">· {roster.won} won, {roster.played - roster.won} lost</span>
               </span>
             </summary>
             <RosterDetail roster={roster} leagues={leagues} />

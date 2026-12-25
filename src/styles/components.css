@@ -56,7 +56,8 @@
 
 /* ---------- Status pills ---------- */
 .reaction__n {
-  font-family: var(--mono);
+  display: inline-block;
+  white-space: nowrap;
   font-size: 11px;
   color: var(--fg-1);
   background: var(--bg-3);
