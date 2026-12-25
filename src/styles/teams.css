@@ -11,7 +11,6 @@
 .teams__filters p { margin: 6px 0 0; font-size: 12px; }
 .teams__filters .teams__check { display: flex; align-items: center; gap: 8px; }
 .teams__dates { margin-top: 12px; font-size: 12px; }
-.teams__dates summary { cursor: pointer; color: var(--fg-1); }
 .teams__dates table { width: 100%; margin-top: 6px; border-collapse: collapse; }
 .teams__dates :is(th, td) { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .teams__dates :is(th, td) + :is(th, td) { white-space: nowrap; }

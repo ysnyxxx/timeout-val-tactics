@@ -29,8 +29,10 @@ An open map to try things on. Nothing on it is a recommendation.
 - Put any agent on the map for your team or the enemy: click it, then the map, or drag it there.
 - Click a skill to see how far it goes. Walls stop it where they do in the game. The map is flat, so heights are not counted.
 - Draw arrows, kills and enemy skills with the same tools as Agent tactics. Ctrl+Z goes back a step.
+- **Clutch** sets up a last-player round, 1v1 to 1v5. You put your last player and the enemies down yourself: the app
+  doesn't guess where they stand, because that changes too much from clutch to clutch.
 - Each map keeps its own board in your browser.
-- Three layers turn on and off: **My plan**, **Place names** and **Lost matches**
+- Layers turn on and off: **My plan**, **Place names**, **Borders**, **Hints** and **Lost matches**
   ([what it shows](#4-lost-matches-why-cloud9-lost-and-what-to-change)).
 
 ### 2. Agent tactics: scout one opponent, read in a minute
@@ -72,7 +74,7 @@ How it is counted (`scripts/build_scout.py`):
 Each phase of the round shows where that team stands (`scripts/build_proplay.py`) and which skills it uses from where. For one
 roster, each of the five agents stands at the place where it is most, and its % is how often it is there while alive. Switch
 to **Cloud9 setup** to see our own. **Show** opens a small panel that turns the pro spots, the places, the heatmap, the numbers, the borders and the hints
-on or off. Hints explain every number and marker you point at. Pointing at an enemy also shows the
+on or off. **What the marks mean** under the map opens the key. Hints explain every number and marker you point at. Pointing at an enemy also shows the
 top 4 places where that agent is in that part of the round. The heatmap is red for the enemy and green for Cloud9. **Use a pro roster**
 lists what Cloud9 and other teams played on the map, by win rate, by date or by use. The drawing tools have seven
 colors for every tool, `Ctrl+Z`, and enemy smoke, fire, flash, stun, slow and wall marks. Those marks are the coach's own what-if, not

@@ -24,7 +24,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | Pick a team of 5 and see only their tactics. | ✅ Built |
 | Combos that need a teammate stand out in color, with both agents shown. | ✅ Built |
 | Show the skill icon and the time on each spot. | ✅ Built |
-| Show when each agent should act: round start, rush, first blood, clutch. | ✅ Built |
+| Show when each agent should act: round start, rush, first blood. | ✅ Built |
 | Turn the most used tactics on or off, so the map is not too busy. | ✅ Built |
 | Show the best agents and pick rate for each map. | 🟡 Partly. The Teams screen shows each team's usual agents. The pick rates are counted, but they are not in the app yet. |
 
@@ -42,7 +42,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 
 | What I want | Status |
 | --- | --- |
-| One color each for preparing, round start, mid round, time end, bomb planted, clutch and overtime. | ✅ Built |
+| One color each for preparing, round start, mid round, time end, bomb planted and overtime. | ✅ Built. Clutch time moved to Sandbox, because where the last player stands changes too much. |
 
 ## Drawing on the map
 
@@ -70,6 +70,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | What I want | Status |
 | --- | --- |
 | Sandbox is a playground: any map, agents, skills and drawings. | ✅ Built. Each map keeps its own board. |
+| Set up a clutch in Sandbox, 1v1 to 1v5. | ✅ Built. You put the players down yourself. |
 | A list of the matches Cloud9 lost. | ✅ Built, as a layer in Sandbox you can turn on and off. 22 maps for Cloud9 and 11 for Cloud9 GC. |
 | See why we lost and how to overcome it. | ✅ Built. The steps are general advice, so check them with a coach. |
 | Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |

@@ -199,7 +199,8 @@ export const TACTIC_MAPS: readonly TacticMapOption[] = [
 const ABILITIES: Readonly<Record<string, { name: string; kind: string }>> = abilityInfo
 
 export const STAGES: readonly Stage[] = ['setup', 'start', 'mid', 'late', 'postplant']
-export const MOMENTS: readonly Moment[] = ['clutch', 'overtime', 'rush', 'firstblood']
+/** Clutches are left out: where the last player stands changes too much to show a usual place. */
+export const MOMENTS: readonly Moment[] = ['overtime', 'rush', 'firstblood']
 
 /** A phase needs this many uses at a spot before the spot is listed under it. */
 export const MIN_PHASE_USES = 5

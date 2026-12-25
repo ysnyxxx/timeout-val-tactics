@@ -48,7 +48,7 @@ export function EnemyPhases({ who, badge, mine, roster, agentsIn, placesIn, roun
                 <GameIcon name={phase} /> {phaseLabel(phase, side)}
               </button>
             </h4>
-            <p className="tac-dim">{phase === 'clutch' && !mine ? 'You are the last one alive' : phaseHint(phase)}</p>
+            <p className="tac-dim">{phaseHint(phase)}</p>
             {places.length > 0 && <FewRounds rounds={roundsIn(phase)} />}
             {places.length === 0 && <p className="tac-dim">Insufficient data</p>}
             <div className="stack">

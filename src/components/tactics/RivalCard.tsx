@@ -7,6 +7,7 @@ import type { Tactic } from '../../data/tactics.ts'
 import { LEAGUES, monthText } from '../../data/teams.ts'
 import { MatchFilter, PersonFilter, SkillFilter, TimeFilter } from '../scout/ScoutFilters.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { MoreButton } from '../common/MoreButton.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { TeamSelect } from '../common/TeamSelect.tsx'
 import { FewRounds, GunPanel, IdeaList, InsightList, SpotTable } from '../scout/ScoutReport.tsx'
@@ -44,6 +45,11 @@ export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow
   const winsKnown = slice?.won !== null
   return (
     <section className={`tac-rival${mine ? ' tac-mine' : ''}`} aria-label="Team to look at">
+      <h3 className="tac-rival__title">Where teams use their skills</h3>
+      <p className="tac-dim">
+        {mine ? 'See where Cloud9 uses each skill most. Click Enemy team to see the enemy.'
+          : 'See where the enemy uses each skill most. Click Cloud9 setup to see our own.'}
+      </p>
       <div className="tac-rival__who">
         <button aria-pressed={!mine} onClick={() => onChoice({ mine: false })}><GameIcon name="kill" size={17} /> Enemy team</button>
         <button
@@ -94,9 +100,9 @@ export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow
               </InsightList>
             )}
             {rival.found.length > HABITS && (
-              <button className="tac-link" onClick={() => setAllHabits(!allHabits)}>
+              <MoreButton open={allHabits} onClick={() => setAllHabits(!allHabits)}>
                 {allHabits ? 'Show fewer' : `Show all ${rival.found.length}`}
-              </button>
+              </MoreButton>
             )}
           </section>
           <details>

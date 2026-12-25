@@ -33,9 +33,9 @@ const TOOLS: readonly { id: Exclude<Tool, object>; label: string; icon: ReactNod
 interface MarkToolsProps {
   readonly tool: Tool
   readonly onTool: (tool: Tool) => void
-  /** The colour of what is drawn next, or of the picked drawing. Null is the normal colour. */
+  /** The colour of what is drawn next, or of the picked drawing. */
   readonly color: MarkColor | null
-  readonly onColor: (color: MarkColor | null) => void
+  readonly onColor: (color: MarkColor) => void
   readonly canUndo: boolean
   readonly onUndo: () => void
   readonly canClear: boolean
@@ -101,10 +101,6 @@ export function MarkTools({ tool, onTool, color, onColor, canUndo, onUndo, canCl
         <button aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={onUndo}><Undo2 size={18} /></button>
         <button aria-label="Clear the map" title="Clear the map (undo brings it back)" disabled={!canClear} onClick={onClear}><Trash2 size={18} /></button>
         <div className="tac-tools__colors" role="group" aria-label="Color">
-          <button
-            style={{ background: `linear-gradient(105deg, #fff 50%, var(--tac-enemy) 50%)` }} aria-pressed={color === null} aria-label="Normal colors"
-            title="Normal colors: white lines, red enemies" onClick={() => onColor(null)}
-          />
           {(Object.keys(MARK_COLORS) as MarkColor[]).map((id) => (
             <button key={id} style={{ background: MARK_COLORS[id] }} aria-pressed={color === id} aria-label={id} title={`Draw in ${id}`} onClick={() => onColor(id)} />
           ))}

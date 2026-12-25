@@ -124,7 +124,9 @@
   font-size: 12px;
   pointer-events: none;
 }
-.tac-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.map-key button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 12px; pointer-events: auto; }
+.tac-legend { display: flex; margin-top: 7px; flex-wrap: wrap; gap: 4px 14px; }
 .tac-legend span { display: inline-flex; align-items: center; gap: 5px; }
 
 .tac-heading { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 10px; }
@@ -150,6 +152,15 @@
 .tac-row__when b { color: var(--fg-0); font-size: 14px; }
 .tac-ability { flex: none; border-radius: 5px; background: #0b0f18; vertical-align: middle; }
 .tac-time { fill: #0b0f18; font: 700 11.5px var(--mono); }
+/* Opens the rest of a list. */
+.more, .tac-rival summary, .tac-lineup summary, .teams__dates summary {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 6px; padding: 7px 10px; cursor: pointer; list-style: none;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg-2); color: var(--fg-0); font-size: 12px; font-weight: 600;
+}
+:is(.more, .tac-rival summary, .tac-lineup summary, .teams__dates summary):hover { border-color: var(--accent); background: var(--bg-3); }
+:is(.tac-rival, .tac-lineup, .teams__dates) summary::-webkit-details-marker { display: none; }
+:is(.tac-rival, .tac-lineup, .teams__dates) summary::after { content: ''; width: 6px; height: 6px; margin: -3px 2px 0; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+:is(.tac-rival, .tac-lineup, .teams__dates) details[open] > summary::after, .teams__dates[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
 .tac-link { background: none; border: 0; padding: 4px 0; color: var(--accent); font-size: 12px; text-decoration: underline; }
 
 /* The rail is the round running from top to bottom; a dot marks each phase. */
@@ -355,7 +366,6 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-lineup__agents { display: flex; gap: 3px; line-height: 0; }
 .tac-lineup__win b { font-size: 16px; }
 .tac-lineup__teams li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; color: var(--fg-1); }
-.tac-lineup summary { cursor: pointer; padding: 2px 0; color: var(--accent); }
 
 .tac-usual { cursor: help; }
 :is(.tac-usual, .scout-spot)[role='button'] { cursor: pointer; }
@@ -384,8 +394,8 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-rival__who button[aria-pressed='true'], .tac-rival__rosters button[aria-pressed='true'] { border-color: var(--tac-enemy); background: var(--bg-3); }
 .tac-rival__rosters { display: grid; gap: 4px; }
 .tac-rival__rosters button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; font-size: 12px; }
-.tac-rival details { border-top: 1px solid var(--line); padding-top: 7px; }
-.tac-rival summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.tac-rival__title { font-size: 14px; }
+.tac-rival summary { margin-top: 0; }
 .tac-rival details[open] > :not(summary) { margin-top: 10px; }
 .tac-rival-phase { margin-top: 8px; padding-left: 9px; border-left: 2px solid var(--tac-enemy); }
 .tac-rival-phase p { margin: 0; }

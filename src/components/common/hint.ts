@@ -4,13 +4,14 @@ import { useState } from 'react'
 export const hint = (title: string, ...lines: readonly (string | false | null | undefined)[]) =>
   [title, ...lines.filter((line) => typeof line === 'string' && line !== '')].join('\n')
 
-/** A switch that starts on. Kept in this browser, for every screen. */
-function useKept(key: string): readonly [boolean, (on: boolean) => void] {
+/** A switch that is kept in this browser, for every screen. */
+function useKept(key: string, start = true): readonly [boolean, (on: boolean) => void] {
   const [on, setOn] = useState(() => {
     try {
-      return localStorage.getItem(key) !== 'off'
+      const kept = localStorage.getItem(key)
+      return kept === null ? start : kept === 'on'
     } catch {
-      return true
+      return start
     }
   })
   return [on, (next) => {
@@ -25,6 +26,9 @@ function useKept(key: string): readonly [boolean, (on: boolean) => void] {
 
 /** Whether hints show on hover. */
 export const useHints = () => useKept('timeout-hints')
+
+/** Whether the list of what the marks mean is open under a map. */
+export const useMapKey = () => useKept('timeout-map-key', false)
 
 /** Whether maps show where each place ends. */
 export const useBorders = () => useKept('timeout-borders')

@@ -6,6 +6,7 @@ import { ALL_ROSTERS, filterRosters, teamKey } from '../../data/proPlay.ts'
 import { agentName } from '../../data/tactics.ts'
 import { isCloud9, LEAGUES, monthText } from '../../data/teams.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { MoreButton } from '../common/MoreButton.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { TeamSelect } from '../common/TeamSelect.tsx'
 import { SORT_ICONS, TeamTagIcon } from '../teams/TeamIcons.tsx'
@@ -96,7 +97,7 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
         })}
       </ol>
       {found.length > SHOWN && (
-        <button className="tac-link" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${found.length} rosters`}</button>
+        <MoreButton open={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${found.length} rosters`}</MoreButton>
       )}
       <p className="tac-source">Rosters a team played 2 or more times on {mapName}. n = maps. Data: GRID.</p>
     </section>

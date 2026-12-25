@@ -7,6 +7,7 @@ import { cast } from '../../engine/cast.ts'
 import type { SkyPlace } from '../../engine/sky.ts'
 import type { ReachMap } from '../../engine/reach.ts'
 import type { Clip } from '../../data/cloud.ts'
+import { MoreButton } from '../common/MoreButton.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import { Clips } from './Clips.tsx'
@@ -60,9 +61,9 @@ export function PlanDetail({ map, places, item, pro, clips, onPro, onChoose, onD
         {pro === null ? (
           <p>Pros don&apos;t use it near this spot.</p>
         ) : (
-          <button className="tac-link" onClick={() => onPro(pro.id)}>
+          <MoreButton onClick={() => onPro(pro.id)}>
             Near {pro.place}{time === null ? '' : `, usually ${time}`} ({pro.n} uses)
-          </button>
+          </MoreButton>
         )}
       </section>}
       <button className="tac-delete" onClick={onDelete}><Trash2 size={14} /> Delete</button>

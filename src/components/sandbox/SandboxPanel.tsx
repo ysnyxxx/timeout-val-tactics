@@ -43,6 +43,11 @@ interface SandboxPanelProps {
   readonly layers: Layers
   readonly onLayers: (change: Partial<Layers>) => void
   /** Hover text for what is on the map. */
+  /** Enemies left in the clutch being set up, or null. */
+  readonly clutch: number | null
+  readonly onClutch: (enemies: number | null) => void
+  /** Agents on the map. */
+  readonly placed: { readonly ally: number; readonly enemy: number }
   readonly borders: boolean
   readonly onBorders: (on: boolean) => void
   readonly hints: boolean
@@ -52,6 +57,16 @@ interface SandboxPanelProps {
 }
 
 const AGENTS = Object.keys(AGENT_SKILLS).sort()
+
+const CLUTCHES = [1, 2, 3, 4, 5] as const
+
+/** What to do next to set up a clutch. */
+function clutchStep(enemies: number | null, placed: SandboxPanelProps['placed']): string {
+  if (enemies === null) return 'You are the last one alive. Pick how many enemies are left.'
+  if (placed.ally === 0) return 'Put your last player on the map.'
+  if (placed.enemy < enemies) return `Now put the enemies on the map: ${placed.enemy} of ${enemies}.`
+  return 'Ready. Add skills and arrows to plan how to win it.'
+}
 
 /** Everything to play with: the map, the side, all agents with their skills, and the layers. */
 export function SandboxPanel(props: SandboxPanelProps) {
@@ -108,6 +123,21 @@ export function SandboxPanel(props: SandboxPanelProps) {
             </div>
           )}
           <p className="tac-dim" role="status">{props.hint}</p>
+        </section>
+
+        <section className="panel__section">
+          <h3 className="panel__title">Clutch</h3>
+          <div className="segmented sbx-wide" role="group" aria-label="Set up a clutch">
+            {CLUTCHES.map((n) => (
+              <button
+                key={n} aria-pressed={props.clutch === n} title={`One of us against ${n}`}
+                onClick={() => props.onClutch(props.clutch === n ? null : n)}
+              >
+                1v{n}
+              </button>
+            ))}
+          </div>
+          <p className="tac-dim" role="status">{clutchStep(props.clutch, props.placed)}</p>
         </section>
 
         <section className="panel__section">

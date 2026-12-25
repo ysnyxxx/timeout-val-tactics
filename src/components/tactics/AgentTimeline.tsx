@@ -4,6 +4,7 @@ import type { Phase, Tactic } from '../../data/tactics.ts'
 import { agentName, agentTimeline, MOMENTS, phaseHint, phaseLabel, STAGES } from '../../data/tactics.ts'
 import type { Side } from '../../types/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { MoreButton } from '../common/MoreButton.tsx'
 import { SpotRow } from './SpotRow.tsx'
 
 const STEPS_PER_PHASE = 4
@@ -35,12 +36,12 @@ export function AgentTimeline({ agent, side, near, tactics, onSelect, onHover, o
           <h4><GameIcon name={phase} /> {phaseLabel(phase, side)}</h4>
           <p className="tac-dim">{phaseHint(phase)}</p>
           {!spotsShown ? null : steps.length === 0 ? (
-            <p className="tac-dim">
-              Not enough data.{' '}
+            <div className="tac-dim">
+              Not enough data.
               {phase !== 'setup' && agent !== null && (
-                <button className="tac-link" onClick={() => onPhase(phase)}>See abilities</button>
+                <MoreButton onClick={() => onPhase(phase)}>See abilities</MoreButton>
               )}
-            </p>
+            </div>
           ) : (
             <div className="stack">
               {steps.map(({ tactic, n, time }) => (
@@ -49,9 +50,7 @@ export function AgentTimeline({ agent, side, near, tactics, onSelect, onHover, o
             </div>
           )}
           {spotsShown && spots > steps.length && (
-            <button className="tac-link" onClick={() => onPhase(phase)}>
-              Show all {spots}
-            </button>
+            <MoreButton onClick={() => onPhase(phase)}>Show all {spots}</MoreButton>
           )}
           {extra(phase)}
         </li>

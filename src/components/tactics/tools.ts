@@ -1,4 +1,4 @@
-import type { Effect, MarkColor } from './board.ts'
+import type { Effect, Mark, MarkColor } from './board.ts'
 import { isEffect } from './board.ts'
 
 /** What the next click or drag on the map does. */
@@ -33,3 +33,14 @@ export const effectTool = (tool: Tool): Effect | null => (isEffect(tool) ? tool 
 export const isUndoKey = (event: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey'>) =>
   (event.ctrlKey || event.metaKey) && !event.shiftKey &&
   (event.key.toLowerCase() === 'z' || (event.code === 'KeyZ' && !/^[a-z]$/i.test(event.key)))
+
+/** The colour that the picked drawing has, or that the next one gets. Null when each skill has its own. */
+export function colorInUse(tool: Tool, color: MarkColor | null, drawn: Mark | null): MarkColor | null {
+  const picked = drawn === null ? color : (drawn.color ?? null)
+  if (picked !== null) return picked
+  const wall = drawn === null ? tool === 'wall' : drawn.kind === 'line' && drawn.wall === true
+  if (wall) return 'red'
+  if (drawn === null ? lineTool(tool) !== null : drawn.kind === 'line') return 'white'
+  const red = drawn === null ? tool === 'kill' || tool === 'cross' || (typeof tool === 'object' && 'enemy' in tool) : drawn.kind !== 'effect'
+  return red ? 'red' : null
+}

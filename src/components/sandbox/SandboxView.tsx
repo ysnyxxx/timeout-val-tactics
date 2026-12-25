@@ -14,6 +14,7 @@ import { useDrawings } from '../../hooks/useDrawings.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import { useBorders, useHints } from '../common/hint.ts'
+import { MapKey } from '../common/MapKey.tsx'
 import { Hints } from '../common/Hints.tsx'
 import { AgentMarkDetail } from '../tactics/AgentMarkDetail.tsx'
 import type { AgentMark, Board, BoardState, MarkColor } from '../tactics/board.ts'
@@ -23,7 +24,7 @@ import { choosePlanItem, makePlanItem, movePlanItem, ownerOf, proSpotNear } from
 import { PlanDetail } from '../tactics/PlanDetail.tsx'
 import type { TacticsStart } from '../tactics/TacticsView.tsx'
 import type { Tool } from '../tactics/tools.ts'
-import { effectTool, isUndoKey, lineTool } from '../tactics/tools.ts'
+import { colorInUse, effectTool, isUndoKey, lineTool } from '../tactics/tools.ts'
 import { BoardPanel } from './BoardPanel.tsx'
 import { LossPicker } from './LossPicker.tsx'
 import { LossReport } from './LossReport.tsx'
@@ -63,6 +64,8 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const [planId, setPlanId] = useState<string | null>(null)
   /** The reason that is open in the report. Undefined opens the most costly one. */
   const [reason, setReason] = useState<Reason | null | undefined>(undefined)
+  /** Enemies left in the clutch being set up, or null. */
+  const [clutch, setClutch] = useState<number | null>(null)
   const dragged = useRef<string | null>(null)
   const [hints, setHints] = useHints()
   const [borders, setBorders] = useBorders()
@@ -153,7 +156,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     if (next !== 'move') select({})
   }
   const pickAgent = (id: string, whose: Owner) => pickTool(whose === 'ally' ? { ally: id } : { enemy: id })
-  const pickColor = (next: MarkColor | null) => {
+  const pickColor = (next: MarkColor) => {
     setColor(next)
     if (drawn !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === drawn.id ? recolor(m, next) : m)) }))
   }
@@ -169,6 +172,20 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     stop()
     select({ mark: added.id })
     if (skill !== null) addSkill(added, skill, true)
+    // In a clutch there is one of us, so the enemies come next.
+    if (clutch !== null && whose === 'ally') setOwner('enemy')
+  }
+  const startClutch = (enemies: number | null) => {
+    setClutch(enemies)
+    stop()
+    if (enemies === null) return
+    select({})
+    // The other agents are dead by then. The drawings stay.
+    const last = board.marks.filter((m) => m.kind === 'ally')
+    const left = board.marks.filter((m) => m.kind === 'enemy')
+    const gone = new Set([...last.slice(1), ...left.slice(enemies)].map((m) => m.id))
+    if (gone.size > 0) update((b) => [...gone].reduce(removeFrom, b))
+    setOwner(last.length === 0 ? 'ally' : 'enemy')
   }
   /** `together` makes a new agent and its first skill one step for undo. */
   const addSkill = (by: AgentMark, skill: string, together: boolean) => {
@@ -306,6 +323,8 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
           stop()
         }}
         hint={hint}
+        clutch={clutch} onClutch={startClutch}
+        placed={{ ally: shown.marks.filter((m) => m.kind === 'ally').length, enemy: shown.marks.filter((m) => m.kind === 'enemy').length }}
         layers={layers} onLayers={(change) => setLayers((l) => ({ ...l, ...change }))}
         hints={hints} onHints={setHints}
         borders={borders} onBorders={setBorders}
@@ -350,7 +369,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
           >
             <MarkTools
               tool={tool} onTool={pickTool}
-              color={drawn === null ? color : (drawn.color ?? null)} onColor={pickColor}
+              color={colorInUse(tool, color, drawn)} onColor={pickColor}
               canUndo={board.past.length > 0} onUndo={undo}
               canClear={board.plan.length + board.marks.length > 0}
               onClear={() => {
@@ -365,7 +384,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
             </div>
             <div className="tac-foot">
               {deaths.length > 0 && (
-                <div className="tac-legend">
+                <MapKey>
                   <span>
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><g className="loss-spot"><circle cx="12" cy="12" r="8" /></g></svg>
                     How many Cloud9 players died there on {side}
@@ -378,7 +397,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
                       First death of the round there, 2 or more times
                     </span>
                   )}
-                </div>
+                </MapKey>
               )}
               <p className="tac-notice">Art and maps belong to Riot Games. Riot Games does not endorse this app.</p>
             </div>

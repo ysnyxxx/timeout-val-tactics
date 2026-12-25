@@ -27,6 +27,7 @@ import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { BORDERS_ABOUT, useBorders, useHints } from '../common/hint.ts'
+import { MapKey } from '../common/MapKey.tsx'
 import { Hints } from '../common/Hints.tsx'
 import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
@@ -51,7 +52,7 @@ import { InspectCard } from './InspectCard.tsx'
 import { LayerMenu } from './LayerMenu.tsx'
 import { MarkTools } from './MarkTools.tsx'
 import type { Tool } from './tools.ts'
-import { effectTool, isUndoKey, lineTool } from './tools.ts'
+import { colorInUse, effectTool, isUndoKey, lineTool } from './tools.ts'
 import type { SharedPlan } from './saved.ts'
 import { boardKey, keepShared, loadSaved, storeSaved, writeShared } from './saved.ts'
 import { SharePlan } from './SharePlan.tsx'
@@ -406,7 +407,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     setArmed(null)
     if (next !== 'move') select(null)
   }
-  const pickColor = (next: MarkColor | null) => {
+  const pickColor = (next: MarkColor) => {
     setColor(next)
     if (drawn !== null) update((b) => ({ ...b, marks: b.marks.map((m) => (m.id === drawn.id ? recolor(m, next) : m)) }))
   }
@@ -633,13 +634,15 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           {inspectAt !== null && <InspectCard key={`${inspectAt.x} ${inspectAt.y}`} at={inspectAt} rival={rival} mapName={map.name} onClose={() => setInspectAt(null)} />}
           <MarkTools
             tool={tool} onTool={pickTool}
-            color={drawn === null ? color : (drawn.color ?? null)} onColor={pickColor}
+            color={colorInUse(tool, color, drawn)} onColor={pickColor}
             canUndo={board.past.length > 0} onUndo={() => onBoard(undoBoard)}
             canClear={plan.length + marks.length > 0}
             onClear={clear}
           />
           <div className="tac-foot">
-            <div className="tac-legend">
+            <MapKey
+              now={enemies.length > 0 && <span className="tac-dim">{rival.team?.name ?? 'Enemies'}: {phaseLabel(enemyPhase, side).toLowerCase()}, n={rival.roundsIn(enemyPhase)}</span>}
+            >
               {showPros && tab !== 'enemies' && (
                 <>
                   <span>
@@ -668,7 +671,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
                     <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-enemy)" strokeWidth="2.4" />
                   </svg>
-                  {enemies.length === 0 ? 'Enemy' : `${rival.team?.name ?? 'Enemy'}, and how often ${rival.roster === null ? 'one' : 'each agent'} is there: ${phaseLabel(enemyPhase, side).toLowerCase()}, n=${rival.roundsIn(enemyPhase)}`}
+                  {enemies.length === 0 ? 'Enemy' : `${rival.team?.name ?? 'Enemy'}, and how often ${rival.roster === null ? 'one' : 'each agent'} is there`}
                 </span>
               )}
               {skillsShown && (choice.heat || choice.numbers) && (
@@ -685,7 +688,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                   1:12 = round time · +12 s = after plant · Pre = before round
                 </span>
               )}
-            </div>
+            </MapKey>
             <p className="tac-notice">
               Art and maps belong to Riot Games. Riot Games does not endorse this app.
             </p>
@@ -843,9 +846,6 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 </p>
               )}
               {roster.length === 0 && <p className="tac-dim">Pick up to 5 agents.</p>}
-              {showPros && agent === null && roster.length > 0 && (
-                <p className="tac-dim">The map shows the best spot for each skill. Click an agent to see all.</p>
-              )}
               {showPros && guide !== null && agent !== null && phase !== null && (
                 <div className="tac-guide">
                   <GameIcon name={phase} /> <strong>{phaseLabel(phase, side)}</strong> · {phaseHint(phase)}
