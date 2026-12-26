@@ -118,12 +118,12 @@ Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we l
 - A skill is named as a cause only when it did damage, or when its player got an assist without damage. Other enemy skills
   close by are marked "It may not have hit", because the data doesn't say what a flash or a scan hit.
 - The data leaves out a few ultimates, such as Jett's and Reyna's, so there is no ultimate count.
-- **Coach** picks what was clearly worse than usual, says what to do, and links to the rounds. It uses the reasons above plus
+- **Coach** picks what was clearly worse than usual, says what to do and where it went wrong most, and links to the rounds. It uses the reasons above plus
   7 habits, such as deaths traded, counted over 1,983 pro maps with `scripts/extract_fights.py` (local only) and
   `scripts/build_coach.py`. Pro numbers show what came together, not what caused it.
 - **AI coach** is optional and off by default. Gemini on Google Cloud writes a plan from the same numbers (`server/coach.ts`).
   The browser sends only totals of the map, no text, names of players or single events. The server drops any step that brings
-  a number the facts don't have. To turn it on, see [`docs/deploy.md`](./docs/deploy.md#ai-coach). Everything else works without it.
+  a number or a place the facts don't have. Places come from this match (3 deaths or more) or from pro spots. To turn it on, see [`docs/deploy.md`](./docs/deploy.md#ai-coach). Everything else works without it.
 - **Why we lost** compares 11 things, such as rounds won after the plant, with all teams of the same league.
   The red number is the gap in rounds. A missed first kill or plant counts as part of a round, by how
   much it usually changes the result. Reasons overlap, so the numbers don't add up to the score.

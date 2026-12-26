@@ -15,6 +15,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY server ./server/
 # The app and the server say the coach's facts in the same words.
 COPY src/coach ./src/coach/
+COPY src/data/agentSkills.ts ./src/data/
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 8080

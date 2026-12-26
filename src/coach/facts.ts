@@ -36,12 +36,21 @@ export const isBad = ({ key, count: [n, of], usual }: CoachFact) => (LESS_IS_BET
 
 /** What followed in the league when it did and did not happen, as [share, how often it was counted]. */
 export interface After { readonly with: readonly [number, number]; readonly without: readonly [number, number] }
+/** A named place where it went wrong, on our side of the map, with how often. */
+export interface Where { readonly place: string; readonly side: 'attack' | 'defense'; readonly times: number }
+/** Where pros use a skill of one of our agents for this. */
+export interface ProSpot { readonly agent: string; readonly skill: string; readonly place: string; readonly side: 'attack' | 'defense' }
+/** Fewer than this says too little, and would be close to telling single events. */
+export const MIN_TIMES = 3
+
 export interface CoachFact {
   readonly key: CoachKey
   readonly count: readonly [times: number, of: number]
   /** The usual share in the league, 0 to 1. */
   readonly usual: number
   readonly after: After | null
+  readonly places: readonly Where[]
+  readonly spots: readonly ProSpot[]
 }
 
 /** What the app sends for one lost map. */
@@ -66,6 +75,16 @@ const AFTER: Readonly<Partial<Record<CoachKey, readonly [yes: string, no: string
   plantalive: ['after a plant with 4 or 5 alive', 'with fewer alive'],
   siteleft: ['after an enemy plant with 4 or 5 alive', 'with fewer alive'],
 }
+
+/** "We died there most at: A Main on defense (5), Tree on defense (3)." Null when no place stands out. */
+export function placeText({ key, places }: CoachFact): string | null {
+  if (places.length === 0) return null
+  const what = key === 'hold' || key === 'retake' ? 'They planted most on' : key === 'firstkill' || key === 'behind' ? 'Our first player died most at' : 'We died most at'
+  return `${what}: ${places.map((p) => `${p.place} on ${p.side} (${p.times} times)`).join(', ')}.`
+}
+
+/** "Pro spot: Sova Recon Bolt from B Tower on defense." */
+export const spotText = ({ place, side }: ProSpot, agent: string, skill: string) => `Pro spot: ${agent} ${skill} from ${place} on ${side}.`
 
 /** "15 of 77 deaths traded within 5 seconds. Usual: 28%." */
 export const factText = ({ key, count: [n, of], usual }: CoachFact) => `${n} of ${of} ${COUNTS[key]}. Usual: ${pct(usual)}.`

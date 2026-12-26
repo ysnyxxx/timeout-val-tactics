@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
-import type { CoachKey, CoachPlan } from '../../coach/facts.ts'
-import { factText, proText } from '../../coach/facts.ts'
+import type { CoachFact, CoachKey, CoachPlan, CoachStep } from '../../coach/facts.ts'
+import { factText, placeText, proText, spotText } from '../../coach/facts.ts'
 import { loadCloud } from '../../data/cloud.ts'
 import type { Advice, CoachFile } from '../../data/coach.ts'
 import { askCoach, askOf, coachOf, loadCoach } from '../../data/coach.ts'
@@ -34,7 +34,7 @@ export function CoachPanel({ file, loss, map, onRound, onOpen }: {
       current = false
     }
   }, [])
-  const coaching = useMemo(() => (pros === null ? null : coachOf(file, pros, loss)), [file, pros, loss])
+  const coaching = useMemo(() => (pros === null ? null : coachOf(file, pros, loss, map)), [file, pros, loss, map])
   if (coaching === null || pros === null) return <p className="tac-dim">Loading the coach</p>
 
   const advice = [...coaching.fix, ...coaching.keep]
@@ -56,7 +56,7 @@ export function CoachPanel({ file, loss, map, onRound, onOpen }: {
             return (
               <li key={a.fact.key} className="coach-card">
                 <h4><b>{i + 1}</b> {a.title}</h4>
-                <p className="tac-dim">{factText(a.fact)}</p>
+                <p className="tac-dim">{factText(a.fact)} {placeText(a.fact)}</p>
                 {pro !== null && <p className="coach-pro">{pro}</p>}
                 <ul>{a.steps.map((step) => <li key={step}>{step}</li>)}</ul>
                 {help !== null && (
@@ -97,6 +97,11 @@ export function CoachPanel({ file, loss, map, onRound, onOpen }: {
   )
 }
 
+/** The pro spots of a fact that a step makes use of. */
+const proSpots = (fact: CoachFact, { todo }: CoachStep) => fact.spots
+  .filter((s) => todo.toLowerCase().includes(s.place.toLowerCase()) && todo.includes(agentName(s.agent)))
+  .map((s) => spotText(s, agentName(s.agent), abilityName(s.skill)))
+
 function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: readonly Advice[]; readonly ask: () => Promise<CoachPlan> }) {
   const [plan, setPlan] = useState(plans.get(loss.id) ?? null)
   const [state, setState] = useState<'idle' | 'asking' | 'busy' | 'failed'>('idle')
@@ -130,7 +135,7 @@ function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: 
                 <p>{step.todo}</p>
                 {step.facts.map((key) => {
                   const fact = advice.find((a) => a.fact.key === key)?.fact
-                  return fact !== undefined && <p key={key} className="coach-pro">{factText(fact)}</p>
+                  return fact !== undefined && <p key={key} className="coach-pro">{[factText(fact), placeText(fact), ...proSpots(fact, step)].filter(Boolean).join(' ')}</p>
                 })}
               </li>
             ))}

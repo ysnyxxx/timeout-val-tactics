@@ -4,10 +4,12 @@
  *
  * The browser sends numbers and short names, never text, and `readAsk` checks
  * every one. The sentences are built here. The answer is checked too: a step
- * must rest on facts it was given, and may not bring numbers of its own.
+ * must rest on facts it was given, and may not bring numbers or places of its own.
  */
-import type { CoachAsk, CoachFact, CoachKey, CoachPlan, CoachStep } from '../src/coach/facts.ts'
-import { COUNTS, factText, isBad, proText } from '../src/coach/facts.ts'
+import type { CoachAsk, CoachFact, CoachKey, CoachPlan, CoachStep, ProSpot, Where } from '../src/coach/facts.ts'
+import { COUNTS, factText, isBad, MIN_TIMES, placeText, proText, spotText } from '../src/coach/facts.ts'
+import { PLACES } from '../src/coach/places.ts'
+import { AGENT_SKILLS } from '../src/data/agentSkills.ts'
 
 export const ASK_MAX_BYTES = 8 * 1024
 
@@ -20,21 +22,36 @@ type Json = Readonly<Record<string, unknown>>
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isInt = (value: unknown, most: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most
 const isShare = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1
-/** One short lowercase word, such as "jett" or "kay/o". */
-const isName = (value: unknown): value is string => typeof value === 'string' && /^[a-z/]{2,12}$/.test(value)
+const isKey = (value: unknown, of: object): value is string => typeof value === 'string' && Object.hasOwn(of, value)
+const isAgent = (value: unknown): value is string => isKey(value, AGENT_SKILLS)
+const isSide = (value: unknown): value is 'attack' | 'defense' => value === 'attack' || value === 'defense'
 const isPair = (value: unknown): value is readonly [unknown, unknown] => Array.isArray(value) && value.length === 2
 const isRate = (value: unknown): value is readonly [number, number] => isPair(value) && isShare(value[0]) && isInt(value[1], 1e6)
-const isTeam = (value: unknown): value is readonly string[] => Array.isArray(value) && value.length === 5 && value.every(isName)
+const isTeam = (value: unknown): value is readonly string[] => Array.isArray(value) && value.length === 5 && value.every(isAgent)
 
-function readFact(value: unknown): CoachFact | null {
+/** Every item read, or null when one is bad or there are too many. */
+function readAll<T>(value: unknown, most: number, read: (item: Json) => T | null): T[] | null {
+  if (!Array.isArray(value) || value.length > most) return null
+  const items = value.map((item: unknown) => (isObject(item) ? read(item) : null))
+  return items.every((item) => item !== null) ? items : null
+}
+
+function readFact(value: unknown, map: string): CoachFact | null {
   if (!isObject(value)) return null
   const { key, count, usual, after } = value
-  if (typeof key !== 'string' || !Object.hasOwn(COUNTS, key) || !isShare(usual)) return null
+  if (!isKey(key, COUNTS) || !isShare(usual)) return null
   if (!isPair(count) || !isInt(count[1], 500) || !isInt(count[0], count[1]) || count[1] === 0) return null
   if (after !== null && !(isObject(after) && isRate(after.with) && isRate(after.without))) return null
+  const isPlace = (place: unknown): place is string => PLACES[map]!.includes(place as string)
+  const places = readAll(value.places, 3, ({ place, side, times }): Where | null =>
+    (isPlace(place) && isSide(side) && isInt(times, 500) && times >= MIN_TIMES ? { place, side, times } : null))
+  const spots = readAll(value.spots, 2, ({ agent, skill, place, side }): ProSpot | null =>
+    (isAgent(agent) && typeof skill === 'string' && AGENT_SKILLS[agent]!.includes(skill) && isPlace(place) && isSide(side) ? { agent, skill, place, side } : null))
+  if (places === null || spots === null) return null
   return {
     key: key as CoachKey, count: [count[0], count[1]], usual,
     after: after === null ? null : { with: after.with as [number, number], without: after.without as [number, number] },
+    places, spots,
   }
 }
 
@@ -48,12 +65,12 @@ export function readAsk(text: string): CoachAsk | null {
   }
   if (!isObject(ask)) return null
   const { league, map, score, ours, theirs, facts, killer } = ask
-  if ((league !== 'vct' && league !== 'gc') || !isName(map) || !isTeam(ours) || !isTeam(theirs)) return null
+  if ((league !== 'vct' && league !== 'gc') || !isKey(map, PLACES) || !isTeam(ours) || !isTeam(theirs)) return null
   if (!isPair(score) || !isInt(score[0], 60) || !isInt(score[1], 60)) return null
   if (!Array.isArray(facts) || facts.length === 0 || facts.length > 12) return null
-  const read = facts.map(readFact)
+  const read = facts.map((fact) => readFact(fact, map))
   if (!read.every((f) => f !== null) || new Set(read.map((f) => f.key)).size < read.length) return null
-  if (killer !== null && !(isObject(killer) && isName(killer.agent) && isInt(killer.kills, 200) && isInt(killer.of, 300))) return null
+  if (killer !== null && !(isObject(killer) && isAgent(killer.agent) && isInt(killer.kills, 200) && isInt(killer.of, 300))) return null
   return {
     league, map, score: [score[0], score[1]], ours, theirs, facts: read,
     killer: killer === null ? null : { agent: killer.agent as string, kills: killer.kills as number, of: killer.of as number },
@@ -63,7 +80,9 @@ export function readAsk(text: string): CoachAsk | null {
 export const SYSTEM = `You are a VALORANT coach. Your team just lost a map. Write a plan for the next match.
 Rules:
 - Use very simple English. Short sentences. No jargon beyond names of agents, skills and map places.
-- Use only the facts you are given. Every step names the ids of the facts it rests on.
+- Use only the facts you are given. Every step names the ids of the 1 or 2 facts it fixes, and no others. Use each fact in one step only.
+- Say where. Use the places in the facts of that step, spelled the same way. Never name another place or site. If those facts have no place, name none.
+- "We died most at" is where the enemy beat us. Say how to play that place better on that side. Use a pro spot when there is one.
 - Do not write any number, percentage or time that is not in those facts.
 - Do not say what happened in a single round, and do not name players or teams. You were not told.
 - The pro numbers show what came together, not what caused it. Never promise a result.
@@ -71,7 +90,10 @@ Rules:
 - Give 3 steps, the most important first. Each title has at most 8 words, each todo at most 3 sentences.
 - Give 2 or 3 short things to practice before the next match.`
 
-const factLine = (fact: CoachFact) => `[${fact.key}] ${isBad(fact) ? 'Worse than usual' : 'Better than usual'}: ${[factText(fact), proText(fact)].filter(Boolean).join(' ')}`
+const titled = (id: string) => id.replace(/(^|-)[a-z]/g, (letter) => letter.toUpperCase().replace('-', ' '))
+const factLine = (fact: CoachFact) => `[${fact.key}] ${isBad(fact) ? 'Worse than usual' : 'Better than usual'}: ${[
+  factText(fact), placeText(fact), proText(fact), ...fact.spots.map((s) => spotText(s, titled(s.agent), titled(s.skill))),
+].filter(Boolean).join(' ')}`
 
 export function promptOf({ league, map, score, ours, theirs, facts, killer }: CoachAsk): string {
   return [
@@ -94,8 +116,8 @@ export const SCHEMA = {
         type: 'object',
         properties: {
           title: text('What to change, at most 8 words'),
-          todo: text('Who does what, at most 3 sentences'),
-          facts: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', enum: Object.keys(COUNTS) } },
+          todo: text('Who does what and where, at most 3 sentences'),
+          facts: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'string', enum: Object.keys(COUNTS) } },
         },
         required: ['title', 'todo', 'facts'],
       },
@@ -111,6 +133,28 @@ function numbersFrom(source: string, written: string): boolean {
   const given = new Set(source.match(/\d+(?:[.,]\d+)*%?/g))
   return (written.match(/\d+(?:[.,]\d+)*%?/g) ?? []).every((n) => given.has(n) || (!n.endsWith('%') && Number(n) <= OWN_NUMBERS_UP_TO))
 }
+
+const EVERYWHERE = [...new Set(Object.values(PLACES).flat())].sort((a, b) => b.length - a.length)
+/** "Tree" is a place, "tree" may not be, and neither may the first word of a sentence. "A main" is one, "a main" is not. */
+const NAMED = new RegExp(EVERYWHERE.map((name) => {
+  const [first, ...rest] = name.split(' ')
+  return rest.length === 0 ? `(?<!(?:^|[.!?]) ?)\\b${first}\\b` : `\\b${first} ${rest.map((w) => `[${w[0]!.toUpperCase()}${w[0]!.toLowerCase()}]${w.slice(1)}`).join(' ')}\\b`
+}).join('|'), 'g')
+const SITE = /\b[BC]\b|(?<=\b(?:at|for|from|hit|hold|into|on|onto|on to|take|to)\s)A\b(?= (?:site|together|with|and|or)\b|[.,]|$)/g
+const MIDDLE = /\b[Mm]id\b(?![- ]?(?:round|game|fight|air))/
+
+/** Whether every place in a text is one of those given, or the site one of them belongs to. */
+export function placesFrom(given: readonly string[], written: string): boolean {
+  const known = new Set(given.map((name) => name.toLowerCase()))
+  const named = written.match(NAMED) ?? []
+  const rest = written.replace(NAMED, ' ')
+  const sites = new Set(given.map((name) => name.split(' ')[0]))
+  return named.every((name) => known.has(name.toLowerCase()) || (/^[ABC] [Ss]ite$/.test(name) && sites.has(name[0]!)))
+    && (rest.match(SITE) ?? []).every((site) => sites.has(site))
+    && (!MIDDLE.test(rest) || given.some((name) => name.startsWith('Mid')))
+}
+const placesIn = (facts: readonly CoachFact[]) => facts.flatMap((f) => [...f.places, ...f.spots].map((p) => p.place))
+
 const isLine = (value: unknown, most: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= most
 
 /** The model's answer without anything the facts don't back, or null when too little is left. */
@@ -123,15 +167,22 @@ export function readPlan(answer: string, ask: CoachAsk): CoachPlan | null {
   }
   if (!isObject(plan) || !Array.isArray(plan.steps)) return null
   const prompt = promptOf(ask)
+  const used = new Set<CoachKey>()
   const steps = plan.steps.flatMap((step: unknown): CoachStep[] => {
     if (!isObject(step) || !isLine(step.title, 120) || !isLine(step.todo, 600) || !Array.isArray(step.facts)) return []
-    const facts = ask.facts.filter((f) => (step.facts as unknown[]).includes(f.key))
-    const backed = facts.length > 0 && facts.length === new Set(step.facts).size
-    if (!backed || !numbersFrom(facts.map(factLine).join('\n'), `${step.title} ${step.todo}`)) return []
+    const cited = ask.facts.filter((f) => (step.facts as unknown[]).includes(f.key))
+    if (cited.length !== new Set(step.facts).size) return []
+    const words = `${step.title}. ${step.todo}`
+    // A number stands under one step only, and one about the Operator only where the step is about it.
+    const facts = cited.filter((f) => !used.has(f.key) && (f.key !== 'operator' || /operator|sniper/i.test(words))).slice(0, 2)
+    if (facts.length === 0 || !numbersFrom(facts.map(factLine).join('\n'), words) || !placesFrom(placesIn(facts), words)) return []
+    for (const fact of facts) used.add(fact.key)
     return [{ title: step.title, todo: step.todo, facts: facts.map((f) => f.key) }]
   }).slice(0, 4)
-  if (steps.length === 0 || !isLine(plan.summary, 600) || !numbersFrom(prompt, plan.summary)) return null
-  const practice = Array.isArray(plan.practice) ? plan.practice.filter((p): p is string => isLine(p, 240) && numbersFrom(prompt, p)).slice(0, 3) : []
+  if (steps.length === 0 || !isLine(plan.summary, 600)) return null
+  const backed = (line: string) => numbersFrom(prompt, line) && placesFrom(placesIn(ask.facts), line)
+  if (!backed(plan.summary)) return null
+  const practice = Array.isArray(plan.practice) ? plan.practice.filter((p): p is string => isLine(p, 240) && backed(p)).slice(0, 3) : []
   return { summary: plan.summary, steps, practice }
 }
 

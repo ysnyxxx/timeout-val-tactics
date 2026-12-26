@@ -4,11 +4,13 @@
  * `scripts/build_coach.py`. With the AI on, the server's Gemini model writes a
  * plan from the same facts; see `server/coach.ts`.
  */
-import type { After, CoachAsk, CoachFact, CoachKey, CoachPlan } from '../coach/facts.ts'
-import { isBad } from '../coach/facts.ts'
-import type { HabitKey } from './deaths.ts'
-import type { Count, Loss, LossesFile, ReasonKey } from './losses.ts'
-import { costly, helpful, REASONS, reasons, total } from './losses.ts'
+import type { After, CoachAsk, CoachFact, CoachKey, CoachPlan, ProSpot, Where } from '../coach/facts.ts'
+import { isBad, MIN_TIMES } from '../coach/facts.ts'
+import { AGENT_SKILLS } from './agentSkills.ts'
+import type { Death, HabitKey, RoundStory } from './deaths.ts'
+import type { Loss, LossesFile, Reason, ReasonKey } from './losses.ts'
+import { costly, helpful, proHelp, REASONS, reasons, total } from './losses.ts'
+import type { MapTactics } from './tactics.ts'
 import type { League } from './teams.ts'
 
 interface Habit { readonly usual: number; readonly of: number; readonly with?: After['with']; readonly without?: After['without'] }
@@ -70,28 +72,59 @@ const MOST_HABITS = 3
 
 const isHabit = (key: CoachKey): key is HabitKey => key in HABITS
 
+const killed = (r: RoundStory) => r.deaths.filter((d) => d.who.ours && d.killer !== null)
+/** A death that shows a habit went wrong. */
+const WRONG: Readonly<Partial<Record<CoachKey, (d: Death) => boolean>>> = {
+  traded: (d) => d.alive[0] > 1 && d.traded === null,
+  reply: (d) => d.back === 0,
+  helped: (d) => d.helped.length > 0,
+  skillhit: (d) => d.bySkill,
+  operator: (d) => d.with === 'operator',
+}
+const tooFew = (r: RoundStory, side: RoundStory['side']) => r.side === side && r.aliveAtPlant !== null && r.aliveAtPlant < 4
+
 /** Rounds of our deaths, or plants, where a habit went wrong. */
 function roundsOf(loss: Loss, key: CoachKey): readonly number[] {
   if (!isHabit(key)) return loss.seen.flatMap((seen, i) => (seen[key] === false ? [i + 1] : []))
-  const wrong = (r: Loss['rounds'][number]): boolean => {
-    const dead = r.deaths.filter((d) => d.who.ours && d.killer !== null)
-    switch (key) {
-      case 'traded': return dead.some((d) => d.alive[0] > 1 && d.traded === null)
-      case 'reply': return dead.some((d) => d.back === 0)
-      case 'helped': return dead.some((d) => d.helped.length > 0)
-      case 'skillhit': return dead.some((d) => d.bySkill)
-      case 'operator': return dead.some((d) => d.with === 'operator')
-      case 'plantalive': return r.side === 'attack' && r.aliveAtPlant !== null && r.aliveAtPlant < 4
-      case 'siteleft': return r.side === 'defense' && r.aliveAtPlant !== null && r.aliveAtPlant < 4
-    }
-  }
+  const wrong = (r: RoundStory) => (key === 'plantalive' ? tooFew(r, 'attack') : key === 'siteleft' ? tooFew(r, 'defense') : killed(r).some(WRONG[key]!))
   return loss.rounds.filter((r) => !r.won && wrong(r)).map((r) => r.number)
 }
 
-export function coachOf(file: LossesFile, pros: CoachFile, loss: Loss): Coaching {
+const MOST_PLACES = 3
+
+/** The places where it went wrong most, on each side. */
+export function placesOf(loss: Loss, key: CoachKey): readonly Where[] {
+  const found = loss.rounds.flatMap((r, i): readonly (string | null)[][] => {
+    const at = (deaths: readonly Death[]) => deaths.map((d) => [d.who.place, r.side])
+    const before = (d: Death) => r.planted === null || d.time < r.planted
+    const deaths = killed(r)
+    if (WRONG[key] !== undefined) return at(deaths.filter(WRONG[key]))
+    if (key === 'plantalive' || key === 'siteleft') return tooFew(r, key === 'plantalive' ? 'attack' : 'defense') ? at(deaths.filter(before)) : []
+    if (key === 'hold' || key === 'retake') return r.side === 'defense' && r.site !== null ? [[`${r.site.toUpperCase()} Site`, r.side]] : []
+    const seen = loss.seen[i]
+    if (key === 'firstkill' || key === 'behind') return seen?.firstkill === false ? at(r.deaths.filter((d) => d.who.ours).slice(0, 1)) : []
+    if (seen?.[key as ReasonKey] !== false) return []
+    if (key === 'clutch') return at(deaths.slice(-1))
+    return at(key === 'plant' ? deaths.filter(before) : key === 'postplant' ? deaths.filter((d) => !before(d)) : deaths)
+  })
+  const count = new Map<string, Where>()
+  for (const [place, side] of found) {
+    if (place == null) continue
+    const id = `${place} ${side}`
+    count.set(id, { place, side: side as Where['side'], times: (count.get(id)?.times ?? 0) + 1 })
+  }
+  return [...count.values()].filter((w) => w.times >= MIN_TIMES).sort((a, b) => b.times - a.times).slice(0, MOST_PLACES)
+}
+
+/** Pro spots for the agents we had. */
+const spotsOf = (map: MapTactics, loss: Loss, reason: Reason): readonly ProSpot[] => proHelp(map, loss, reason)
+  .filter((t) => loss.agents.includes(t.agent) && AGENT_SKILLS[t.agent]!.includes(t.ability))
+  .map((t) => ({ agent: t.agent, skill: t.ability, place: t.place, side: t.side }))
+
+export function coachOf(file: LossesFile, pros: CoachFile, loss: Loss, map: MapTactics): Coaching {
   const all = reasons(file, loss.league, loss.facts)
-  const ofReason = (r: { key: ReasonKey; count: Count; usual: number }, title: string): Advice => ({
-    fact: { key: r.key, count: r.count, usual: r.usual / r.count[1], after: null },
+  const ofReason = (r: Reason, title: string): Advice => ({
+    fact: { key: r.key, count: r.count, usual: r.usual / r.count[1], after: null, places: placesOf(loss, r.key), spots: spotsOf(map, loss, r) },
     title, steps: REASONS[r.key].steps, rounds: roundsOf(loss, r.key),
   })
   const habits = (Object.keys(HABITS) as HabitKey[]).flatMap((key) => {
@@ -101,6 +134,7 @@ export function coachOf(file: LossesFile, pros: CoachFile, loss: Loss): Coaching
     const fact: CoachFact = {
       key, count, usual: pro.usual,
       after: pro.with === undefined || pro.without === undefined ? null : { with: pro.with, without: pro.without },
+      places: placesOf(loss, key), spots: [],
     }
     const chance = Math.sqrt((pro.usual * (1 - pro.usual)) / count[1])
     return [{ fact, far: Math.abs(count[0] / count[1] - pro.usual) / chance }]
@@ -126,13 +160,17 @@ export function coachOf(file: LossesFile, pros: CoachFile, loss: Loss): Coaching
   }
 }
 
-/** Only totals of the map: no names, teams, dates or single events. */
+/** Only totals of the map: no player or team names, no dates and no single events. */
 export function askOf(loss: Loss, coaching: Coaching): CoachAsk {
   const share = (n: number) => Math.round(n * 1000) / 1000
   return {
     league: loss.league, map: loss.map, score: [total(loss.facts, 'round')[0], loss.score[1]],
     ours: loss.agents, theirs: loss.enemies, killer: coaching.killer,
-    facts: [...coaching.fix, ...coaching.keep].map(({ fact }) => ({ ...fact, usual: share(fact.usual) })),
+    facts: [
+      ...coaching.fix.map(({ fact }) => ({ ...fact, usual: share(fact.usual) })),
+      // Where a strong part happened is no place to work on.
+      ...coaching.keep.map(({ fact }) => ({ ...fact, usual: share(fact.usual), places: [], spots: [] })),
+    ],
   }
 }
 

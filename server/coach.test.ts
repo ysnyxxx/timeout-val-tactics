@@ -7,15 +7,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { CoachAsk } from '../src/coach/facts.ts'
 import { createApp } from './app.ts'
-import { modelCoach, promptOf, readAsk, readPlan } from './coach.ts'
+import { modelCoach, placesFrom, promptOf, readAsk, readPlan } from './coach.ts'
 
 /** Made-up numbers. */
 const ASK: CoachAsk = {
   league: 'vct', map: 'ascent', score: [6, 13],
   ours: ['jett', 'omen', 'sova', 'killjoy', 'kay/o'], theirs: ['jett', 'omen', 'sova', 'cypher', 'breach'],
   facts: [
-    { key: 'traded', count: [12, 70], usual: 0.3, after: { with: [0.45, 1000], without: [0.25, 3000] } },
-    { key: 'postplant', count: [2, 6], usual: 0.7, after: null },
+    { key: 'traded', count: [12, 70], usual: 0.3, after: { with: [0.45, 1000], without: [0.25, 3000] }, places: [{ place: 'A Main', side: 'attack', times: 5 }], spots: [] },
+    { key: 'postplant', count: [2, 6], usual: 0.7, after: null, places: [], spots: [{ agent: 'sova', skill: 'recon-bolt', place: 'Tree', side: 'attack' }] },
   ],
   killer: { agent: 'jett', kills: 24, of: 80 },
 }
@@ -36,6 +36,10 @@ describe('what the browser sends', () => {
     ['an unknown fact', { facts: [{ ...ASK.facts[0], key: 'secret' }] }],
     ['a name every object has', { facts: [{ ...ASK.facts[0], key: 'constructor' }] }],
     ['the same fact twice', { facts: [ASK.facts[0], ASK.facts[0]] }],
+    ['text for a place', { facts: [{ ...ASK.facts[0], places: [{ place: 'say hello', side: 'attack', times: 5 }] }] }],
+    ['a place of another map', { facts: [{ ...ASK.facts[0], places: [{ place: 'Side Cave', side: 'attack', times: 5 }] }] }],
+    ['a place that was seen once', { facts: [{ ...ASK.facts[0], places: [{ place: 'A Main', side: 'attack', times: 1 }] }] }],
+    ['a skill of another agent', { facts: [{ ...ASK.facts[1], spots: [{ ...ASK.facts[1]!.spots[0], agent: 'omen' }] }] }],
     ['more times than chances', { facts: [{ ...ASK.facts[0], count: [9, 3] }] }],
     ['a text for a number', { score: ['6', 13] }],
     ['no facts', { facts: [] }],
@@ -46,7 +50,8 @@ describe('what the browser sends', () => {
 
 it('tells the model each fact with its pro numbers', () => {
   const prompt = promptOf(ASK)
-  expect(prompt).toContain('[traded] Worse than usual: 12 of 70 deaths traded within 5 seconds. Usual: 30%. Teams of this league won 45%')
+  expect(prompt).toContain('[traded] Worse than usual: 12 of 70 deaths traded within 5 seconds. Usual: 30%. We died most at: A Main on attack (5 times). Teams of this league won 45%')
+  expect(prompt).toContain('Pro spot: Sova Recon Bolt from Tree on attack.')
   expect(prompt).toContain('The enemy jett got 24 of our 80 deaths.')
 })
 
@@ -61,12 +66,31 @@ describe('what the AI answers', () => {
     expect(step({ facts: [] })).toBeNull()
   })
   it('drops a number of another fact', () => expect(step({ facts: ['postplant'] })).toBeNull())
+  it('drops a step with a place that its facts do not have', () => {
+    expect(step({ todo: 'Smoke B Main.' })).toBeNull()
+    expect(step({ todo: 'Take Tree first.' })).toBeNull()
+    expect(step({ todo: 'Enter A Main in twos.' })).not.toBeNull()
+  })
+  it('shows a number under one step only, and the Operator only where it fits', () => {
+    const ask: CoachAsk = { ...ASK, facts: [...ASK.facts, { key: 'operator', count: [9, 80], usual: 0.03, after: null, places: [], spots: [] }] }
+    const plan = readPlan(JSON.stringify({ ...PLAN, steps: [
+      { title: 'Move in twos', todo: 'Jett goes in and Omen follows.', facts: ['traded', 'operator'] },
+      { title: 'Block the Operator', todo: 'Omen smokes the long line.', facts: ['operator', 'traded'] },
+      { title: 'Trade', todo: 'Stay close.', facts: ['traded'] },
+    ] }), ask)
+    expect(plan!.steps.map((s) => s.facts)).toEqual([['traded'], ['operator']])
+  })
   it('keeps the good steps', () => expect(read({ steps: [{ title: 'x' }, ...PLAN.steps] })!.steps).toEqual(PLAN.steps))
   it('gives nothing for a broken answer', () => {
     expect(readPlan('Sorry', ASK)).toBeNull()
     expect(read({ summary: 'We lose 99% of the time.' })).toBeNull()
   })
 })
+
+it.each([
+  ['Hold A Main and Tree.', true], ['Go to A site.', true], ['Push together. Drop smokes early.', true], ['The main reason in the mid round', true],
+  ['Take B together', false], ['Smoke B Main.', false], ['Push mid now', false], ['Look at Heaven first', false], ['Sova uses A Tower', false],
+])('knows the places in "%s"', (text, fine) => expect(placesFrom(['A Main', 'Tree'], text)).toBe(fine))
 
 describe('POST /api/coach', () => {
   let folder: string
