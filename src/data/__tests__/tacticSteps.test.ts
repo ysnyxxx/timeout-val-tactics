@@ -69,6 +69,11 @@ describe('steps', () => {
     expect(noEndText(lost)).toContain('No usual spot')
   })
 
+  it('say how often the teammate stands there, when it is not every time', () => {
+    expect(run({ offset: 0, n: 20, stands: 9 }).map((s) => s.stands)).toEqual([null, 9])
+    expect(run({ offset: 0, n: 20, stands: 20 }).map((s) => s.stands)).toEqual([null, null])
+  })
+
   it('have only the agent when no combo is open', () => {
     expect(tacticSteps(haven, reach, spot, null)).toHaveLength(1)
   })

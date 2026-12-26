@@ -26,6 +26,7 @@ export function StepList({ steps, time }: {
                 <span>{s.text}</span>
                 {none !== null && <span className="tac-dim">{none}</span>}
                 {s.place === null && <span className="tac-dim">There is no usual place to stand.</span>}
+                {s.stands !== null && <span className="tac-dim">Stands at {s.place}: {s.stands} of {s.of} times</span>}
                 {s.ends.map((e, k) => <span key={e.at.x + e.at.y} className="tac-dim">{k > 0 && e.place === s.ends[0]!.place ? 'The other spot' : e.place}: {e.n} of {s.of} times</span>)}
                 <em>{i === 0 ? (time === null || !s.own ? 'First' : time === 'Pre' ? 'Before the round' : `Usually at ${time}`) : afterText(s.after)}</em>
               </span>

@@ -28,6 +28,8 @@ export interface TacticStep {
   readonly aim: Aim | null
   /** Where the skill goes, most used first. */
   readonly ends: readonly { readonly at: Vec2; readonly place: string; readonly n: number }[]
+  /** Uses that stood at `place`, when it is not all of them. */
+  readonly stands: number | null
   /** Uses behind `ends`. */
   readonly of: number
   /** The path, for skills that fly straight on. */
@@ -55,6 +57,7 @@ export function tacticSteps(map: MapTactics, reach: ReachMap, t: Tactic, combo: 
     const pathEnd = goalKind(ability) === 'path' && shown !== null && shown.end !== null ? shown.line.at(-1)! : null
     const base = {
       own, agent, ability, from, place, aim, of, path, pathEnd, after: 0,
+      stands: !own && from !== null && combo!.stands < of ? combo!.stands : null,
       ends: goals.map((g) => ({ at: toMap(map.geometry, g.at), place: g.place, n: g.n })),
     }
     return { ...base, text: sayStep(base, map, reach) }
