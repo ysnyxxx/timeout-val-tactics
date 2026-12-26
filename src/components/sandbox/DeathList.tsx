@@ -4,7 +4,9 @@ import type { Death, Point, PointKind, RoundStory } from '../../data/deaths.ts'
 import { deathTime, endText, nameOf, pointsOf } from '../../data/deaths.ts'
 import { agentName } from '../../data/tactics.ts'
 import { isGun } from '../../data/weapons.ts'
+import { Fold } from '../common/Fold.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { glide } from '../common/glide.ts'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 import { WeaponIcon } from './WeaponIcon.tsx'
 
@@ -48,7 +50,7 @@ function DeathRow({ round, death, open, follow, onDeath }: {
   const show = open && follow
   useEffect(() => {
     // The death may be picked on the map or on the line above it.
-    if (show) ref.current?.scrollIntoView({ block: 'nearest' })
+    if (show) return glide(ref.current!, 'near')
   }, [show])
   // Only skills here. Guns that hit before are named when the line is open.
   const skills = [...new Set([...death.hurt.map((h) => h.with), ...death.helped.flatMap((h) => h.skills)])].filter((id) => !isGun(id)).slice(0, 3)
@@ -70,11 +72,11 @@ function DeathRow({ round, death, open, follow, onDeath }: {
         </span>
         <span className="death-skills" aria-hidden>{skills.map((id) => <WeaponIcon key={id} id={id} height={14} />)}</span>
       </button>
-      {open && (
+      <Fold open={open}>
         <ul className="death-why">
           {pointsOf(death).map((point, i) => <PointRow key={i} point={point} />)}
         </ul>
-      )}
+      </Fold>
     </li>
   )
 }

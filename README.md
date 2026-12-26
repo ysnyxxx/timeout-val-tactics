@@ -218,6 +218,9 @@ are dashed, elevated utility is dashed, and the warning mark is a shape.
 One exception: the heatmap is red for the enemy and green for Cloud9. The two never show together, and the
 key names the team in words and with an icon.
 
+The lost match analysis in Sandbox opens, closes and changes rounds with short movements (about a quarter of a
+second). They are off when the computer is set to less motion.
+
 ---
 
 ## Data & licence compliance

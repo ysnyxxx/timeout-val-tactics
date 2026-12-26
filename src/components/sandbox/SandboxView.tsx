@@ -14,6 +14,7 @@ import { useDrawings } from '../../hooks/useDrawings.ts'
 import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import { useBorders, useHints } from '../common/hint.ts'
+import { Fold } from '../common/Fold.tsx'
 import { MapKey } from '../common/MapKey.tsx'
 import { Hints } from '../common/Hints.tsx'
 import { AgentMarkDetail } from '../tactics/AgentMarkDetail.tsx'
@@ -274,9 +275,10 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     : typeof tool === 'object' ? 'Now click the map. Esc to cancel.'
     : 'Click an agent, then the map. Or drag it there.'
 
-  const wait = (text: string, retry?: () => void) => (
+  const wait = (text: string, retry?: () => void, share?: number) => (
     <div className="sbx-wait" role="status">
       <p>{text}</p>
+      {share !== undefined && <span className="sbx-progress"><i style={{ transform: `scaleX(${share})` }} /></span>}
       {retry !== undefined && <button onClick={retry}>Try again</button>}
     </div>
   )
@@ -284,7 +286,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     if (losses.failed) return wait("The match didn't load. Check your internet.", losses.retry)
     if (losses.matches === null || file === null) return wait('Loading matches')
     if (losses.match === null) return wait(`No lost match on ${mapName(mapId)}. Pick one on the left.`)
-    if (loss === null || map === null) return wait(`Reading the match: ${Math.round(losses.share * 100)}%`)
+    if (loss === null || map === null) return wait(`Reading the match: ${Math.round(losses.share * 100)}%`, undefined, losses.share)
     return (
       <LossReport
         file={file} loss={loss} map={map} picked={openReason}
@@ -383,9 +385,11 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
         <section className="panel tac-wait">{failed ? "The map didn't load. Reload the page." : 'Loading map'}</section>
       ) : (
         <section className="panel">
-          {loss !== null && round !== null && (
-            <RoundStrip rounds={loss.rounds} round={round} deathId={death?.id ?? null} onRound={openRound} onDeath={setDeathId} onClose={closeLosses} />
-          )}
+          <Fold open={round !== null}>
+            {loss !== null && round !== null && (
+              <RoundStrip rounds={loss.rounds} round={round} deathId={death?.id ?? null} onRound={openRound} onDeath={setDeathId} onClose={closeLosses} />
+            )}
+          </Fold>
           <SandboxMap
             map={map} reach={reach} sky={sky} round={round} death={death} onDeath={setDeathId} showNames={layers.names} showBorders={borders} view={view}
             plan={shown.plan} planId={planId} onPlan={(id) => select({ plan: id })}
@@ -438,7 +442,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
         </section>
       )}
       <aside className="panel">
-        <div className="panel__body" key={planItem?.id ?? agentMark?.id ?? losses.match?.id ?? 'board'}>{detail()}</div>
+        <div className="panel__body" key={planItem?.id ?? agentMark?.id ?? losses.match?.id ?? 'board'}><div className="rise">{detail()}</div></div>
       </aside>
     </div>
   )

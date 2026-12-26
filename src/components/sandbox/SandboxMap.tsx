@@ -20,6 +20,7 @@ import { ReachArea, SkyLayer } from '../tactics/ReachLayer.tsx'
 import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
 import type { LineLook } from '../tactics/tools.ts'
 import { isUndoKey } from '../tactics/tools.ts'
+import { Fade } from '../common/Fold.tsx'
 import { DeathLayer } from './DeathLayer.tsx'
 
 interface SandboxMapProps {
@@ -179,7 +180,7 @@ export function SandboxMap(props: SandboxMapProps) {
           <BlueprintWalls geometry={map.geometry} />
           {props.showNames && <MapLabels places={map.places} />}
           {active !== null && <ReachArea map={props.reach} ability={active.ability} from={active.from} choice={active.choice} size={size} />}
-          {props.round !== null && <DeathLayer round={props.round} death={props.death} size={size} onDeath={props.onDeath} />}
+          <Fade open={props.round !== null}>{props.round !== null && <DeathLayer round={props.round} death={props.death} size={size} onDeath={props.onDeath} />}</Fade>
           {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.sky} size={size} />}
           {props.marks.filter(under).map(markView)}
           {props.plan.map((item) => (

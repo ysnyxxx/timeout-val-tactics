@@ -35,10 +35,10 @@ export function RoundStrip({ rounds, round, deathId, onRound, onDeath, onClose }
     const deaths = round.deaths.filter((d) => d.who.ours === ours)
     const at = spread(deaths.map((d) => percent(d.time)))
     return (
-      <div className="round-strip__row" data-ours={ours}>
+      <div className="round-strip__row" data-ours={ours} key={`${round.number} ${ours}`}>
         {deaths.map((d, i) => (
           <button
-            key={d.id} style={{ left: `${at[i]}%` }} aria-pressed={d.id === deathId} onClick={() => onDeath(d.id)}
+            key={d.id} style={{ left: `${at[i]}%`, animationDelay: `${Math.round(at[i]! * 2)}ms` }} aria-pressed={d.id === deathId} onClick={() => onDeath(d.id)}
             aria-label={`${deathTime(round, d.time)}: ${nameOf(d.who)} died`} data-hint={hintOf(round, d)}
           >
             <AgentPortrait agent={d.who.agent} size={24} />
@@ -71,7 +71,7 @@ export function RoundStrip({ rounds, round, deathId, onRound, onDeath, onClose }
           {row(true)}
           <div className="round-strip__time">
             {round.planted !== null && (
-              <span style={{ left: `${percent(round.planted)}%` }} title="Bomb planted"><GameIcon name="postplant" size={13} /></span>
+              <span key={round.number} style={{ left: `${percent(round.planted)}%` }} title="Bomb planted"><GameIcon name="postplant" size={13} /></span>
             )}
           </div>
           {row(false)}

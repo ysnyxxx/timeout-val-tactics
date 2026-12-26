@@ -74,6 +74,7 @@ export function LossReport({ file, loss, map, picked, round, deathId, follow, on
         ))}
       </div>
 
+      <div key={tab} className="rise loss-tab">
       {tab === 'rounds' && (
         <RoundTimeline rounds={loss.rounds} round={round} deathId={deathId} follow={follow} own={own} enemy={loss.against.name} onRound={(n) => (n === round?.number ? onClose() : onRound(n))} onDeath={onDeath} />
       )}
@@ -175,6 +176,7 @@ export function LossReport({ file, loss, map, picked, round, deathId, follow, on
         {' '}{total(loss.facts, 'round')[1]} rounds here. The steps are general advice, so check them with your coach.
       </p>
       </>}
+      </div>
     </div>
   )
 }

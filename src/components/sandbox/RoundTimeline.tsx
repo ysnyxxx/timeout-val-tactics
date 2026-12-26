@@ -5,7 +5,9 @@ import type { RoundStory, SkillUse } from '../../data/deaths.ts'
 import { endText, lengthText, usesIn } from '../../data/deaths.ts'
 import { agentName, clock } from '../../data/tactics.ts'
 import { weaponName } from '../../data/weapons.ts'
+import { Fold } from '../common/Fold.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { glide } from '../common/glide.ts'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 import { DeathList } from './DeathList.tsx'
 import { WeaponIcon } from './WeaponIcon.tsx'
@@ -72,7 +74,7 @@ function RoundRow({ round, open, deathId, follow, own, enemy, onRound, onDeath }
   const ref = useRef<HTMLLIElement>(null)
   const show = open && follow
   useEffect(() => {
-    if (show) ref.current?.scrollIntoView({ block: 'start' })
+    if (show) return glide(ref.current!, 'top')
   }, [show])
   const [mine, theirs] = [usesIn(round.skills.ours), usesIn(round.skills.theirs)]
   return (
@@ -86,7 +88,7 @@ function RoundRow({ round, open, deathId, follow, own, enemy, onRound, onDeath }
         <span className="round-row__skills" aria-label={`${own} used ${mine} skills, ${enemy} used ${theirs}`}><b data-ours>{mine}</b><b>{theirs}</b></span>
         <ChevronRight size={14} aria-hidden />
       </button>
-      {open && (
+      <Fold open={open}>
         <div className="round-open">
           <p>
             <GameIcon name={round.side} size={14} /> We were on {round.side}. {endText(round)} after {lengthText(round.length)}.
@@ -101,7 +103,7 @@ function RoundRow({ round, open, deathId, follow, own, enemy, onRound, onDeath }
           <SkillUses name={own} uses={round.skills.ours} ours />
           <SkillUses name={enemy} uses={round.skills.theirs} ours={false} />
         </div>
-      )}
+      </Fold>
     </li>
   )
 }

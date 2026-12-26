@@ -186,9 +186,45 @@
 .coach-ai .panel__title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent); }
 .coach-ask { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 
-@media (max-width: 1000px) { .scout > section.panel:has(.round-strip) { height: calc(min(100vw, 80vh) + 124px); } }
+@media (max-width: 1000px) { .scout > section.panel:has(.fold[data-leaving='false'] .round-strip) { height: calc(min(100vw, 80vh) + 124px); } }
 @media (max-width: 600px) {
   .round-strip__rounds { flex-wrap: wrap; }
   .round-strip__rounds button { flex: 0 0 24px; }
-  .scout > section.panel:has(.round-strip) { height: calc(min(100vw, 80vh) + 164px); }
+  .scout > section.panel:has(.fold[data-leaving='false'] .round-strip) { height: calc(min(100vw, 80vh) + 164px); }
+}
+
+.loss-tab { display: grid; gap: 18px; align-content: start; }
+
+/* Movement. `.fold` and `.fade` also move out; MOVE_MS in useLeaving.ts has the same length. */
+@property --plant { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
+@keyframes fold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes shot { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes breathe { 50% { opacity: 0.55; } }
+.fold { flex: none; display: grid; grid-template-rows: 1fr; animation: fold 260ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fold[data-leaving='true'] { grid-template-rows: 0fr; opacity: 0; animation: fold-out 260ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes fold-out { from { grid-template-rows: 1fr; opacity: 1; } }
+.fold > div { min-height: 0; min-width: 0; overflow: hidden; }
+.fade[data-leaving='true'] { opacity: 0; pointer-events: none; animation: fade 260ms ease reverse; }
+.rise, .coach-card { animation: rise 240ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.coach-card:nth-child(2) { animation-delay: 50ms; }
+.coach-card:nth-child(3) { animation-delay: 100ms; }
+.coach-card:nth-child(n + 4) { animation-delay: 150ms; }
+.pop { animation: pop 220ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.death-shot { stroke-dasharray: 1; animation: shot 240ms ease-out 120ms backwards; }
+.death-cross { animation-delay: 320ms; }
+.death-label, .death-help { animation: fade 200ms ease 260ms backwards; }
+.round-strip__row button { animation: pop 220ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.round-strip__line > div { transition: --plant 260ms ease; }
+.round-strip__time span { animation: fade 260ms ease; }
+.round-strip__rounds button, .round-strip__row button { transition: background 160ms ease, color 160ms ease, opacity 160ms ease, outline-color 160ms ease; }
+.sbx-progress { width: 160px; height: 5px; overflow: hidden; border-radius: 3px; background: var(--bg-3); }
+.sbx-progress i { display: block; height: 100%; background: var(--accent); transform-origin: 0 0; transition: transform 200ms ease; }
+.coach-ask[data-busy='true'] { animation: breathe 1.2s ease-in-out infinite; }
+/* Below 1000px this panel has a height of its own, so it grows together with the rounds bar. */
+@media (max-width: 1000px) { .sandbox > section.panel { transition: height 260ms cubic-bezier(0.2, 0.7, 0.2, 1); } }
+@media (prefers-reduced-motion: reduce) {
+  .sandbox *, .sandbox *::after { animation: none !important; transition: none !important; }
 }
