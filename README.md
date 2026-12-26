@@ -121,7 +121,8 @@ Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we l
 - **Coach** picks what was clearly worse than usual, says what to do, and links to the rounds. It uses the reasons above plus
   7 habits, such as deaths traded, counted over 1,983 pro maps with `scripts/extract_fights.py` (local only) and
   `scripts/build_coach.py`. Pro numbers show what came together, not what caused it.
-- **AI coach** is optional and off by default. Gemini on Google Cloud writes a plan from the same numbers (`server/coach.ts`).
+- **AI coach** is optional and off by default. An open model on Groq's free plan writes a plan from the same numbers, and paid Gemini on
+  Google Cloud steps in when that has none (`server/coach.ts`). Neither may train on what we send.
   The browser sends only totals of the map, no text, names of players or single events. The server drops any step that brings
   a number the facts don't have. To turn it on, see [`docs/deploy.md`](./docs/deploy.md#ai-coach). Everything else works without it.
 - **Why we lost** compares 11 things, such as rounds won after the plant, with all teams of the same league.
@@ -245,7 +246,7 @@ Where the map, icons and sample data come from:
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
   Single matches are read from the hackathon's data repository while the app runs, and are not saved.
-  With the AI coach on, totals of the opened map go to Google's Gemini when someone asks for a plan.
+  With the AI coach on, totals of the opened map go to Groq or Google's Gemini when someone asks for a plan.
 
 Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
 stays under Apache-2.0 — see [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).

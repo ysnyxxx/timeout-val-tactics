@@ -1,18 +1,19 @@
 import { fileURLToPath } from 'node:url'
 
 import { createApp } from './app.ts'
-import { gemini, modelCoach } from './coach.ts'
+import { firstOf, gemini, groq, modelCoach } from './coach.ts'
 import { firestorePlans } from './plans.ts'
 import { bucketVideos, cachedVideos } from './videos.ts'
 
 const port = Number(process.env.PORT ?? 8080)
-const { COACH_MODEL, COACH_PROJECT, SHARE_PLANS, VIDEO_BUCKET } = process.env
+const { COACH_MODEL, COACH_PROJECT, GROQ_API_KEY, SHARE_PLANS, VIDEO_BUCKET } = process.env
+// deploy/ai-coach.sh turns these on. The free one goes first; each plan by Gemini costs money.
+const models = [...(GROQ_API_KEY ? [groq(GROQ_API_KEY)] : []), ...(COACH_PROJECT ? [gemini(COACH_PROJECT, COACH_MODEL)] : [])]
 const server = createApp(fileURLToPath(new URL('../dist', import.meta.url)), {
   // deploy/go-live.sh turns these on. Without them the app runs with no Google account.
   plans: SHARE_PLANS === 'on' ? firestorePlans() : undefined,
   videos: VIDEO_BUCKET ? cachedVideos(bucketVideos(VIDEO_BUCKET)) : undefined,
-  // deploy/ai-coach.sh turns this on. Each new plan costs money.
-  coach: COACH_PROJECT ? modelCoach(gemini(COACH_PROJECT, COACH_MODEL)) : undefined,
+  coach: models.length > 0 ? firstOf(models.map(modelCoach)) : undefined,
 })
 
 server.listen(port, () => {

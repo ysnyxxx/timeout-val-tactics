@@ -113,7 +113,7 @@ function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: 
       <h3 className="panel__title"><Sparkles size={14} aria-hidden /> AI coach</h3>
       {plan === null ? (
         <>
-          <p>Gemini reads this match's numbers and the pro league's, then writes a plan for the next match.</p>
+          <p>AI reads this match's numbers and the pro league's, then writes a plan for the next match.</p>
           <button className="coach-ask" disabled={state === 'asking'} onClick={go}>
             <Sparkles size={15} aria-hidden /> {state === 'asking' ? 'Writing the plan' : state === 'idle' ? 'Write my plan' : 'Try again'}
           </button>

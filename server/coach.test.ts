@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { CoachAsk } from '../src/coach/facts.ts'
 import { createApp } from './app.ts'
-import { modelCoach, promptOf, readAsk, readPlan } from './coach.ts'
+import { firstOf, groq, modelCoach, promptOf, readAsk, readPlan } from './coach.ts'
 
 /** Made-up numbers. */
 const ASK: CoachAsk = {
@@ -65,6 +65,30 @@ describe('what the AI answers', () => {
   it('gives nothing for a broken answer', () => {
     expect(readPlan('Sorry', ASK)).toBeNull()
     expect(read({ summary: 'We lose 99% of the time.' })).toBeNull()
+  })
+})
+
+describe('the free AI and its paid backup', () => {
+  const good = async () => readPlan(JSON.stringify(PLAN), ASK)!
+  const failing = async () => { throw new Error('limit reached') }
+
+  it('leaves the paid one alone while the free one answers', async () => {
+    const paid = vi.fn(good)
+    expect(await firstOf([good, paid])(ASK)).toEqual(PLAN)
+    expect(paid).not.toHaveBeenCalled()
+  })
+  it('asks the paid one after a limit or a useless answer', async () => {
+    expect(await firstOf([failing, good])(ASK)).toEqual(PLAN)
+    expect(await firstOf([modelCoach(async () => 'Sorry'), good])(ASK)).toEqual(PLAN)
+    await expect(firstOf([failing, failing])(ASK)).rejects.toThrow('limit reached')
+  })
+  it('sends Groq a schema that its strict mode takes', async () => {
+    const ask = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ choices: [{ message: { content: JSON.stringify(PLAN) } }] }))
+    expect(await modelCoach(groq('test-key'))(ASK)).toEqual(PLAN)
+    const body = String(ask.mock.calls[0]![1]!.body)
+    ask.mockRestore()
+    expect(body).not.toMatch(/minItems|maxItems|test-key/)
+    expect(body.match(/"additionalProperties":false/g)).toHaveLength(2)
   })
 })
 

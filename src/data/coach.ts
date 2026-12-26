@@ -1,7 +1,7 @@
 /**
  * The coach: what went worse than usual in one lost map, what pro rounds show
  * about it, and what to do. `coach.json` holds league totals, built by
- * `scripts/build_coach.py`. With the AI on, the server's Gemini model writes a
+ * `scripts/build_coach.py`. With the AI on, an AI model on the server's side writes a
  * plan from the same facts; see `server/coach.ts`.
  */
 import type { After, CoachAsk, CoachFact, CoachKey, CoachPlan } from '../coach/facts.ts'

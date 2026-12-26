@@ -131,7 +131,7 @@ function logError(message: string, error: unknown) {
 export interface Services {
   readonly plans?: PlanStore
   readonly videos?: VideoStore
-  /** Each new plan costs money. */
+  /** A new plan can cost money. */
   readonly coach?: Coach
 }
 
