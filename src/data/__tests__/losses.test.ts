@@ -19,7 +19,8 @@ const LOSS: Loss = {
     firstkill: { attack: [1, 12], defense: [3, 7] }, postplant: { attack: [5, 5], defense: [0, 0] }, clutch: { attack: [0, 2], defense: [0, 0] },
   },
   streak: 5, lostAt: { postplant: 7, mid: 6 }, plants: { a: [2, 2], b: [5, 5] },
-  places: { attack: [['A Main', 4, 3]], defense: [['B Main', 3, 2]] }, firstDown: ['jett', 4],
+  places: { attack: [['A Main', 4, 3]], defense: [['B Main', 3, 2]] }, firstDown: ['jett', 4], rounds: [], seen: [],
+  habits: { traded: [0, 0], reply: [0, 0], helped: [0, 0], skillhit: [0, 0], operator: [0, 0], plantalive: [0, 0], siteleft: [0, 0] },
 }
 
 describe('the bundled file', () => {

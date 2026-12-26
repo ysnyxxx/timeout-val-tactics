@@ -5,6 +5,9 @@ import { extname, join, relative, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 import { gzipSync } from 'node:zlib'
 
+import type { CoachPlan } from '../src/coach/facts.ts'
+import type { Coach } from './coach.ts'
+import { ASK_MAX_BYTES, readAsk } from './coach.ts'
 import type { PlanStore } from './plans.ts'
 import { cleanPlan, isPlanId, PLAN_DAYS, PLAN_MAX_BYTES } from './plans.ts'
 import { Quota } from './quota.ts'
@@ -128,6 +131,8 @@ function logError(message: string, error: unknown) {
 export interface Services {
   readonly plans?: PlanStore
   readonly videos?: VideoStore
+  /** Each new plan costs money. */
+  readonly coach?: Coach
 }
 
 const HOUR = 60 * 60 * 1000
@@ -136,7 +141,7 @@ const GB = 1024 ** 3
 const VIDEO_PART_BYTES = 8 * 1024 * 1024
 
 /** Build the server for a folder holding the output of `vite build`. */
-export function createApp(staticRoot: string, { plans, videos }: Services = {}): Server {
+export function createApp(staticRoot: string, { plans, videos, coach }: Services = {}): Server {
   const files = loadStaticFiles(staticRoot)
   if (!files.has('/index.html')) {
     throw new Error(`No index.html in ${staticRoot}. Run "npm run build" first.`)
@@ -146,6 +151,10 @@ export function createApp(staticRoot: string, { plans, videos }: Services = {}):
   const sharesPerAddress = new Quota(30, HOUR)
   const sharesInTotal = new Quota(3000, 24 * HOUR)
   const videoBytes = new Quota(20 * GB, 24 * HOUR)
+  const coachPerAddress = new Quota(10, HOUR)
+  const coachInTotal = new Quota(100, 24 * HOUR)
+  /** Plans already paid for, by request. The daily limit keeps this small. */
+  const coached = new Map<string, Promise<CoachPlan>>()
 
   async function sendCloud(req: IncomingMessage, res: ServerResponse) {
     const list = await videos?.list().catch((error: unknown) => {
@@ -154,21 +163,54 @@ export function createApp(staticRoot: string, { plans, videos }: Services = {}):
     })
     sendJson(req, res, 200, {
       share: plans !== undefined,
+      coach: coach !== undefined,
       videos: (list ?? []).map((video) => video.path),
     })
   }
 
-  async function savePlan(req: IncomingMessage, res: ServerResponse, store: PlanStore) {
+  /** The JSON text of a request, or null after answering a bad one. */
+  async function readJson(req: IncomingMessage, res: ServerResponse, limit: number): Promise<string | null> {
     // Other websites can't send this type without asking first, which we never allow.
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) {
       sendJson(req, res, 415, { error: 'Send JSON' })
+      return null
+    }
+    const body = await readBody(req, limit)
+    if (body === null) sendJson(req, res, 413, { error: 'Too big' })
+    return body
+  }
+
+  async function sendCoaching(req: IncomingMessage, res: ServerResponse, ask: Coach) {
+    const body = await readJson(req, res, ASK_MAX_BYTES)
+    if (body === null) return
+    const question = readAsk(body)
+    if (question === null) {
+      sendJson(req, res, 400, { error: 'Not a match' })
       return
     }
-    const body = await readBody(req, PLAN_MAX_BYTES)
-    if (body === null) {
-      sendJson(req, res, 413, { error: 'Plan is too big' })
-      return
+    const key = JSON.stringify(question)
+    let plan = coached.get(key)
+    if (plan === undefined) {
+      if (!coachPerAddress.take(clientAddress(req)) || !coachInTotal.take()) {
+        sendJson(req, res, 429, { error: 'Too many plans. Try again later' })
+        return
+      }
+      plan = ask(question)
+      coached.set(key, plan)
+      if (coached.size > 500) coached.delete(coached.keys().next().value!)
     }
+    try {
+      sendJson(req, res, 200, await plan)
+    } catch (error) {
+      coached.delete(key)
+      logError('The AI coach failed', error)
+      sendJson(req, res, 502, { error: 'The coach did not answer' })
+    }
+  }
+
+  async function savePlan(req: IncomingMessage, res: ServerResponse, store: PlanStore) {
+    const body = await readJson(req, res, PLAN_MAX_BYTES)
+    if (body === null) return
     const plan = cleanPlan(body)
     if (plan === null) {
       sendJson(req, res, 400, { error: 'Not a plan' })
@@ -260,6 +302,8 @@ export function createApp(staticRoot: string, { plans, videos }: Services = {}):
     const path = (req.url ?? '/').split('?', 1)[0]!
     if (req.method === 'POST' && path === '/api/plans' && plans !== undefined) {
       await savePlan(req, res, plans)
+    } else if (req.method === 'POST' && path === '/api/coach' && coach !== undefined) {
+      await sendCoaching(req, res, coach)
     } else if (req.method !== 'GET' && req.method !== 'HEAD') {
       sendJson(req, res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' })
     } else if (path === '/api/health') {

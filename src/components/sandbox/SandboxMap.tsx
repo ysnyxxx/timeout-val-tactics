@@ -1,14 +1,14 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { MAP_SIZE } from '../../data/sampleData.ts'
+import type { Death, RoundStory } from '../../data/deaths.ts'
 import type { MapTactics } from '../../data/tactics.ts'
 import type { ReachMap } from '../../engine/reach.ts'
 import { distance } from '../../engine/reach.ts'
 import type { SkyPlace } from '../../engine/sky.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
 import type { Vec2 } from '../../types/tactics.ts'
-import { hint } from '../common/hint.ts'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
 import { AreaBorders, MapBase, MapLabels } from '../map/MapBase.tsx'
 import type { Mark, MarkPart } from '../tactics/board.ts'
@@ -20,13 +20,7 @@ import { ReachArea, SkyLayer } from '../tactics/ReachLayer.tsx'
 import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
 import type { LineLook } from '../tactics/tools.ts'
 import { isUndoKey } from '../tactics/tools.ts'
-
-export interface DeathPlace {
-  readonly name: string
-  readonly deaths: number
-  /** How many of them were the first death of the round. */
-  readonly first: number
-}
+import { DeathLayer } from './DeathLayer.tsx'
 
 interface SandboxMapProps {
   readonly map: MapTactics
@@ -35,8 +29,10 @@ interface SandboxMapProps {
   readonly showNames: boolean
   /** Where each place ends. */
   readonly showBorders: boolean
-  /** Where Cloud9 players died in the lost match, or none. */
-  readonly deaths: readonly DeathPlace[]
+  /** The open round of the lost match, or null. */
+  readonly round: RoundStory | null
+  readonly death: Death | null
+  readonly onDeath: (id: string) => void
   readonly view: ReturnType<typeof useViewport>
   readonly plan: readonly PlanItem[]
   readonly planId: string | null
@@ -60,26 +56,15 @@ interface SandboxMapProps {
   readonly children: ReactNode
 }
 
-/** Bigger for more deaths, by area. */
-const deathRadius = (deaths: number) => 9 + 5 * Math.sqrt(deaths)
-
 /** The playground's map: the user's agents, skills and drawing, with a lost match under them when it is on. */
 export function SandboxMap(props: SandboxMapProps) {
-  const { map, view, deaths, drawing } = props
+  const { map, view, drawing } = props
   const svgRef = useRef<SVGSVGElement | null>(null)
   const layerRef = useRef<SVGGElement | null>(null)
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const panned = useRef(false)
   const [stroke, setStroke] = useState<readonly Vec2[] | null>(null)
   const size = view.viewport.scale ** -0.6
-
-  const spots = useMemo(
-    () => deaths.flatMap((d) => {
-      const at = map.places.find((p) => p.name === d.name)?.position
-      return at === undefined ? [] : [{ ...d, at }]
-    }),
-    [deaths, map],
-  )
 
   /** Client pixels -> svg units, so panning tracks the pointer at any size. */
   const toUnits = (event: { clientX: number; clientY: number }) => {
@@ -192,23 +177,9 @@ export function SandboxMap(props: SandboxMapProps) {
           <MapBase idPrefix="tac" geometry={map.geometry} />
           {props.showBorders && <AreaBorders geometry={map.geometry} areas={map.areas} />}
           <BlueprintWalls geometry={map.geometry} />
-          {spots.map(({ name, deaths: n, first, at }) => (
-            <g
-              key={name} className="loss-spot" transform={`translate(${at.x} ${at.y}) scale(${size})`}
-              data-hint={hint(`${name}: ${n} deaths`, `Cloud9 players died here ${n} times on this side of the lost match.`, first > 0 && `${first} of them ${first === 1 ? 'was' : 'were'} the first death of the round.`)}
-            >
-              <circle r={deathRadius(n)} />
-              {first > 1 && <circle className="loss-spot__first" r={deathRadius(n) + 4} />}
-            </g>
-          ))}
-          {/* Place names go over the circles, and the numbers over both. */}
           {props.showNames && <MapLabels places={map.places} />}
           {active !== null && <ReachArea map={props.reach} ability={active.ability} from={active.from} choice={active.choice} size={size} />}
-          {spots.map(({ name, deaths: n, at }) => (
-            <g key={name} className="loss-spot" aria-hidden transform={`translate(${at.x} ${at.y}) scale(${size})`}>
-              <text y="5.5" textAnchor="middle">{n}</text>
-            </g>
-          ))}
+          {props.round !== null && <DeathLayer round={props.round} death={props.death} size={size} onDeath={props.onDeath} />}
           {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.sky} size={size} />}
           {props.marks.filter(under).map(markView)}
           {props.plan.map((item) => (

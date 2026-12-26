@@ -11,6 +11,7 @@ import type { Count, Detail, FactKey, LostAt, MapResult, Match } from './losses.
 import type { MapAreas } from './mapAreas.ts'
 import { placeAt } from './mapAreas.ts'
 import type { MapGeometry } from './maps/types.ts'
+import { deathCounts, storyOf } from './deaths.ts'
 
 const CLOUD9 = ['79', '3429']
 /** Where round start ends and time end begins, as in build_tactics.py. */
@@ -97,7 +98,7 @@ export function readMatches(games: readonly Row[], rosters: readonly Row[], seri
   return { matches: matches.sort((a, b) => b.date.localeCompare(a.date)), lineups }
 }
 
-interface Spot { readonly x: number; readonly y: number }
+export interface Spot { readonly x: number; readonly y: number }
 
 export interface Round {
   readonly gameId: string
@@ -107,14 +108,59 @@ export interface Round {
   live: number | null
   end: number | null
   winner: string | null
-  plant: { readonly at: Spot | null } | null
+  plant: { readonly at: Spot | null; readonly time: number } | null
   gear: Readonly<Record<string, number | undefined>> | null
-  readonly kills: { readonly time: number; readonly player: string; readonly at: Spot | null }[]
+  /** How it was won, such as "bombDefused". */
+  how: string | null
+  readonly kills: Kill[]
+  readonly hits: Hit[]
+  readonly casts: Cast[]
+  readonly revives: { readonly time: number; readonly player: string }[]
+  /** Player id -> name in the game. */
+  readonly names: Record<string, string>
 }
+
+export interface Kill {
+  readonly time: number
+  readonly player: string
+  readonly at: Spot | null
+  /** Null when nobody else did it, such as a fall. */
+  readonly by: string | null
+  readonly byAt: Spot | null
+  /** Null for a kill with a skill. */
+  readonly gun: string | null
+  readonly helpers: readonly string[]
+}
+
+/** Damage to one player. `with` is a gun or a skill. */
+export interface Hit {
+  readonly time: number
+  readonly player: string
+  readonly by: string
+  readonly with: string
+  readonly amount: number
+  readonly head: boolean
+  /** Where the other player stood. */
+  readonly at: Spot | null
+}
+
+export interface Cast { readonly time: number; readonly by: string; readonly skill: string; readonly at: Spot | null }
 
 interface FeedTeam { readonly id: string; readonly side?: string; readonly loadoutValue?: number }
 interface FeedGame { readonly id: string; readonly started?: boolean; readonly finished?: boolean; readonly teams: readonly FeedTeam[] }
-interface FeedActor { readonly id: string; readonly state?: { readonly game?: { readonly position?: Spot } } }
+interface FeedActor {
+  readonly id: string
+  readonly state?: { readonly name?: string; readonly game?: { readonly position?: Spot } }
+  /** What this event changed. */
+  readonly stateDelta?: { readonly round?: FeedChange }
+}
+interface FeedChange {
+  readonly winType?: string
+  readonly weaponKills?: Readonly<Record<string, number>>
+  readonly killAssistsReceivedFromPlayer?: readonly { readonly playerId: string }[]
+  readonly damageDealtSources?: readonly { readonly source: { readonly name: string }; readonly damageAmount: number }[]
+  readonly damageDealtTargets?: readonly { readonly target: { readonly name: string } }[]
+}
 interface FeedEvent {
   readonly type: string
   readonly includesFullState: boolean
@@ -123,8 +169,8 @@ interface FeedEvent {
   readonly target: FeedActor
 }
 
-/** Most lines are movement. Only lines that name one of these events are parsed. */
-const WANTED = /round-started-freezetime|round-ended-freezetime|team-won-round|killed-player|completed-plantBomb/
+/** Only lines that name one of these events are parsed. */
+const WANTED = /round-started-freezetime|round-ended-freezetime|team-won-round|killed-player|damaged-player|used-ability|revived-player|completed-plantBomb/
 
 const spot = (who: FeedActor): Spot | null => who.state?.game?.position ?? null
 const byTeam = <T>(game: FeedGame, pick: (team: FeedTeam) => T) => Object.fromEntries(game.teams.map((t) => [t.id, pick(t)]))
@@ -137,13 +183,15 @@ export function roundReader(gameIds: ReadonlySet<string>) {
     const game = e.seriesState?.games?.find((g) => gameIds.has(g.id) && (!e.includesFullState || (g.started === true && g.finished !== true)))
     if (game === undefined) return
     if (e.type === 'round-started-freezetime') {
-      const round: Round = { gameId: game.id, sides: byTeam(game, (t) => t.side), live: null, end: null, winner: null, plant: null, gear: null, kills: [] }
+      const round: Round = { gameId: game.id, sides: byTeam(game, (t) => t.side), live: null, end: null, winner: null, how: null, plant: null, gear: null, kills: [], hits: [], casts: [], revives: [], names: {} }
       last.set(game.id, round)
       found.push(round)
       return
     }
     const round = last.get(game.id)
     if (round === undefined) return
+    const change = e.actor.stateDelta?.round
+    for (const who of [e.actor, e.target]) if (e.type.startsWith('player-') && who.state?.name !== undefined) round.names[who.id] = who.state.name
     switch (e.type) {
       case 'round-ended-freezetime':
         round.live = time
@@ -153,16 +201,36 @@ export function roundReader(gameIds: ReadonlySet<string>) {
         if (round.end !== null) break
         round.end = time
         round.winner = e.actor.id
+        round.how = change?.winType ?? null
         break
       case 'player-killed-player':
       case 'player-selfkilled-player':
       case 'player-teamkilled-player':
-        round.kills.push({ time, player: e.target.id, at: spot(e.target) })
+        round.kills.push({
+          time, player: e.target.id, at: spot(e.target),
+          ...(e.type === 'player-killed-player' ? { by: e.actor.id, byAt: spot(e.actor) } : { by: null, byAt: null }),
+          gun: Object.keys(change?.weaponKills ?? {})[0] ?? null,
+          helpers: change?.killAssistsReceivedFromPlayer?.map((a) => a.playerId) ?? [],
+        })
+        break
+      case 'player-damaged-player': {
+        const head = change?.damageDealtTargets?.some((t) => t.target.name === 'head') ?? false
+        for (const { source, damageAmount } of change?.damageDealtSources ?? []) {
+          round.hits.push({ time, player: e.target.id, by: e.actor.id, with: source.name, amount: damageAmount, head, at: spot(e.actor) })
+        }
+        break
+      }
+      case 'player-used-ability':
+        round.casts.push({ time, by: e.actor.id, skill: e.target.id, at: spot(e.actor) })
+        break
+      case 'player-revived-player':
+      case 'player-selfrevived-player':
+        round.revives.push({ time, player: e.target.id })
         break
       // Some plants name only the team. Those have no position.
       case 'player-completed-plantBomb':
       case 'team-completed-plantBomb':
-        round.plant = { at: spot(e.actor) }
+        round.plant = { at: spot(e.actor), time }
         break
       case 'player-!completed-plantBomb':
       case 'team-!completed-plantBomb':
@@ -205,13 +273,13 @@ export interface PlaceFinder {
   readonly drawing: Pick<MapGeometry, 'offset' | 'scale'>
 }
 
-function onMap({ gridToMap }: PlaceFinder, at: Spot): Spot {
+export function onMap({ gridToMap }: PlaceFinder, at: Spot): Spot {
   const [a, b, c, d, e, f] = gridToMap as [number, number, number, number, number, number]
   return { x: a * at.x + b * at.y + c, y: d * at.x + e * at.y + f }
 }
 
 /** The site closest to a plant, such as 'a'. */
-function siteAt(finder: PlaceFinder, plant: Spot): string {
+export function siteAt(finder: PlaceFinder, plant: Spot): string {
   const { x, y } = onMap(finder, plant)
   const far = (p: PlaceFinder['places'][number]) => Math.hypot(p.position.x - x, p.position.y - y)
   return finder.places.filter((p) => p.name.endsWith(' Site')).reduce((best, p) => (far(p) < far(best) ? p : best)).name[0]!.toLowerCase()
@@ -241,6 +309,7 @@ export function measure(match: Match, all: readonly Round[], lineups: Lineups, f
   const plants: Record<string, [number, number]> = {}
   const ours = lineups[team]!
   const theirs = lineups[enemy]!
+  const seenRounds: Partial<Record<FactKey, boolean>>[] = []
   let streak = 0
   let longest = 0
 
@@ -281,6 +350,7 @@ export function measure(match: Match, all: readonly Round[], lineups: Lineups, f
       count[1] += 1
     }
 
+    seenRounds.push(seen)
     streak = won ? 0 : streak + 1
     longest = Math.max(longest, streak)
     if (opening !== undefined && opening.player in ours) add(firstAgents, ours[opening.player]!)
@@ -303,10 +373,12 @@ export function measure(match: Match, all: readonly Round[], lineups: Lineups, f
     }
   })
 
+  const stories = rounds.map((r, number) => storyOf(r, number, team, ours, theirs, finder))
   const places = (side: Side) => most(deaths[side]).map(([place, n]) => [place, n, first[side].get(place) ?? 0] as const)
   return {
     facts, streak: longest, lostAt, plants,
     places: { attack: places('attack'), defense: places('defense') },
     firstDown: most(firstAgents)[0] ?? null,
+    rounds: stories, habits: deathCounts(stories), seen: seenRounds,
   }
 }

@@ -60,7 +60,7 @@ const post = (body: string, headers: Record<string, string> = {}, to = base) =>
 describe('without Google services', () => {
   it('says so, and refuses plans and videos', async () => {
     const plain = await start()
-    expect(await (await fetch(`${plain}/api/cloud`)).json()).toEqual({ share: false, videos: [] })
+    expect(await (await fetch(`${plain}/api/cloud`)).json()).toEqual({ share: false, coach: false, videos: [] })
     expect((await post(JSON.stringify(plan), {}, plain)).status).toBe(405)
     expect((await fetch(plain + VIDEO)).status).toBe(404)
   })
@@ -103,7 +103,7 @@ describe('shared plans', () => {
     const broken = await start({ plans: { save: fail, load: fail }, videos: { ...videos, list: fail } })
     expect((await post(JSON.stringify(plan), {}, broken)).status).toBe(503)
     expect((await fetch(`${broken}/api/plans/${'a'.repeat(22)}`)).status).toBe(503)
-    expect(await (await fetch(`${broken}/api/cloud`)).json()).toEqual({ share: true, videos: [] })
+    expect(await (await fetch(`${broken}/api/cloud`)).json()).toEqual({ share: true, coach: false, videos: [] })
     expect(log).toHaveBeenCalledTimes(3)
     log.mockRestore()
   })
@@ -111,7 +111,7 @@ describe('shared plans', () => {
 
 describe('videos', () => {
   it('lists them for the app', async () => {
-    expect(await (await fetch(`${base}/api/cloud`)).json()).toEqual({ share: true, videos: ['skills/kayo/flash drive.mp4'] })
+    expect(await (await fetch(`${base}/api/cloud`)).json()).toEqual({ share: true, coach: false, videos: ['skills/kayo/flash drive.mp4'] })
   })
 
   it('sends the part asked for, at most 8 MB at once', async () => {

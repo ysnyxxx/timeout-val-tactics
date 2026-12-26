@@ -17,7 +17,7 @@ describe('cloud', () => {
 
   it('reads what the server has', async () => {
     answer('{"share":true,"videos":["matches/haven/a.mp4",5]}', 'application/json; charset=utf-8')
-    expect(await loadCloud()).toEqual({ share: true, videos: ['matches/haven/a.mp4'] })
+    expect(await loadCloud()).toEqual({ share: true, coach: false, videos: ['matches/haven/a.mp4'] })
   })
 
   it('tells a plan that is gone from a failure', async () => {

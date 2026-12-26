@@ -4,6 +4,8 @@ import { abilityName } from './tactics.ts'
 /** What the live app has on Google Cloud. Running it on your own computer has none of it. */
 export interface Cloud {
   readonly share: boolean
+  /** Whether the AI coach is turned on. */
+  readonly coach: boolean
   /** Paths such as `skills/kayo/flash-drive.mp4` and `matches/haven/scrim.mp4`. */
   readonly videos: readonly string[]
 }
@@ -13,7 +15,7 @@ export interface Clip {
   readonly url: string
 }
 
-export const NO_CLOUD: Cloud = { share: false, videos: [] }
+export const NO_CLOUD: Cloud = { share: false, coach: false, videos: [] }
 
 /** Reads an answer from our server. Other web hosts can answer with a page instead. */
 async function readJson(res: Response): Promise<Record<string, unknown>> {
@@ -25,9 +27,10 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 
 export async function loadCloud(): Promise<Cloud> {
   try {
-    const { share, videos } = await readJson(await fetch('/api/cloud'))
+    const { share, coach, videos } = await readJson(await fetch('/api/cloud'))
     return {
       share: share === true,
+      coach: coach === true,
       videos: Array.isArray(videos) ? videos.filter((v) => typeof v === 'string') : [],
     }
   } catch {

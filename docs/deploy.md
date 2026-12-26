@@ -52,6 +52,20 @@ Open the videos link the script shows, then drag your files in. Use `.mp4` or `.
 
 **Share this plan** makes a link to one map and side. Anyone with the link can see it. Google deletes it after 90 days.
 
+## AI coach
+
+This is off until you turn it on, because each plan costs money. The app must be updated first. Then run this in Cloud Shell:
+
+```sh
+cd ~/timeout-val-tactics && git pull && bash deploy/ai-coach.sh YOUR_PROJECT_ID on
+```
+
+A button **Write my plan** then shows in **Sandbox > Lost matches > Coach**. To turn it off, run the same line with `off` at the end.
+
+- It uses Gemini 3.8 Flash on Google Cloud. One plan should cost about 1 US cent, and about 2 from 1 January 2027, by [Google's prices](https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing).
+- Limits: 10 new plans an hour for one address, and 100 a day for each copy of the app. With 3 copies that is 300 a day at most, or about $7 a day. The same match is paid for once while the app stays awake.
+- Google's free trial credit may not pay for Gemini. Check [the free trial rules](https://docs.cloud.google.com/free/docs/free-cloud-features) first.
+
 ## Cost
 
 The app sleeps when nobody uses it, and never runs more than 3 copies. Small demo traffic should fit the [free limits](https://cloud.google.com/run/pricing). Videos cost a little for the space they take and each time they play. The app stops sending videos for a day after 20 GB from one copy. Set a budget alert in Google Cloud too. It warns you, but it does not stop spending.

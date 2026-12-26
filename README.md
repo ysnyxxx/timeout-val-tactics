@@ -110,14 +110,26 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 ### 4. Lost matches: why Cloud9 lost, and what to change
 
 A layer in **Sandbox**, off until you turn it on. It lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
-Pick one to see the score, both line-ups, where Cloud9 players died, and why it was lost.
+Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we lost** and **Coach**.
 
+- **Rounds** shows every round: who won, spike plant (site and time left), how long it took, and the skills each team used.
+  Every death is one line. Open it to see who killed them, with what, from how far, who helped, and if a teammate
+  got the killer within 5 seconds. The map shows where both stood. The left and right arrow keys go through the deaths.
+- A skill is named as a cause only when it did damage, or when its player got an assist without damage. Other enemy skills
+  close by are marked "It may not have hit", because the data doesn't say what a flash or a scan hit.
+- The data leaves out a few ultimates, such as Jett's and Reyna's, so there is no ultimate count.
+- **Coach** picks what was clearly worse than usual, says what to do, and links to the rounds. It uses the reasons above plus
+  7 habits, such as deaths traded, counted over 1,983 pro maps with `scripts/extract_fights.py` (local only) and
+  `scripts/build_coach.py`. Pro numbers show what came together, not what caused it.
+- **AI coach** is optional and off by default. Gemini on Google Cloud writes a plan from the same numbers (`server/coach.ts`).
+  The browser sends only totals of the map, no text, names of players or single events. The server drops any step that brings
+  a number the facts don't have. To turn it on, see [`docs/deploy.md`](./docs/deploy.md#ai-coach). Everything else works without it.
 - **Why we lost** compares 11 things, such as rounds won after the plant, with all teams of the same league.
   The red number is the gap in rounds. A missed first kill or plant counts as part of a round, by how
   much it usually changes the result. Reasons overlap, so the numbers don't add up to the score.
 - Every reason shows its count. Under 8 is marked **Low sample**, under 3 is not used as a reason.
 - **How to fix it** has two general steps, plus pro spots for that side, site and part of the round.
-- Deaths go to the named place whose area they are in, as drawn on the map. A place with one death is left out.
+- Deaths go to the named place whose area they are in, as drawn on the map.
 - Draw on the map with the same tools as Agent tactics. Turning the layer off keeps your drawing.
 - Single matches are **not in this repository**. The browser reads them from the hackathon's own
   [data repository](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) when you open one (about
@@ -233,6 +245,7 @@ Where the map, icons and sample data come from:
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
   Single matches are read from the hackathon's data repository while the app runs, and are not saved.
+  With the AI coach on, totals of the opened map go to Google's Gemini when someone asks for a plan.
 
 Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
 stays under Apache-2.0 — see [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
@@ -263,6 +276,7 @@ To put it online, see [`docs/deploy.md`](./docs/deploy.md).
 ```
 src/
   engine/      pure TypeScript - raycast + reaction model, ZERO React imports
+  coach/       the coach's facts, shared with the server
   data/        GRID schema + validation, map geometry, sample data
   types/       strict shared domain types
   hooks/       viewport, team scout, toast

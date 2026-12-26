@@ -54,10 +54,6 @@
 .loss-list b { color: var(--tac-enemy); font-size: 13px; font-variant-numeric: tabular-nums; }
 .loss-list__faces { display: flex; gap: 2px; }
 
-.loss-spot circle { fill: rgb(255 92 105 / 72%); stroke: #0b0f18; stroke-width: 1.5; }
-.loss-spot .loss-spot__first { fill: none; stroke: #fff; stroke-width: 2.5; }
-.loss-spot text { fill: #fff; font-size: 15px; font-weight: 800; stroke: #0b0f18; stroke-width: 3; paint-order: stroke; pointer-events: none; }
-
 .loss-lineup { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 13px; font-weight: 650; }
 .loss-agents { display: flex; gap: 4px; }
 .loss-agents button { padding: 1px; line-height: 0; border-color: var(--tac-plan); }
@@ -80,3 +76,115 @@
 .loss-heading { margin: 8px 0 5px; font-size: 13px; }
 .loss-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 8px 9px; border-radius: var(--radius-sm); background: var(--bg-2); }
 .loss-results .loss-agents { grid-column: 1 / -1; }
+
+/* The lost match, round by round. Ours is teal and the enemy red, as everywhere; the names and sides say it too. */
+.gun { width: auto; object-fit: contain; }
+.gun-name { font-size: 11px; color: var(--fg-1); }
+.loss-tabs { display: flex; }
+.loss-tabs button { flex: 1; justify-content: center; padding: 7px 4px; font-size: 13px; white-space: nowrap; }
+
+.round-strip { flex: none; padding: 8px 12px 9px; border-bottom: 1px solid var(--line); }
+.round-strip__rounds { display: flex; gap: 3px; }
+.round-strip__rounds button { flex: 1; display: grid; justify-items: center; min-width: 0; max-width: 44px; padding: 3px 0; border-bottom: 3px solid var(--tac-enemy); font-size: 12px; line-height: 1.15; }
+.round-strip__rounds button[data-won='true'] { border-bottom-color: var(--accent); }
+.round-strip__rounds button[data-half='true'] { margin-left: 9px; }
+.round-strip__rounds button[aria-pressed='true'] { background: var(--fg-0); color: #0b0f18; }
+.round-strip__rounds span { font-size: 10px; opacity: 0.8; }
+.round-strip__line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; margin-top: 7px; }
+.round-strip__line > button { padding: 7px 4px; line-height: 0; }
+.round-strip__line > div { padding-right: 26px; }
+.round-strip__row { position: relative; height: 28px; }
+.round-strip__row button { position: absolute; top: 0; padding: 0; line-height: 0; overflow: hidden; border: 2px solid var(--tac-enemy); border-radius: 50%; opacity: 0.75; }
+.round-strip__row[data-ours='true'] button { border-color: var(--tac-plan); }
+.round-strip__row button[aria-pressed='true'] { opacity: 1; outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-strip__time { position: relative; height: 7px; margin: 2px -26px 3px 0; border-radius: 4px; background: linear-gradient(90deg, #6db9ff var(--plant), #ff8178 var(--plant)); }
+.round-strip__time span { position: absolute; top: -5px; display: grid; place-items: center; width: 17px; height: 17px; margin-left: -8px; border-radius: 50%; background: #0b0f18; color: #ff8178; }
+
+.match-sum { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.match-sum th { font-weight: 600; text-align: left; }
+.match-sum thead th { color: var(--tac-enemy); text-align: right; }
+.match-sum thead th[data-ours] { color: var(--tac-plan); }
+.match-sum tbody th { display: flex; align-items: center; gap: 7px; font-weight: 500; color: var(--fg-1); }
+.match-sum td { text-align: right; font-weight: 700; }
+.match-sum tbody th, .match-sum tbody td { padding: 6px 0; }
+.match-sum tbody tr { border-top: 1px solid var(--line); }
+
+.round-head, .round-row > button { display: grid; grid-template-columns: 92px minmax(0, 1fr) 42px 68px 14px; align-items: center; gap: 6px; }
+.round-head { padding: 0 9px 5px; color: var(--fg-1); font-size: 11px; }
+.round-head span:last-child { text-align: right; }
+.round-list { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
+.round-row { scroll-margin-top: 8px; border-left: 3px solid var(--tac-enemy); border-radius: var(--radius-sm); background: var(--bg-2); }
+.round-row[data-won='true'] { border-left-color: var(--accent); }
+.round-row > button { width: 100%; padding: 7px 8px 7px 7px; border: 0; background: none; text-align: left; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.round-row > button > svg { transition: transform 120ms ease; }
+.round-row > button[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.round-row__number, .round-row__plant, .round-row__skills { display: flex; align-items: center; gap: 6px; }
+.round-row__number b { min-width: 17px; font-size: 14px; }
+.round-row__number em { font-style: normal; color: var(--tac-enemy); }
+.round-row[data-won='true'] .round-row__number em { color: var(--accent); }
+.round-row__plant { color: var(--fg-1); }
+.round-row__plant[data-on='true'] { color: #ff8178; font-weight: 650; }
+.round-row__skills { justify-content: flex-end; }
+.round-row__skills b { min-width: 24px; color: var(--tac-enemy); text-align: right; }
+.round-row__skills b[data-ours] { color: var(--tac-plan); }
+.round-open { display: grid; gap: 8px; padding: 2px 9px 11px; }
+.round-open > p { display: flex; align-items: flex-start; gap: 7px; margin: 0; font-size: 13px; line-height: 1.4; }
+.round-open > p svg { flex: none; margin-top: 2px; }
+
+.death-list { list-style: none; display: grid; gap: 4px; margin: 2px 0 4px; padding: 0; }
+.death-row { border-radius: var(--radius-sm); background: var(--bg-3); }
+.death-row > button { display: grid; grid-template-columns: 38px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 5px 7px; border: 1px solid transparent; background: none; text-align: left; }
+.death-row > button[aria-expanded='true'] { border-color: var(--accent); }
+.death-list time { color: var(--fg-1); font: 600 12px var(--mono); }
+.death-kill { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 126px; }
+.death-face { position: relative; flex: none; line-height: 0; border: 2px solid var(--tac-enemy); border-radius: 6px; }
+.death-face[data-ours='true'] { border-color: var(--tac-plan); }
+.death-face--dead::after { content: ''; position: absolute; inset: 0; background: linear-gradient(45deg, transparent 45%, #fff 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #fff 45% 55%, transparent 55%); opacity: 0.9; }
+.death-text { display: grid; font-size: 12.5px; }
+.death-row[data-ours='false'] .death-text strong { font-weight: 500; }
+.death-skills { display: flex; gap: 2px; }
+.death-why { list-style: none; display: grid; gap: 7px; margin: 0; padding: 7px 9px 10px; font-size: 13px; line-height: 1.4; }
+.death-why li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.death-why li[data-kind='used'] { color: var(--fg-1); }
+.death-why__icon { display: grid; place-items: center; color: var(--fg-1); }
+.death-event { display: grid; grid-template-columns: 38px 14px minmax(0, 1fr); align-items: center; gap: 8px; padding: 3px 8px; font-size: 12.5px; font-weight: 650; }
+
+.skill-uses { padding: 7px 9px; border-left: 3px solid var(--tac-enemy); border-radius: var(--radius-sm); background: var(--bg-3); }
+.skill-uses[data-ours='true'] { border-left-color: var(--tac-plan); }
+.skill-uses p { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 13px; }
+.skill-uses ul { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
+.skill-uses li, .skill-uses li span { display: flex; align-items: center; gap: 5px; }
+.skill-uses li { flex-wrap: wrap; gap: 4px 9px; }
+.skill-uses small { color: var(--fg-1); font-size: 12px; margin-left: -2px; }
+
+.death-other { cursor: pointer; opacity: 0.8; }
+.death-other:hover { opacity: 1; }
+.death-gun rect { fill: #0b0f18; fill-opacity: 0.88; }
+.death-gun text { fill: #fff; font-size: 11px; font-weight: 700; }
+.death-key { display: inline-block; width: 12px; height: 12px; border: 3px solid var(--tac-enemy); border-radius: 50%; }
+.death-key[data-ours] { border-color: var(--tac-plan); }
+
+.coach-list, .coach-card ul, .coach-practice { margin: 0; padding: 0; }
+.coach-list { list-style: none; display: grid; gap: 8px; }
+.coach-card { display: grid; gap: 7px; padding: 10px 11px; border-left: 3px solid var(--sev-urgent); border-radius: var(--radius-sm); background: var(--bg-2); font-size: 13px; line-height: 1.45; }
+.coach-card h4 { display: flex; gap: 8px; font-size: 14px; line-height: 1.3; }
+.coach-card h4 b { color: var(--sev-urgent); }
+.coach-card p { margin: 0; }
+.coach-card ul, .coach-practice { padding-left: 17px; }
+.coach-card .coach-pro { padding-left: 9px; border-left: 2px solid var(--accent); color: var(--fg-1); font-size: 12px; }
+.coach-card .coach-spot { display: flex; align-items: center; gap: 8px; padding: 5px 8px; font-size: 12px; text-align: left; }
+.coach-card .coach-spot svg { flex: none; margin-left: auto; }
+.coach-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-1); }
+.coach-rounds button { min-width: 28px; padding: 3px 6px; font-size: 12px; font-weight: 700; }
+.coach-killer { grid-template-columns: auto minmax(0, 1fr); align-items: center; border-left-color: var(--tac-enemy); }
+.coach-ai { display: grid; gap: 9px; padding: 12px; border: 1px solid var(--accent); border-radius: var(--radius); font-size: 13px; line-height: 1.45; }
+.coach-ai > p { margin: 0; }
+.coach-ai .panel__title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent); }
+.coach-ask { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+@media (max-width: 1000px) { .scout > section.panel:has(.round-strip) { height: calc(min(100vw, 80vh) + 124px); } }
+@media (max-width: 600px) {
+  .round-strip__rounds { flex-wrap: wrap; }
+  .round-strip__rounds button { flex: 0 0 24px; }
+  .scout > section.panel:has(.round-strip) { height: calc(min(100vw, 80vh) + 164px); }
+}

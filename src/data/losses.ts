@@ -8,6 +8,7 @@
  */
 import type { Side } from '../types/tactics.ts'
 import { INSUFFICIENT_DATA_THRESHOLD, LOW_SAMPLE_THRESHOLD } from '../types/tactics.ts'
+import type { Habits, RoundStory } from './deaths.ts'
 import type { PlaceFinder } from './lossFeed.ts'
 import type { Answer, Ask } from './losses.worker.ts'
 import type { AbilityFamily, MapTactics, Phase, Tactic } from './tactics.ts'
@@ -57,6 +58,9 @@ export interface Match {
   readonly beatThem: readonly MapResult[]
 }
 
+/** Every round, as each thing that happened -> did it go well. */
+export type SeenRounds = readonly Readonly<Partial<Record<FactKey, boolean>>>[]
+
 /** What the rounds of one lost map add up to. */
 export interface Detail {
   readonly facts: Facts
@@ -69,6 +73,10 @@ export interface Detail {
   readonly places: Readonly<Record<Side, readonly (readonly [place: string, deaths: number, first: number])[]>>
   /** The agent that died first most, and how often. */
   readonly firstDown: readonly [agent: string, times: number] | null
+  /** Every round, with how each player died. */
+  readonly rounds: readonly RoundStory[]
+  readonly habits: Habits
+  readonly seen: SeenRounds
 }
 
 export type Loss = Match & Detail
@@ -133,8 +141,6 @@ export async function loadLoss(match: Match, map: MapTactics, onShare: (share: n
 
 interface ReasonInfo {
   readonly title: string
-  /** Put after "8 of 23", such as "rounds with the first kill". */
-  readonly counts: string
   readonly good: string
   readonly steps: readonly string[]
   /** Pro skills that help: when in the round, and what kind. */
@@ -143,57 +149,57 @@ interface ReasonInfo {
 
 export const REASONS: Readonly<Record<ReasonKey, ReasonInfo>> = {
   pistol: {
-    title: 'Lost the opening rounds', counts: 'opening rounds won (first 2 of each half)', good: 'Won the opening rounds',
+    title: 'Lost the opening rounds', good: 'Won the opening rounds',
     steps: ['Learn one pistol plan for each side, and use it every time.', 'After a lost pistol, save together. Do not split into small buys.'],
     help: { phase: 'start', kinds: ['flash', 'recon', 'smoke'] },
   },
   firstkill: {
-    title: 'Lost the first fight', counts: 'rounds with the first kill', good: 'Got the first kill',
+    title: 'Lost the first fight', good: 'Got the first kill',
     steps: ['Flash or scan before the first peek.', 'Peek in twos, so a death is traded right away.'],
     help: { phase: 'start', kinds: ['flash', 'recon', 'smoke'] },
   },
   ahead: {
-    title: 'Lost rounds after the first kill', counts: 'rounds won after getting the first kill', good: 'Used the first kill well',
+    title: 'Lost rounds after the first kill', good: 'Used the first kill well',
     steps: ['After the first kill, stop and group up. Let them come to you.', 'Do not look for a second fight alone.'],
     help: { phase: 'firstblood', kinds: ['flash', 'recon', 'smoke', 'trap'] },
   },
   behind: {
-    title: 'No way back when a player was down', counts: 'rounds won after losing the first player', good: 'Came back when a player was down',
+    title: 'No way back when a player was down', good: 'Came back when a player was down',
     steps: ['When one player is down, take the next fight with two players and a flash.', 'Agree before the round where the four who are left meet.'],
     help: { phase: 'firstblood', kinds: ['flash', 'recon', 'smoke'] },
   },
   plant: {
-    title: 'Could not get onto the site', counts: 'attack rounds with a plant', good: 'Got onto the site',
+    title: 'Could not get onto the site', good: 'Got onto the site',
     steps: ['Keep two smokes and a flash for the site. Do not spend them early.', 'Go in by 0:40, so there is time for a second try.'],
     help: { phase: 'mid', kinds: ['smoke', 'flash', 'wall'] },
   },
   postplant: {
-    title: 'Lost the bomb after the plant', counts: 'rounds won after the plant', good: 'Held the bomb after the plant',
+    title: 'Lost the bomb after the plant', good: 'Held the bomb after the plant',
     steps: ['Plant where two players can see the bomb from far away.', 'Keep one skill to stop the defuse.'],
     help: { phase: 'postplant', kinds: ['damage', 'smoke', 'wall', 'control'] },
   },
   hold: {
-    title: 'Let them plant too often', counts: 'defense rounds without a plant', good: 'Kept them off the site',
+    title: 'Let them plant too often', good: 'Kept them off the site',
     steps: ['Slow the push first: trap, smoke or fire at the entrance.', 'Change the setup after two lost rounds on the same site.'],
     help: { phase: 'setup', kinds: ['trap', 'wall', 'control'] },
   },
   retake: {
-    title: 'Could not take the site back', counts: 'rounds won after they planted', good: 'Took the site back',
+    title: 'Could not take the site back', good: 'Took the site back',
     steps: ['Wait for each other and go in from two sides at once.', 'Save a flash and a smoke for the retake.'],
     help: { phase: 'postplant', kinds: ['flash', 'smoke', 'recon'] },
   },
   twoup: {
-    title: 'Gave away rounds with 2 more players', counts: 'rounds won with 2 or more extra players', good: 'Closed rounds with extra players',
+    title: 'Gave away rounds with 2 more players', good: 'Closed rounds with extra players',
     steps: ['With two extra players, nobody fights alone.', 'Hold two angles that cover each other and let the time run.'],
     help: null,
   },
   clutch: {
-    title: 'Lost the last player rounds', counts: 'rounds won with one player left', good: 'Won rounds with one player left',
+    title: 'Lost the last player rounds', good: 'Won rounds with one player left',
     steps: ['Keep one skill for the last player.', 'Teammates who are out give one short call each, then stay quiet.'],
     help: { phase: 'clutch', kinds: ['smoke', 'flash', 'recon', 'damage'] },
   },
   gear: {
-    title: 'Lost with better guns', counts: 'rounds won with clearly better guns', good: 'Used better guns well',
+    title: 'Lost with better guns', good: 'Used better guns well',
     steps: ['Against cheap guns, keep your distance. They win close fights.', 'Clear corners in twos and do not rush.'],
     help: null,
   },

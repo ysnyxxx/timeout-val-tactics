@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
 
+import type { RoundStory } from '../../data/deaths.ts'
 import type { Loss, LossesFile, LostAt, MapResult, Reason } from '../../data/losses.ts'
 import { costly, dayText, detail, helpful, isLowSample, OWN_TEAMS, proHelp, REASONS, reasons, total } from '../../data/losses.ts'
+import { COUNTS } from '../../coach/facts.ts'
 import type { MapTactics, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName, phaseLabel } from '../../data/tactics.ts'
 import { TeamBadge } from '../common/TeamBadge.tsx'
@@ -11,17 +14,29 @@ import type { Side } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
+import { CoachPanel } from './CoachPanel.tsx'
+import { RoundTimeline } from './RoundTimeline.tsx'
 
 interface LossReportProps {
   readonly file: LossesFile
   readonly loss: Loss
   readonly map: MapTactics
   readonly picked: Reason | null
+  /** The round and the death that are open. */
+  readonly round: RoundStory | null
+  readonly deathId: string | null
+  readonly follow: boolean
+  readonly onRound: (number: number) => void
+  readonly onClose: () => void
+  readonly onDeath: (id: string) => void
   readonly onPick: (reason: Reason) => void
   /** Puts an agent on the map with the next click. */
   readonly onAgent: (agent: string, enemy: boolean) => void
   readonly onOpen: (tactic: Tactic | null, side: Side) => void
 }
+
+type Tab = 'rounds' | 'why' | 'coach'
+const TABS = [['rounds', 'Rounds', 'late'], ['why', 'Why we lost', 'kill'], ['coach', 'Coach', 'combo']] as const
 
 const STAGES: readonly LostAt[] = ['start', 'mid', 'late', 'postplant']
 
@@ -29,7 +44,8 @@ const rounds = (n: number) => `${n} ${n === 1 ? 'round' : 'rounds'}`
 /** Whole rounds are easier to compare with a count than 2.7. */
 const usually = (reason: Reason) => `Usual: ${Math.round(reason.usual)}`
 
-export function LossReport({ file, loss, map, picked, onPick, onAgent, onOpen }: LossReportProps) {
+export function LossReport({ file, loss, map, picked, round, deathId, follow, onRound, onClose, onDeath, onPick, onAgent, onOpen }: LossReportProps) {
+  const [tab, setTab] = useState<Tab>('rounds')
   const all = reasons(file, loss.league, loss.facts)
   const bad = costly(all)
   const good = helpful(all)
@@ -52,6 +68,25 @@ export function LossReport({ file, loss, map, picked, onPick, onAgent, onOpen }:
         <p className="tac-dim">Click one, then the map, to put it in your drawing.</p>
       </section>
 
+      <div className="segmented loss-tabs" role="group" aria-label="Report">
+        {TABS.map(([id, name, icon]) => (
+          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><GameIcon name={icon} size={14} /> {name}</button>
+        ))}
+      </div>
+
+      {tab === 'rounds' && (
+        <RoundTimeline rounds={loss.rounds} round={round} deathId={deathId} follow={follow} own={own} enemy={loss.against.name} onRound={(n) => (n === round?.number ? onClose() : onRound(n))} onDeath={onDeath} />
+      )}
+      {tab === 'coach' && (
+        <CoachPanel
+          file={file} loss={loss} map={map} onOpen={onOpen}
+          onRound={(n) => {
+            onRound(n)
+            setTab('rounds')
+          }}
+        />
+      )}
+      {tab === 'why' && <>
       <section>
         <h3 className="panel__title">Where the rounds went</h3>
         <dl className="scout-stats">
@@ -85,7 +120,7 @@ export function LossReport({ file, loss, map, picked, onPick, onAgent, onOpen }:
                   <Cost rounds={reason.cost} />
                   <span>
                     <strong>{REASONS[reason.key].title}</strong>
-                    <span className="tac-dim">{reason.count[0]} of {reason.count[1]} {REASONS[reason.key].counts}. {usually(reason)}.</span>
+                    <span className="tac-dim">{reason.count[0]} of {reason.count[1]} {COUNTS[reason.key]}. {usually(reason)}.</span>
                     {isLowSample(reason) && <span className="pill pill--low"><AlertTriangle size={11} aria-hidden /> Low sample</span>}
                   </span>
                 </button>
@@ -139,6 +174,7 @@ export function LossReport({ file, loss, map, picked, onPick, onAgent, onOpen }:
         Data: GRID, read live from the hackathon's data on GitHub. Usual = all {file.source[loss.league].maps.toLocaleString('en-US')} {loss.league === 'vct' ? 'VCT' : 'Game Changers'} maps in the data,
         {' '}{total(loss.facts, 'round')[1]} rounds here. The steps are general advice, so check them with your coach.
       </p>
+      </>}
     </div>
   )
 }

@@ -78,6 +78,10 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | Set up a clutch in Sandbox, 1v1 to 1v5. | ✅ Built. You put the players down yourself. |
 | A list of the matches Cloud9 lost. | ✅ Built, as a layer in Sandbox you can turn on and off. 22 maps for Cloud9 and 11 for Cloud9 GC. |
 | See why we lost and how to overcome it. | ✅ Built. The steps are general advice, so check them with a coach. |
+| See how each player died: when, who shot them, with what, and which enemy skills. | ✅ Built, one line for every death, and the map shows it. |
+| Every round: spike plant, how long it took, skills used by us and by the enemy. | ✅ Built. The data leaves out a few ultimates, so there is no ultimate count. |
+| A coach that learns from pro matches and says how to overcome it. | ✅ Built, from 1,983 pro maps. |
+| The same with AI. | 🟡 Built but off, because each plan costs a little money. It was not tried with the real Gemini yet. |
 | Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |
 
 ## Pro teams

@@ -28,6 +28,7 @@ import { colorInUse, effectTool, isUndoKey, lineTool } from '../tactics/tools.ts
 import { BoardPanel } from './BoardPanel.tsx'
 import { LossPicker } from './LossPicker.tsx'
 import { LossReport } from './LossReport.tsx'
+import { RoundStrip } from './RoundStrip.tsx'
 import type { Layers, Owner } from './SandboxPanel.tsx'
 import { SandboxPanel } from './SandboxPanel.tsx'
 import { SandboxMap } from './SandboxMap.tsx'
@@ -43,7 +44,6 @@ const aimOf = (side: Side) => (side === 'attack' ? -Math.PI / 2 : Math.PI / 2)
 let made = 0
 /** New on every visit too, since boards are saved. */
 const newId = () => `box-${Date.now()}-${made++}`
-const NO_DEATHS: readonly never[] = []
 
 /** A playground: any map, any agents and skills, free drawing, and Cloud9's lost matches as a layer. */
 export function SandboxView({ onOpenTactics }: SandboxViewProps) {
@@ -64,6 +64,9 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const [planId, setPlanId] = useState<string | null>(null)
   /** The reason that is open in the report. Undefined opens the most costly one. */
   const [reason, setReason] = useState<Reason | null | undefined>(undefined)
+  /** The round of the lost match that is open. Null opens the first lost one. */
+  const [opened, setOpened] = useState<number | 'none' | null>(null)
+  const [deathId, setDeathId] = useState<string | null>(null)
   /** Enemies left in the clutch being set up, or null. */
   const [clutch, setClutch] = useState<number | null>(null)
   const dragged = useRef<string | null>(null)
@@ -103,10 +106,10 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     () => map?.places.map((p) => ({ name: p.name, at: p.position, roof: roofOf(map.id, p.name) })) ?? [],
     [map],
   )
-  const deaths = useMemo(
-    () => (loss === null ? NO_DEATHS : loss.places[side].map(([name, n, first]) => ({ name, deaths: n, first }))),
-    [loss, side],
-  )
+  // The first lost round is open until another one is picked, with our first death in it.
+  const round = loss === null || opened === 'none' ? null
+    : (loss.rounds.find((r) => r.number === opened) ?? loss.rounds.find((r) => !r.won) ?? null)
+  const death = round === null ? null : (round.deaths.find((d) => d.id === deathId) ?? round.deaths.find((d) => d.who.ours) ?? round.deaths[0] ?? null)
   const openReason = reason !== undefined ? reason
     : loss === null || file === null ? null : (costly(reasons(file, loss.league, loss.facts))[0] ?? null)
 
@@ -133,11 +136,25 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     setTool('move')
     setArmed(null)
   }
+  const openMatch = () => {
+    setReason(undefined)
+    setOpened(null)
+    setDeathId(null)
+  }
+  const openRound = (number: number) => {
+    setOpened(number)
+    setDeathId(null)
+    setSide(loss!.rounds[number - 1]!.side)
+  }
+  const stepDeath = (by: number) => {
+    const next = round?.deaths[round.deaths.findIndex((d) => d.id === death?.id) + by]
+    if (next !== undefined) setDeathId(next.id)
+  }
   const pickMap = (id: string) => {
     if (id === mapId) return
     setFailed(false)
     setMapId(id)
-    setReason(undefined)
+    openMatch()
     stop()
     select({})
     view.reset()
@@ -231,6 +248,8 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     }
     const picked = mark?.id ?? planItem?.id
     if ((event.key === 'Delete' || event.key === 'Backspace') && picked !== undefined) remove(picked)
+    // The arrow keys still move the cursor and the pick inside a field.
+    if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !(event.target as Element).matches('input, select, textarea')) stepDeath(event.key === 'ArrowLeft' ? -1 : 1)
     if (event.key === 'Escape') {
       select({})
       stop()
@@ -261,6 +280,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     return (
       <LossReport
         file={file} loss={loss} map={map} picked={openReason}
+        round={round} deathId={death?.id ?? null} follow={opened !== null || deathId !== null} onRound={openRound} onClose={() => setOpened('none')} onDeath={setDeathId}
         onPick={(next) => {
           const same = next.key === openReason?.key
           setReason(same ? null : next)
@@ -333,12 +353,12 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
           matches={losses.matches} teamId={losses.teamId} matchId={losses.match?.id ?? null} mapId={mapId} drawings={drawings}
           onTeam={(id) => {
             const next = losses.pickTeam(id, mapId)
-            setReason(undefined)
+            openMatch()
             if (next !== null) pickMap(next.map)
           }}
           onMatch={(next) => {
             losses.pick(next)
-            setReason(undefined)
+            openMatch()
             pickMap(next.map)
           }}
         />
@@ -347,8 +367,11 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
         <section className="panel tac-wait">{failed ? "The map didn't load. Reload the page." : 'Loading map'}</section>
       ) : (
         <section className="panel">
+          {loss !== null && round !== null && (
+            <RoundStrip rounds={loss.rounds} round={round} deathId={death?.id ?? null} onRound={openRound} onDeath={setDeathId} />
+          )}
           <SandboxMap
-            map={map} reach={reach} sky={sky} deaths={deaths} showNames={layers.names} showBorders={borders} view={view}
+            map={map} reach={reach} sky={sky} round={round} death={death} onDeath={setDeathId} showNames={layers.names} showBorders={borders} view={view}
             plan={shown.plan} planId={planId} onPlan={(id) => select({ plan: id })}
             onPlanMove={(id, end, point, first) =>
               update((b) => ({ ...b, plan: b.plan.map((item) => (item.id === id ? movePlanItem(reach, item, end, point) : item)) }), first)}
@@ -383,20 +406,14 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
               <button onClick={view.reset} aria-label="Reset view" title="Reset zoom and pan"><RotateCcw size={14} /></button>
             </div>
             <div className="tac-foot">
-              {deaths.length > 0 && (
+              {round !== null && (
                 <MapKey>
-                  <span>
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><g className="loss-spot"><circle cx="12" cy="12" r="8" /></g></svg>
-                    How many Cloud9 players died there on {side}
-                  </span>
-                  {deaths.some((d) => d.first > 1) && (
-                    <span>
-                      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-                        <g className="loss-spot"><circle cx="12" cy="12" r="7" /><circle className="loss-spot__first" cx="12" cy="12" r="10.5" /></g>
-                      </svg>
-                      First death of the round there, 2 or more times
-                    </span>
-                  )}
+                  <span><i className="death-key" data-ours /> Cloud9</span>
+                  <span><i className="death-key" /> Enemy</span>
+                  <span><svg viewBox="0 0 26 12" width="26" height="12" aria-hidden><path d="M1 6h24" stroke="var(--tac-enemy)" strokeWidth="4" /></svg> The shot, from the killer to the player who died</span>
+                  <span><svg viewBox="0 0 26 12" width="26" height="12" aria-hidden><path d="M1 6h24" stroke="var(--tac-enemy)" strokeWidth="2.5" strokeDasharray="6 4" /></svg> Helped: did damage before, or got the assist</span>
+                  <span>Dashed ring: used a skill close by just before. It may not have hit</span>
+                  <span>Small cross: another death of this round. Click it</span>
                 </MapKey>
               )}
               <p className="tac-notice">Art and maps belong to Riot Games. Riot Games does not endorse this app.</p>
