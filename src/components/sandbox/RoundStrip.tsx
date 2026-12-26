@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
 import type { Death, RoundStory } from '../../data/deaths.ts'
 import { deathTime, endText, nameOf } from '../../data/deaths.ts'
@@ -21,12 +21,14 @@ function spread(at: readonly number[]): readonly number[] {
 }
 
 /** All rounds, and the picked round as a line with every death on it. */
-export function RoundStrip({ rounds, round, deathId, onRound, onDeath }: {
+export function RoundStrip({ rounds, round, deathId, onRound, onDeath, onClose }: {
   readonly rounds: readonly RoundStory[]
   readonly round: RoundStory
   readonly deathId: string | null
   readonly onRound: (number: number) => void
   readonly onDeath: (id: string) => void
+  /** Turns lost matches off. */
+  readonly onClose: () => void
 }) {
   const percent = (time: number) => (100 * time) / round.length
   const row = (ours: boolean) => {
@@ -62,6 +64,7 @@ export function RoundStrip({ rounds, round, deathId, onRound, onDeath }: {
           </button>
         ))}
       </div>
+      <button className="round-strip__close" aria-label="Close lost match" title="Close lost match. Your drawing stays." onClick={onClose}><X size={16} aria-hidden /></button>
       <div className="round-strip__line">
         <button aria-label="Previous death" title="Previous death (left arrow key)" disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft size={15} /></button>
         <div style={{ '--plant': `${round.planted === null ? 100 : percent(round.planted)}%` } as CSSProperties}>

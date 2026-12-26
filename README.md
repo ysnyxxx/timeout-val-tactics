@@ -109,7 +109,7 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 
 ### 4. Lost matches: why Cloud9 lost, and what to change
 
-A layer in **Sandbox**, off until you turn it on. It lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
+A layer in **Sandbox**, off on every visit until you turn it on. **Close** turns it off again and keeps your drawing. It lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
 Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we lost** and **Coach**.
 
 - **Rounds** shows every round: who won, spike plant (site and time left), how long it took, and the skills each team used.

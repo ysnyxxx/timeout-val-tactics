@@ -84,7 +84,11 @@
 .loss-tabs button { flex: 1; justify-content: center; padding: 7px 4px; font-size: 13px; white-space: nowrap; }
 
 .round-strip { flex: none; padding: 8px 12px 9px; border-bottom: 1px solid var(--line); }
-.round-strip__rounds { display: flex; gap: 3px; }
+.round-strip { position: relative; }
+.round-strip__rounds { display: flex; gap: 3px; padding-right: 42px; }
+.round-strip__close { position: absolute; top: 8px; right: 12px; padding: 8px; line-height: 0; }
+.loss-bar { position: sticky; top: -10px; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 7px 8px 7px 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-3); font-size: 13px; font-weight: 650; }
+.loss-bar button { display: flex; align-items: center; gap: 5px; padding: 5px 10px; font-size: 13px; }
 .round-strip__rounds button { flex: 1; display: grid; justify-items: center; min-width: 0; max-width: 44px; padding: 3px 0; border-bottom: 3px solid var(--tac-enemy); font-size: 12px; line-height: 1.15; }
 .round-strip__rounds button[data-won='true'] { border-bottom-color: var(--accent); }
 .round-strip__rounds button[data-half='true'] { margin-left: 9px; }
@@ -113,7 +117,7 @@
 .round-head { padding: 0 9px 5px; color: var(--fg-1); font-size: 11px; }
 .round-head span:last-child { text-align: right; }
 .round-list { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
-.round-row { scroll-margin-top: 8px; border-left: 3px solid var(--tac-enemy); border-radius: var(--radius-sm); background: var(--bg-2); }
+.round-row { scroll-margin-top: 46px; border-left: 3px solid var(--tac-enemy); border-radius: var(--radius-sm); background: var(--bg-2); }
 .round-row[data-won='true'] { border-left-color: var(--accent); }
 .round-row > button { width: 100%; padding: 7px 8px 7px 7px; border: 0; background: none; text-align: left; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .round-row > button > svg { transition: transform 120ms ease; }
@@ -132,7 +136,7 @@
 .round-open > p svg { flex: none; margin-top: 2px; }
 
 .death-list { list-style: none; display: grid; gap: 4px; margin: 2px 0 4px; padding: 0; }
-.death-row { border-radius: var(--radius-sm); background: var(--bg-3); }
+.death-row { scroll-margin-top: 46px; border-radius: var(--radius-sm); background: var(--bg-3); }
 .death-row > button { display: grid; grid-template-columns: 38px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 5px 7px; border: 1px solid transparent; background: none; text-align: left; }
 .death-row > button[aria-expanded='true'] { border-color: var(--accent); }
 .death-list time { color: var(--fg-1); font: 600 12px var(--mono); }

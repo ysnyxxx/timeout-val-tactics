@@ -22,6 +22,11 @@ export function BoardPanel({ mapName, board, onMark, onSkill, onLosses }: BoardP
   const agents = board.marks.filter(isAgentMark)
   const drawn = board.marks.length - agents.length
   const team = (kind: AgentMark['kind']) => agents.filter((mark) => mark.kind === kind)
+  const lossButton = (
+    <button className="sbx-start__losses" onClick={onLosses}>
+      <GameIcon name="kill" size={18} /> Show Cloud9&apos;s lost matches
+    </button>
+  )
   if (board.marks.length + board.plan.length === 0) {
     return (
       <div className="sbx-start">
@@ -29,9 +34,7 @@ export function BoardPanel({ mapName, board, onMark, onSkill, onLosses }: BoardP
         <Step icon={<MousePointerClick size={20} />} title="Put agents down">Click an agent on the left, then the map. Or drag it there.</Step>
         <Step icon={<GameIcon name="smoke" size={20} />} title="Try skills">Click a skill to see how far it goes. Drag it to aim.</Step>
         <Step icon={<Pencil size={18} />} title="Draw your plan">Open Draw on the map for arrows, kills and enemy skills.</Step>
-        <button className="sbx-start__losses" onClick={onLosses}>
-          <GameIcon name="kill" size={18} /> Show Cloud9&apos;s lost matches
-        </button>
+        {lossButton}
       </div>
     )
   }
@@ -59,6 +62,7 @@ export function BoardPanel({ mapName, board, onMark, onSkill, onLosses }: BoardP
         </section>
       ))}
       {drawn > 0 && <p className="tac-dim"><Pencil size={13} /> {drawn} {drawn === 1 ? 'drawing' : 'drawings'} on the map</p>}
+      {lossButton}
     </div>
   )
 }

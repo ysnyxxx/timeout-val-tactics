@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Minus, Plus, RotateCcw } from 'lucide-react'
+import { Minus, Plus, RotateCcw, X } from 'lucide-react'
 
 import { loadMap } from '../../data/allMaps.ts'
 import type { Reason } from '../../data/losses.ts'
@@ -45,12 +45,15 @@ let made = 0
 /** New on every visit too, since boards are saved. */
 const newId = () => `box-${Date.now()}-${made++}`
 
+/** Lost matches start off on every visit. Going to another screen and back keeps the choice. */
+let lossesOn = false
+
 /** A playground: any map, any agents and skills, free drawing, and Cloud9's lost matches as a layer. */
 export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const [saved] = useState(loadSandbox)
   const [mapId, setMapId] = useState(saved.mapId)
   const [side, setSide] = useState<Side>(saved.side)
-  const [layers, setLayers] = useState<Layers>({ losses: saved.losses, names: true, board: true })
+  const [layers, setLayers] = useState<Layers>({ losses: lossesOn, names: true, board: true })
   const [boards, setBoards] = useState<Readonly<Record<string, BoardState>>>(() =>
     Object.fromEntries(Object.entries(saved.boards).map(([key, board]) => [key, { ...EMPTY_BOARD, ...board }])))
   const [loaded, setLoaded] = useState<MapTactics | null>(null)
@@ -86,12 +89,12 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const losses = useLosses(layers.losses, map, mapId, setSide)
   const { loss, file } = losses
 
-  const latest = useEffectEvent(() => storeSandbox({ mapId, side, losses: layers.losses, boards }))
+  const latest = useEffectEvent(() => storeSandbox({ mapId, side, boards }))
   useEffect(() => {
     // A drag changes the board many times a second, so wait for a pause.
     const timer = setTimeout(latest, 300)
     return () => clearTimeout(timer)
-  }, [mapId, side, layers.losses, boards])
+  }, [mapId, side, boards])
   useEffect(() => {
     // Leaving within that pause must not lose the last change.
     window.addEventListener('pagehide', latest)
@@ -136,6 +139,11 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     setTool('move')
     setArmed(null)
   }
+  const changeLayers = (change: Partial<Layers>) => {
+    lossesOn = change.losses ?? lossesOn
+    setLayers((l) => ({ ...l, ...change }))
+  }
+  const closeLosses = () => changeLayers({ losses: false })
   const openMatch = () => {
     setReason(undefined)
     setOpened(null)
@@ -317,10 +325,18 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
         />
       )
     }
-    return layers.losses ? lossPanel() : (
+    return layers.losses ? (
+      <>
+        <div className="loss-bar">
+          <span>Lost match analysis</span>
+          <button onClick={closeLosses}><X size={15} aria-hidden /> Close</button>
+        </div>
+        {lossPanel()}
+      </>
+    ) : (
       <BoardPanel
         mapName={map.name} board={shown} onMark={(id) => select({ mark: id })} onSkill={(id) => select({ plan: id })}
-        onLosses={() => setLayers((l) => ({ ...l, losses: true }))}
+        onLosses={() => changeLayers({ losses: true })}
       />
     )
   }
@@ -345,7 +361,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
         hint={hint}
         clutch={clutch} onClutch={startClutch}
         placed={{ ally: shown.marks.filter((m) => m.kind === 'ally').length, enemy: shown.marks.filter((m) => m.kind === 'enemy').length }}
-        layers={layers} onLayers={(change) => setLayers((l) => ({ ...l, ...change }))}
+        layers={layers} onLayers={changeLayers}
         hints={hints} onHints={setHints}
         borders={borders} onBorders={setBorders}
       >
@@ -368,7 +384,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
       ) : (
         <section className="panel">
           {loss !== null && round !== null && (
-            <RoundStrip rounds={loss.rounds} round={round} deathId={death?.id ?? null} onRound={openRound} onDeath={setDeathId} />
+            <RoundStrip rounds={loss.rounds} round={round} deathId={death?.id ?? null} onRound={openRound} onDeath={setDeathId} onClose={closeLosses} />
           )}
           <SandboxMap
             map={map} reach={reach} sky={sky} round={round} death={death} onDeath={setDeathId} showNames={layers.names} showBorders={borders} view={view}

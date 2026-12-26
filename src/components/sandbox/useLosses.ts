@@ -20,7 +20,7 @@ export interface Losses {
   readonly pick: (match: Match | null) => void
 }
 
-/** The lost matches layer. Nothing is loaded while it is off. `onSide` gets the side that went worst in a match. */
+/** The lost matches layer. Nothing is loaded while it is off. `onSide` gets the side of the first lost round, which opens with the match. */
 export function useLosses(on: boolean, map: MapTactics | null, mapId: string, onSide: (side: Side) => void): Losses {
   const [data, setData] = useState<{ readonly file: LossesFile; readonly matches: readonly Match[] } | null>(null)
   const [teamId, setTeamId] = useState('79')
@@ -52,7 +52,7 @@ export function useLosses(on: boolean, map: MapTactics | null, mapId: string, on
   const reading = ready === null && map?.id === match?.map ? match : null
   const onRead = useEffectEvent((read: Loss) => {
     setLoss(read)
-    onSide(sideOf(data!.file, read))
+    onSide(read.rounds.find((r) => !r.won)?.side ?? sideOf(data!.file, read))
   })
   useEffect(() => {
     if (reading === null || map === null) return

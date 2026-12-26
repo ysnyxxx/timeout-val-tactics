@@ -7,16 +7,14 @@ const KEY = 'timeout-sandbox-1'
 /** The first version kept one drawing for each lost map and side, such as "2843069-pearl-attack". */
 const OLD_KEY = 'timeout-losses-1'
 
-/** What the Sandbox remembers between visits. There is one board for each map. */
+/** What the Sandbox remembers between visits. There is one board for each map. Lost matches always start off, so they are not saved. */
 export interface SavedSandbox {
   readonly mapId: string
   readonly side: Side
-  /** The lost matches layer is on. */
-  readonly losses: boolean
   readonly boards: Readonly<Record<string, Board>>
 }
 
-const START: SavedSandbox = { mapId: 'ascent', side: 'attack', losses: false, boards: {} }
+const START: SavedSandbox = { mapId: 'ascent', side: 'attack', boards: {} }
 
 /** Drawings of the first version, put together on one board for each map. */
 export function readOld(text: string | null): Readonly<Record<string, Board>> {
@@ -34,11 +32,10 @@ export function readOld(text: string | null): Readonly<Record<string, Board>> {
 export function readSandbox(text: string | null): SavedSandbox | null {
   const checked = readSaved(text)
   if (text === null || checked === null) return null
-  const { mapId, side, losses } = JSON.parse(text) as Record<string, unknown>
+  const { mapId, side } = JSON.parse(text) as Record<string, unknown>
   return {
     mapId: typeof mapId === 'string' && MAP_IDS.includes(mapId) ? mapId : START.mapId,
     side: side === 'defense' ? 'defense' : 'attack',
-    losses: losses === true,
     boards: checked.boards,
   }
 }
