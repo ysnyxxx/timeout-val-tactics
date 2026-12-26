@@ -166,7 +166,8 @@ def roster(t, five, gs):
         players.append({"name": player_name[p], "agents": [a for a, _ in picks.most_common(3)]})
     return {
         "players": sorted(players, key=lambda x: x["name"].lower()),
-        "played": len(gs), "won": sum(g["winner_team_id"] == t for g in gs),
+        # Wins of one or two maps would tell how a match ended, which is the match data itself.
+        "played": len(gs), "won": sum(g["winner_team_id"] == t for g in gs) if clear else None,
         "from": gs[0]["started_at"][:7], "to": gs[-1]["started_at"][:7],
         "maps": record(gs, t, lambda g: g["map"].lower(), clear),
         "opponents": named(record(gs, t, lambda g: opponent(g, t), clear)),
@@ -185,7 +186,7 @@ for t, kind in chosen.items():
     latest = frozenset(lineup[gs[-1]["game_id"], t])
     for five, x in zip(by_five, rosters):
         x["latest"] = five == latest
-    rosters.sort(key=lambda x: (-x["played"], -x["won"], x["to"]))
+    rosters.sort(key=lambda x: (-x["played"], -(x["won"] or 0), x["to"]))
 
     maps = []
     for m in {g["map"].lower() for g in gs}:

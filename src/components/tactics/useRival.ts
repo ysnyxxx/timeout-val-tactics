@@ -79,7 +79,7 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
 
   const data = loaded?.data ?? null
   // The most used roster, unless the user picked something else.
-  const matches = match.of === teamKey ? match.id : (data?.comps.length ?? 0) > 0 ? 'comp-0' : 'all'
+  const matches = match.of === teamKey ? match.id : (data?.comps.length ?? 0) > 0 ? 'comp-0' : 'once-0'
   const slice = useMemo(() => (data === null ? null : sliceOf(data, matches)), [data, matches])
   const window = phase === null ? null : phase === 'mid' ? mid : (PHASE_WINDOWS[phase]?.[0] ?? null)
   const full = useMemo((): ScoutFilter => ({ ...filter, side, window }), [filter, side, window])
@@ -136,16 +136,19 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
   )
 
   // Where they stand: this team, or all pro teams when none is picked.
-  const roster = matches.startsWith('comp-') ? (data?.comps[Number(matches.slice(5))]?.agents ?? null) : null
-  const positions = team === null ? map.proPlay.positions : (loaded?.play[roster?.join() ?? 'all'] ?? null)
+  const [kind, number] = matches.split('-')
+  const roster = (kind === 'comp' ? data?.comps[Number(number)]?.agents : kind === 'once' ? data?.once[Number(number)] : null) ?? null
+  /** This roster was used on one map, so its agents are counted on all maps of the team. */
+  const isOnce = kind === 'once'
+  const positions = team === null ? map.proPlay.positions : (loaded?.play[kind === 'comp' && roster !== null ? roster.join() : 'all'] ?? null)
   const pinsIn = (p: Phase): readonly EnemyPin[] => (roster === null ? placePins(positions, side, p) : rosterPins(positions, roster, side, p))
   const placesIn = (p: Phase) => (positions === null ? NONE : enemySpots({ positions }, side === 'attack' ? 'defense' : 'attack', p))
 
   return {
     rivals, ours, mine, team, swapped, side, data, slice, failed, matches, filter, full, window, mid, setMid,
     spotsIn, allSpots, clearSpots, pins, cells, goals, everyGoal, goalWindow, goalKinds, isPicked, found, insight, plan, placesIn, pinsIn,
-    /** The five agents shown, or null when line-ups are mixed. */
-    roster,
+    /** The five agents shown, or null when a patch is picked. */
+    roster, isOnce,
     /** Where each of their agents usually is. */
     agentsIn: (p: Phase) => positions?.[side][p]?.agents ?? NO_AGENTS,
     roundsIn: (p: Phase) => positions?.[side][p]?.rounds ?? 0,

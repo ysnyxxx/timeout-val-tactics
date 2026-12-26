@@ -1,36 +1,36 @@
 import { agentName } from '../../data/tactics.ts'
-import { GameIcon } from '../common/GameIcons.tsx'
+import { WINS_HIDDEN } from '../common/sampleText.ts'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { Rival } from './useRival.ts'
 
-const record = ({ maps, won }: { readonly maps: number; readonly won: number | null }) => `${maps} maps${won === null ? '' : `, won ${won}`}`
-
-/** Which five agents of the team to look at. The most used one is picked first. */
+/** Every roster the team used on this map, most used first. The first one is picked at the start. */
 export function RosterPicker({ rival, mapName }: { readonly rival: Rival; readonly mapName: string }) {
-  const { data, matches, setMatches } = rival
+  const { data, slice, side, roster, matches, setMatches, isOnce } = rival
   if (data === null) return null
-  // One roster on every map: all maps together would be the same thing.
-  const always = data.comps[0]?.data.maps === data.all.maps
+  const rosters = [
+    ...data.comps.map(({ agents, data: { maps, won } }, i) => ({ id: `comp-${i}`, agents, record: `${maps} maps${won === null ? '' : `, won ${won}`}` })),
+    ...data.once.map((agents, i) => ({ id: `once-${i}`, agents, record: '1 map' })),
+  ]
+  const unseen = isOnce ? roster!.filter((id) => !slice!.uses.some((u) => u[0] === side && u[2] === id)) : []
+  // Where they stood in one match would tell about that match, so the data has no place for them.
+  const unplaced = isOnce ? roster!.filter((id) => !data.comps.some((c) => c.agents.includes(id)) && data.once.filter((five) => five.includes(id)).length === 1) : []
+  // With one map each, no roster is used the most.
+  const tag = rosters.length === 1 ? 'Only roster' : data.comps.length > 0 ? 'Most used' : null
   return (
     <>
       <div className="tac-rival__rosters" role="group" aria-label="Roster">
-        {data.comps.map((c, i) => (
+        {rosters.map(({ id, agents, record }, i) => (
           <button
-            key={c.agents.join()} aria-pressed={matches === `comp-${i}`} onClick={() => setMatches(`comp-${i}`)}
-            aria-label={`${c.agents.map(agentName).join(', ')}, ${record(c.data)}${i === 0 ? ', most used' : ''}`}
+            key={id} aria-pressed={matches === id} onClick={() => setMatches(id)}
+            aria-label={`${agents.map(agentName).join(', ')}, ${record}${i === 0 && tag !== null ? `, ${tag.toLowerCase()}` : ''}`}
           >
-            <span className="tac-lineup__agents">{c.agents.map((a) => <AgentPortrait key={a} agent={a} size={26} />)}</span>
-            <span className="tac-rival__record">{i === 0 && <em className="team-tag">{always ? 'Only roster' : 'Most used'}</em>} {record(c.data)}</span>
+            <span className="tac-lineup__agents">{agents.map((a) => <AgentPortrait key={a} agent={a} size={26} />)}</span>
+            <span className="tac-rival__record">{i === 0 && tag !== null && <em className="team-tag">{tag}</em>} {record}</span>
           </button>
         ))}
-        {!always && (
-          <button aria-pressed={matches === 'all'} onClick={() => setMatches('all')}>
-            <span className="with-badge"><GameIcon name="combo" size={16} /> All rosters mixed</span> <span>{record(data.all)}</span>
-          </button>
-        )}
       </div>
-      {data.comps.length === 0 && <p className="tac-dim">They never used the same five agents twice on {mapName}, so this mixes all their rosters.</p>}
-      {data.comps.length > 0 && matches === 'all' && <p className="tac-dim">This mixes rosters, so agents can change from phase to phase.</p>}
+      {rosters.some((r) => !r.record.includes('won')) && <p className="tac-dim">{WINS_HIDDEN}</p>}
+      {isOnce && <p className="tac-dim">One map is too little to judge. So this shows what these five agents do on all {data.all.maps} of the team&apos;s {mapName} maps.{unseen.length > 0 && ` Too few rounds to show skills for ${unseen.map(agentName).join(', ')}.`}{unplaced.length > 0 && ` Not placed on the map, because the team used them there only once: ${unplaced.map(agentName).join(', ')}.`}</p>}
     </>
   )
 }

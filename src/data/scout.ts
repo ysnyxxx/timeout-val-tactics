@@ -61,6 +61,8 @@ export interface TeamMapScout {
   readonly patches: readonly { readonly from: string; readonly to: string; readonly data: Slice }[]
   /** Line-ups used on 2 or more maps, most used first. */
   readonly comps: readonly { readonly agents: readonly string[]; readonly data: Slice }[]
+  /** Line-ups used on one map, newest first. Only the agents, since counts of one map would be the story of one match. */
+  readonly once: readonly (readonly string[])[]
 }
 
 export interface TeamScout {
@@ -68,10 +70,26 @@ export interface TeamScout {
   readonly maps: Readonly<Record<string, TeamMapScout>>
 }
 
-/** The matches to count: 'all', 'patch-0' or 'comp-0'. */
+/** What these agents do on all maps of the team, whatever the other agents were. Without wins, which belong to other line-ups too. */
+function onlyAgents(slice: Slice, agents: readonly string[]): Slice {
+  const has = (row: { readonly 2: string }) => agents.includes(row[2])
+  const noWins = (rows: readonly Row[]) => rows.map((r) => r.with(2, null as unknown as number))
+  const guns = slice.guns.filter((g) => agents.includes(g[3]))
+  const gunCells: Record<string, readonly Row[]> = {}
+  for (const g of guns) gunCells[`${g[0]}-${g[1]}`] = [...(gunCells[`${g[0]}-${g[1]}`] ?? []), ...g[11]]
+  return {
+    ...slice, won: null, gunCells,
+    agents: slice.agents.filter(has).map((a) => [a[0], a[1], a[2], a[3], null] as const),
+    uses: slice.uses.filter(has).map((u) => [u[0], u[1], u[2], u[3], u[4], noWins(u[5]), u[6], u[7]] as const),
+    guns: guns.map((g) => [g[0], g[1], g[2], g[3], g[4], null, g[6], g[7], g[8], g[9], noWins(g[10]), g[11]] as const),
+  }
+}
+
+/** The matches to count: 'patch-0', 'comp-0', or 'once-0' for a line-up used on one map. */
 export function sliceOf(data: TeamMapScout, matches: string): Slice {
   const [kind, i] = matches.split('-')
-  return kind === 'patch' ? data.patches[Number(i)]!.data : kind === 'comp' ? data.comps[Number(i)]!.data : data.all
+  if (kind === 'once') return onlyAgents(data.all, data.once[Number(i)]!)
+  return kind === 'patch' ? data.patches[Number(i)]!.data : data.comps[Number(i)]!.data
 }
 
 export const SCOUT_TEAMS = index as unknown as readonly ScoutTeam[]

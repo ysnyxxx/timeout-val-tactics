@@ -14,7 +14,7 @@ how often at least one living player of the side is at the place, with every
 round counting the same. An agent's "pct" is how often that agent is there
 while alive, in rounds where it was picked. "agents" lists the places each
 agent is at most, out of all places. The same is counted for each team
-on the Scout screen, and for each of its line-ups there. A line-up also has the
+on the Scout screen, and for each of its line-ups there. Those also have the
 point where each agent stands in its top place, so the app can show the same
 five agents in every phase.
 
@@ -236,7 +236,7 @@ def busiest(cells):
 PHASES = ("setup", "start", "mid", "late", "postplant", "clutch", "overtime", "rush", "firstblood")
 
 
-def summary(tally, min_rounds, min_agent_rounds, min_agent_series, comp=False):
+def summary(tally, min_rounds, min_agent_rounds, min_agent_series, comp=False, pins=False):
     """side -> phase -> {rounds, places, agents}, clearest places first. `comp` is one line-up of one team."""
     positions = {}
     for side, label in (("attacker", "attack"), ("defender", "defense")):
@@ -256,7 +256,8 @@ def summary(tally, min_rounds, min_agent_rounds, min_agent_series, comp=False):
             for a, rounds in sorted(known_agents.items()):
                 top = sorted(((-round(100 * tally.agent_there[side, phase, name, a] / rounds), name) for name in areas.names))
                 usual[a] = {"n": round(rounds), "places": [[name, -pct] for pct, name in top[:AGENT_PLACES] if -pct >= MIN_AGENT_PCT]}
-                if comp and usual[a]["places"]:
+                # An agent the team used in one match gets no standing point: it would tell about that match.
+                if pins and usual[a]["places"] and (comp or len(tally.agent_series[side, phase, a]) >= MIN_COMP_SERIES):
                     usual[a]["pos"] = busiest(tally.agent_bins[side, phase, top[0][1], a])
             for name in areas.names:
                 share = 100 * tally.there[side, phase, name] / n
@@ -277,5 +278,5 @@ def save(data, path):
 
 save({"map": MAP, "maps": len(games), "lineups": lineups, "rosters": rosters,
       "positions": summary(everyone, MIN_ROUNDS, MIN_AGENT_ROUNDS, MIN_AGENT_SERIES)}, OUT)
-save({t: {k: summary(v, MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS, 1) if k == "all" else summary(v, MIN_COMP_ROUNDS, MIN_COMP_ROUNDS, 1, comp=True) for k, v in by.items()} for t, by in sorted(scouted.items())}, TEAMS_OUT)
+save({t: {k: summary(v, MIN_TEAM_ROUNDS, MIN_TEAM_AGENT_ROUNDS, 1, pins=True) if k == "all" else summary(v, MIN_COMP_ROUNDS, MIN_COMP_ROUNDS, 1, comp=True, pins=True) for k, v in by.items()} for t, by in sorted(scouted.items())}, TEAMS_OUT)
 print(MAP, len(games), "maps", len(lineups), "line-ups", len(scouted), "teams", dict(everyone.total))

@@ -61,6 +61,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | See where a skill goes when you pick it, not only where the player stood. | ✅ Built as our estimate, for Omen's smokes, thrown skills, flashes and straight skills. Recon arrows, drones and other skills with no known end show only where the player stands. Skills placed on the map screen, such as Clove's smokes, are not in the data. |
 | Each skill line shows the team, the player and the agent at one end, and the skill icon at the other. No "?". | ✅ Built. A line needs 3 or more rounds. Lines that would cross or cover another are left off the map until you point at them in the list. |
 | Only what happens in the picked part of the round. | ✅ Built. When a skill is not used there, a button goes to the part where it is. |
+| Every roster the team used on the map is in the list. | ✅ Built, most used first. A roster used once has too little data, so it shows what those five agents do on all the team's maps there. |
 | "What stands out" follows the picked skill. | ✅ Built |
 | Who holds the Operator or Odin, how often, where and when. | ✅ Built. Guns picked up during a round are not in the data. |
 | Filter by team, map, player, agent, line-up, patch, side, weapon and skill. | ✅ Built. Patch and line-up are one list, so pick one of them at a time. |

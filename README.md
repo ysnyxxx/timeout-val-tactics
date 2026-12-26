@@ -44,18 +44,18 @@ does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 | --- | --- |
 | Where abilities are used, traps first | Heatmap and spot list: Traps, Recon, Smokes, Stall, Flashes |
 | Operator and Odin: who, how often, where, when | Has it, has it when they can pay, wins with and without, changes hands, usual place and "far forward" for each part of the round |
-| Rosters | A team opens on its most used five agents, and the same five show in every phase. Click an enemy on the map, or use the panel, to pick another roster or mix them all |
+| Rosters | A team opens on its most used five agents, and the same five show in every phase. Click an enemy on the map, or use the panel, to pick any other roster they used on that map. A roster used once has too little data, so it shows what those five agents do on all the team's maps there |
 | Filters | Team, map, side, player, agent, skill, weapon, time in the round, and patch or line-up |
 | Density and hard numbers | Light to dark heat, red for the enemy and green for Cloud9, plus `47/69` on the map |
 | Evidence | Every card shows rounds out of rounds and a Good data / Some data / Few rounds label |
 | Anti-strats | "What Cloud9 can do": a pro spot that aims at the trap or Operator, opened on the tactics map, and the sites where they win fewest rounds after a plant |
 | Self-scouting | Pick **Cloud9** or **Cloud9 GC** to see what others can read in us |
 
-Two examples from the data, with **All rosters mixed**:
+Two examples from the data:
 
-- **Leviatán, Haven defense:** tex places Cypher's Trapwire from C Garage in **47 of 69 rounds (68%)**.
-- **G2, Lotus defense:** JAWGEMO holds the Operator at A Main in **9 of 27 rounds (33%)** in the first 20 s,
-  and in **0 of 21** at 20-40 s.
+- **Leviatán, Haven defense, most used roster:** tex places Cypher's Trapwire from C Garage in **44 of 60 rounds (73%)**.
+- **G2, Lotus defense, second roster (5 maps):** JAWGEMO holds the Operator at A Main in **6 of 20 rounds (30%)** in the first 20 s,
+  and in **0 of 16** at 20-40 s.
 
 How it is counted (`scripts/build_scout.py`):
 
@@ -100,7 +100,8 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 
 - Real matches from the hackathon's GRID data. Maps that GRID marks as not valid are left out.
 - Wins count maps, not matches. A roster is the five players on the server, so one stand-in makes a new roster.
-- A team needs 4 or more maps. A roster with 1 or 2 maps lists where it played without splitting the wins.
+- A team needs 4 or more maps. A roster with 1 or 2 maps lists where it played, but not its wins. They would give away how a match
+  ended, which is the licensed match data. The app says so wherever it hides wins.
 - League dates are the first and last match day in the data, in UTC.
 - Only totals are in the app: no match list, scores or match dates.
 

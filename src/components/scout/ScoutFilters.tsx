@@ -8,7 +8,7 @@ import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 interface ScoutFiltersProps {
   readonly data: TeamMapScout
   readonly slice: Slice
-  /** 'all', 'patch-0' or 'comp-0'. */
+  /** 'patch-0', 'comp-0' or 'once-0'. */
   readonly matches: string
   readonly onMatches: (id: string) => void
   readonly filter: ScoutFilter
@@ -111,17 +111,17 @@ export function MatchFilter({ data, matches, onMatches }: Pick<ScoutFiltersProps
     <section className="panel__section">
       <h3 className="panel__title">Patch or line-up</h3>
       <select className="scout-select" aria-label="Patch or line-up" value={matches} onChange={(event) => onMatches(event.target.value)}>
-        <option value="all">All {data.all.maps} maps</option>
         {data.patches.length > 0 && (
           <optgroup label="Patch">
             {data.patches.map((p, i) => <option key={p.from} value={`patch-${i}`}>{p.from} to {p.to} ({p.data.maps} maps)</option>)}
           </optgroup>
         )}
-        {data.comps.length > 0 && (
+        {data.comps.length + data.once.length > 0 && (
           <optgroup label="Line-up">
             {data.comps.map((c, i) => (
               <option key={c.agents.join()} value={`comp-${i}`}>{c.agents.map(agentName).join(', ')} ({c.data.maps} maps)</option>
             ))}
+            {data.once.map((agents, i) => <option key={agents.join()} value={`once-${i}`}>{agents.map(agentName).join(', ')} (1 map)</option>)}
           </optgroup>
         )}
       </select>

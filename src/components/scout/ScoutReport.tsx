@@ -76,7 +76,12 @@ export function IdeaList({ ideas, onOpen }: { readonly ideas: readonly Idea[]; r
 const MIN_HOLDER = 5
 
 /** Who has the gun, when they get it and where they stand as the round goes on. */
-export function GunPanel({ report, data }: { readonly report: GunReport; readonly data: TeamMapScout }) {
+export function GunPanel({ report, data, allRosters }: {
+  readonly report: GunReport
+  readonly data: TeamMapScout
+  /** The team's numbers are from every roster, not only the one picked. */
+  readonly allRosters: boolean
+}) {
   const name = gunName(report.gun)
   const price = GUNS.find((g) => g.id === report.gun)!.price
   const without = report.rounds - report.had
@@ -85,13 +90,13 @@ export function GunPanel({ report, data }: { readonly report: GunReport; readonl
     [`Has the ${name}`, pctText(report.had, report.rounds), `${report.had} of ${report.rounds} rounds`],
     ['Has it when they can pay', pctText(report.hadWhenPaying, report.couldPay), `${report.hadWhenPaying} of ${report.couldPay} rounds with ${price} credits or the gun`],
     ['Wins with it', ...(report.wins === null
-      ? ['-', 'Insufficient data'] as const
+      ? ['-', 'Hidden because of the match data license'] as const
       : [pctText(report.wins.withGun, report.had), `${report.wins.withGun} of ${report.had} rounds. Without: ${pctText(report.wins.all - report.wins.withGun, without)}`] as const)],
     ['Changes hands', report.carried === 0 ? '-' : pctText(report.newHolder, report.carried), report.carried === 0 ? 'Not enough rounds' : `New holder ${report.newHolder} of ${report.carried} times`],
   ]
   return (
     <section>
-      <h3 className="panel__title">{name} in numbers</h3>
+      <h3 className="panel__title">{name} in numbers{allRosters && ', from every roster'}</h3>
       <dl className="scout-stats">
         {stats.map(([label, value, note]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd><dd className="tac-dim">{note}</dd></div>

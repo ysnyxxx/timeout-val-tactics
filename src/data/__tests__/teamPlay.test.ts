@@ -14,7 +14,7 @@ it.each(maps.map((m) => [m.name, m] as const))('%s has places for every scouted 
   expect(Object.keys(play).sort()).toEqual(teams.map((t) => t.id).sort())
   const names = new Set(map.places.map((p) => p.name))
   for (const team of teams) {
-    const { comps } = (await loadScout(team.id)).maps[map.id]!
+    const { comps, once } = (await loadScout(team.id)).maps[map.id]!
     // The app looks a roster up by its agents, so both files must agree.
     expect(Object.keys(play[team.id]!).sort()).toEqual(['all', ...comps.map((c) => c.agents.join())].sort())
     for (const [roster, positions] of Object.entries(play[team.id]!)) {
@@ -34,6 +34,11 @@ it.each(maps.map((m) => [m.name, m] as const))('%s has places for every scouted 
           expect(spot.agents.every((a) => a.agent in AGENT_SKILLS && a.pct <= 100)).toBe(true)
         }
       }
+    }
+    // Where an agent stood in one match is match data, so an agent used on one map has no place of its own.
+    const usedOnce = (agent: string) => !comps.some((c) => c.agents.includes(agent)) && once.filter((five) => five.includes(agent)).length < 2
+    for (const phase of Object.values(play[team.id]!['all']!).flatMap((side) => Object.values(side))) {
+      expect(Object.entries(phase.agents).filter(([agent, { pos }]) => pos !== undefined && usedOnce(agent)), team.name).toEqual([])
     }
     // The point of picking a roster: the same five agents, from the buy to the middle of the round.
     for (const { agents } of comps) {

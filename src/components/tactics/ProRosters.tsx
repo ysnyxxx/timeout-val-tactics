@@ -8,6 +8,7 @@ import { isCloud9, LEAGUES, monthText } from '../../data/teams.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { MoreButton } from '../common/MoreButton.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
+import { WINS_HIDDEN } from '../common/sampleText.ts'
 import { TeamSelect } from '../common/TeamSelect.tsx'
 import { SORT_ICONS, TeamTagIcon } from '../teams/TeamIcons.tsx'
 import { SampleTag, WinRate } from '../teams/WinRate.tsx'
@@ -88,7 +89,7 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
                 </span>
                 <span className="tac-lineup__agents">{r.agents.map((id) => <AgentPortrait key={id} agent={id} size={32} />)}</span>
                 <span className="tac-pro-rosters__team">
-                  <span><WinRate played={r.played} won={r.won ?? 0} /> <SampleTag played={r.played} /></span>
+                  <span>{r.won === null ? `${r.played} maps, wins hidden` : <><WinRate played={r.played} won={r.won} /> <SampleTag played={r.played} /></>}</span>
                   <span className="tac-dim">{monthText(r.to)}</span>
                 </span>
               </button>
@@ -99,7 +100,7 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
       {found.length > SHOWN && (
         <MoreButton open={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${found.length} rosters`}</MoreButton>
       )}
-      <p className="tac-source">Rosters a team played 2 or more times on {mapName}. Data: GRID.</p>
+      <p className="tac-source">Rosters a team played 2 or more times on {mapName}. {WINS_HIDDEN} Data: GRID.</p>
     </section>
   )
 }

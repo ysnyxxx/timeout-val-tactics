@@ -39,7 +39,8 @@ export interface TeamPlayer {
 export interface Roster {
   readonly players: readonly TeamPlayer[]
   readonly played: number
-  readonly won: number
+  /** Null under 3 maps, since it would tell how a match ended. */
+  readonly won: number | null
   readonly from: string
   readonly to: string
   /** Played the team's last map in the data. */
@@ -194,9 +195,10 @@ export type RosterSort = 'used' | 'rate' | 'recent'
 
 export function sortRosters(rosters: readonly Roster[], sort: RosterSort): readonly Roster[] {
   // Low samples come last, so a 1-0 roster is not the best one.
+  const rate = (r: Roster) => (r.won ?? 0) / r.played
   const few = (r: Roster) => Number(r.played < LOW_SAMPLE_THRESHOLD)
   return [...rosters].sort((a, b) => (
-    sort === 'rate' ? few(a) - few(b) || b.won / b.played - a.won / a.played
+    sort === 'rate' ? few(a) - few(b) || rate(b) - rate(a)
       : sort === 'recent' ? Number(b.latest) - Number(a.latest) || b.to.localeCompare(a.to)
         : 0
   ) || b.played - a.played)

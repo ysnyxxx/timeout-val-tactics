@@ -4,6 +4,7 @@ import { agentName } from '../../data/tactics.ts'
 import type { Roster, RosterSort, Tally, Team, TeamsFile } from '../../data/teams.ts'
 import { daysText, mapName, monthsText, sortRosters } from '../../data/teams.ts'
 import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
+import { WINS_HIDDEN } from '../common/sampleText.ts'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 import { SORT_ICONS } from './TeamIcons.tsx'
@@ -31,6 +32,7 @@ export function TeamRosters({ team, leagues }: { readonly team: Team; readonly l
       {sort === 'rate' && rosters.some((r) => r.played < LOW_SAMPLE_THRESHOLD) && (
         <p className="tac-dim team__hint">Rosters with under {LOW_SAMPLE_THRESHOLD} maps come last.</p>
       )}
+      {rosters.some((r) => r.won === null) && <p className="tac-dim team__hint">{WINS_HIDDEN}</p>}
       <div className="team__rosters">
         {rosters.map((roster, i) => (
           <details key={`${sort} ${roster.players.map((p) => p.name).join()}`} open={i === 0}>
@@ -45,7 +47,9 @@ export function TeamRosters({ team, leagues }: { readonly team: Team; readonly l
                 Used on {roster.played} of {team.played} maps, {monthsText(roster.from, roster.to)}
               </span>
               <span className="roster__rate">
-                <WinRate {...roster} /> <span className="tac-dim">· {roster.won} won, {roster.played - roster.won} lost</span>
+                {roster.won === null ? <span className="tac-dim">Wins hidden</span> : (
+                  <><WinRate played={roster.played} won={roster.won} /> <span className="tac-dim">· {roster.won} won, {roster.played - roster.won} lost</span></>
+                )}
               </span>
             </summary>
             <RosterDetail roster={roster} leagues={leagues} />
@@ -75,7 +79,6 @@ function RosterDetail({ roster, leagues }: { readonly roster: Roster; readonly l
         <Records title="Played against" rows={roster.opponents} badges name={(id) => roster.opponents.find((o) => o.id === id)!.name} />
         <Records title="Leagues" rows={roster.leagues} name={(id) => leagues[id]!.name} hint={(id) => daysText(leagues[id]!)} />
       </div>
-      {roster.maps[0]!.won === null && <p className="tac-dim team__hint">Too few maps to split the wins.</p>}
     </div>
   )
 }

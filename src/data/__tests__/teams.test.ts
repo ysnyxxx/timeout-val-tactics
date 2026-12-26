@@ -29,7 +29,8 @@ describe('shipped team data', () => {
 
   it('lists every roster of a team, most used first, and each one adds up', () => {
     for (const t of file.teams) {
-      expect(sum(t.rosters), t.name).toEqual({ played: t.played, won: t.won })
+      expect(sum(t.rosters).played, t.name).toBe(t.played)
+      expect(sum(t.rosters).won, t.name).toBeLessThanOrEqual(t.won)
       expect(t.rosters.filter((r) => r.latest), t.name).toHaveLength(1)
       expect(t.rosters[0]!.played, t.name).toBe(Math.max(...t.rosters.map((r) => r.played)))
       expect(new Set(t.rosters.map((r) => r.players.map((p) => p.name).join())).size, t.name).toBe(t.rosters.length)
@@ -43,8 +44,9 @@ describe('shipped team data', () => {
     }
   })
 
-  it('does not split the wins of a roster with one or two maps, which would spell out a match', () => {
+  it('does not tell the wins of a roster with one or two maps, which would spell out a match', () => {
     for (const r of file.teams.flatMap((t) => t.rosters).filter((x) => x.played < 3)) {
+      expect(r.won).toBeNull()
       expect([...r.maps, ...r.opponents, ...r.leagues].every((x) => x.won === null)).toBe(true)
     }
   })
@@ -93,7 +95,7 @@ describe('team list', () => {
       expect(sortRosters(t.rosters, 'used')).toEqual(t.rosters)
       expect(sortRosters(t.rosters, 'recent')[0]!.latest, t.name).toBe(true)
     }
-    const rates = sortRosters(file.teams.find((t) => t.name === 'Fusion')!.rosters, 'rate').filter((r) => r.played >= 8).map((r) => r.won / r.played)
+    const rates = sortRosters(file.teams.find((t) => t.name === 'Fusion')!.rosters, 'rate').filter((r) => r.played >= 8).map((r) => r.won! / r.played)
     expect([...rates].sort((a, b) => b - a)).toEqual(rates)
   })
 

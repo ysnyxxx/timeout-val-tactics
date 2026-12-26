@@ -338,7 +338,7 @@ for MAP, path in EXTRACTS.items():
         whole = slices[t, "all"]
         names = sorted({k[1] for k in whole.agent})
         last = {p["name"] for r in teams[t]["rosters"] if r.get("latest") for p in r["players"]}
-        rows = {"players": names, "current": [i for i, n in enumerate(names) if n in last], "places": names_of_places, "all": compact(whole, names_of_places, names), "patches": [], "comps": []}
+        rows = {"players": names, "current": [i for i, n in enumerate(names) if n in last], "places": names_of_places, "all": compact(whole, names_of_places, names), "patches": [], "comps": [], "once": []}
         last_used = {}
         for (tt, k), s in slices.items():
             if tt != t or k == "all":
@@ -353,6 +353,10 @@ for MAP, path in EXTRACTS.items():
         # Most used first, and the newest of two used as often.
         rows["comps"].sort(key=lambda c: last_used[tuple(c["agents"])], reverse=True)
         rows["comps"].sort(key=lambda c: -c["data"]["maps"])
+        # Rosters used on one map: only which agents, newest first. Counts of one map would be the story of one match.
+        times = collections.Counter(lineup[t, g] for g in team_games[t] if len(lineup[t, g]) == 5)
+        newest = sorted(team_games[t], key=lambda g: games[g]["started_at"], reverse=True)
+        rows["once"] = [list(lineup[t, g]) for g in newest if times.get(lineup[t, g]) == 1]
         out[t][MAP] = rows
     print(MAP, len(rounds), "maps", sum(k[1] == "all" for k in slices), "teams", flush=True)
 

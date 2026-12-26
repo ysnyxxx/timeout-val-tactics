@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ScoutFilter, TeamScout } from '../scout.ts'
 import {
-  agentRounds, evidence, pctText, groupOf, gunReport, GUNS, heatCells, ideas, insights, isOwnTeam, loadScout, SCOUT_TEAMS, share, spotCounts,
+  agentRounds, evidence, pctText, groupOf, gunReport, GUNS, heatCells, ideas, insights, isOwnTeam, loadScout, SCOUT_TEAMS, share, sliceOf, spotCounts,
   spotPoint, spotsAimedAt, sureShare,
 } from '../scout.ts'
 import { bestWindow, goalKind, skillGoals } from '../skillGoals.ts'
@@ -80,9 +80,26 @@ describe('shipped scouting data', () => {
 
 it('lists the rosters of a team with the most used one first', () => {
   for (const file of files) {
-    for (const { comps } of Object.values(file.maps)) {
+    for (const { all, comps, once } of Object.values(file.maps)) {
       expect(comps.map((c) => c.data.maps)).toEqual(comps.map((c) => c.data.maps).sort((a, b) => b - a))
       for (const c of comps) expect(new Set(c.agents).size).toBe(5)
+      // Every map the team played belongs to one roster in the list.
+      expect(comps.reduce((n, c) => n + c.data.maps, 0) + once.length).toBe(all.maps)
+      expect(new Set([...comps.map((c) => c.agents), ...once].map(String)).size).toBe(comps.length + once.length)
+    }
+  }
+})
+
+it('shows a roster used once by its agents on all maps, and never the wins', () => {
+  for (const file of files) {
+    for (const data of Object.values(file.maps)) {
+      data.once.forEach((agents, i) => {
+        const slice = sliceOf(data, `once-${i}`)
+        expect(slice.won).toBeNull()
+        expect(slice.agents.length).toBeGreaterThan(0)
+        expect([...slice.agents.map((a) => a[2]), ...slice.uses.map((u) => u[2]), ...slice.guns.map((g) => g[3])].every((a) => agents.includes(a))).toBe(true)
+        expect([...slice.agents.map((a) => a[4]), ...slice.guns.map((g) => g[5]), ...slice.uses.flatMap((u) => u[5].map((s) => s[2]))].every((w) => w === null)).toBe(true)
+      })
     }
   }
 })
