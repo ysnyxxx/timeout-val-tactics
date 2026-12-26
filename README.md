@@ -226,8 +226,8 @@ Where the map, icons and sample data come from:
 - **Team logos** are the team sprays from VALORANT, copied from the [official wiki](https://wiki.playvalorant.com/en-us/).
   They cover all 21 VCT teams and the Game Changers teams of the same organisations. They are trademarks of the teams, and
   **we have no permission from the teams**. All other teams show a badge drawn by this app: a shield with a short name and a color.
-  Turn off **Real team logos** in Teams, or **Team logos** under **Show** on the map, to use the drawn badges everywhere. Do that
-  before you record the hackathon video, whose rules forbid third-party trademarks without permission.
+  So the logos are **off** at the start, and every team shows a drawn badge. **Real team logos** in Teams, or **Team logos** under
+  **Show** on the map, turns them on. Keep them off in the hackathon video, whose rules forbid third-party trademarks without permission.
 - **Scout, Agent tactics and Teams** use totals counted from the hackathon's GRID data.
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.

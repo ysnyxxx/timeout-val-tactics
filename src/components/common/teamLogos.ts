@@ -11,11 +11,12 @@ export function teamLogo(name: string): string | null {
 }
 
 const KEY = 'timeout-logos'
-let on = true
+// Off at the start: the teams have not given permission to show their logos.
+let on = false
 try {
-  on = localStorage.getItem(KEY) !== 'off'
+  on = localStorage.getItem(KEY) === 'on'
 } catch {
-  /* Not saved, so logos show. */
+  /* Not saved, so the drawn badges show. */
 }
 const listeners = new Set<() => void>()
 
@@ -39,4 +40,4 @@ const subscribe = (listener: () => void) => {
 /** Whether teams show their real logo. One switch for every badge on every screen, kept in this browser. */
 export const useLogos = () => [useSyncExternalStore(subscribe, () => on), setLogos] as const
 
-export const LOGOS_ABOUT = 'Real team logos. Off shows our own drawn badges, for a video or anywhere you may not show logos.'
+export const LOGOS_ABOUT = 'Real team logos. Keep them off in a video, or anywhere you may not show logos. Off shows our own drawn badges.'
