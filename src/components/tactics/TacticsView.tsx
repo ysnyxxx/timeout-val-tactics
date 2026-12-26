@@ -26,6 +26,7 @@ import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
 import { fromText } from '../common/sampleText.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { GoalCaption, GoalElsewhere, GoalKey } from '../scout/SkillGoals.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { BORDERS_ABOUT, useBorders, useHints } from '../common/hint.ts'
 import { LOGOS_ABOUT, useLogos } from '../common/teamLogos.ts'
@@ -279,7 +280,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const [hoveredEnemy, setHoveredEnemy] = useState<string | null>(null)
   /** An enemy on the map was clicked: its team's rosters are open there. */
   const [inspectAt, setInspectAt] = useState<InspectAt | null>(null)
-  const [hoveredSkill, setHoveredSkill] = useState<string | null>(null)
+  const [skillHover, setSkillHover] = useState<{ readonly key: string; readonly of: unknown } | null>(null)
   /** A pro spot opened as an answer to a habit. It shows also when its agent isn't on the team. */
   const [idea, setIdea] = useState<Tactic | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -336,7 +337,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   )
   // The enemy list always starts on a phase. The timeline starts on the whole round.
   const enemyPhase = now ?? 'setup'
-  const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice)
+  const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice, reach)
+  // A row can go away under the pointer, so what was pointed at only counts for the skills and time it was in.
+  const hoveredSkill = skillHover?.of === rival.full ? skillHover.key : null
+  const setHoveredSkill = (key: string | null) => setSkillHover(key === null ? null : { key, of: rival.full })
   /** Where the skills of a spot go, while it is pointed at. */
   const spotGoals = useMemo(() => (hoveredSkill === null ? NO_ENEMIES : rival.everyGoal.filter((g) => g.spotKey === hoveredSkill).slice(0, 3)), [rival.everyGoal, hoveredSkill])
   const enemies = showEnemies && tab !== 'rosters' ? rival.pinsIn(enemyPhase) : NO_ENEMIES
@@ -381,6 +385,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
       setPhase(next)
       setNear(null)
     }
+  }
+  const pickWindow = (w: number | null) => {
+    if (w === 2 || w === 3) rival.setMid(w)
+    pickPhase(w === null ? null : STAGES.find((p) => PHASE_WINDOWS[p]!.includes(w))!)
   }
   const pickTab = (next: Tab) => {
     // The enemy list always shows every phase, so a picked phase becomes the one it starts on.
@@ -492,10 +500,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     <RivalCard
       rival={rival} map={map} mapName={map.name} reach={reach} onChoice={onChoice}
       hovered={hoveredSkill} onHover={setHoveredSkill}
-      onWindow={(w) => {
-        if (w === 2 || w === 3) rival.setMid(w)
-        pickPhase(w === null ? null : STAGES.find((p) => PHASE_WINDOWS[p]!.includes(w))!)
-      }}
+      onWindow={pickWindow}
       onIdea={(t) => {
         setIdea(t)
         select(t.id)
@@ -603,6 +608,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           skillSpots={skillsShown && choice.numbers ? rival.pins : NO_ENEMIES}
           goals={skillsShown && choice.ends ? (rival.isPicked ? rival.goals : spotGoals) : NO_ENEMIES}
           goalPlayers={rival.data?.players ?? NO_ENEMIES}
+          goalNumbers={choice.numbers}
+          goalTeam={rival.team?.name ?? ''}
           hoveredSkill={hoveredSkill}
           onSkillHover={setHoveredSkill}
           pointRef={pointRef}
@@ -647,6 +654,12 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             onClear={clear}
           />
           <div className="tac-foot">
+            {skillsShown && !isGun(rival.filter.show) && (
+              <>
+                {choice.ends && <GoalElsewhere rival={rival} onWindow={pickWindow} />}
+                <GoalCaption rival={rival} map={map} reach={reach} />
+              </>
+            )}
             <MapKey
               now={enemies.length > 0 && <span className="tac-dim">{rival.team?.name ?? 'Enemies'}: {phaseLabel(enemyPhase, side).toLowerCase()}, {fromText(rival.roundsIn(enemyPhase))}</span>}
             >
@@ -691,13 +704,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 </span>
               )}
               {skillsShown && choice.ends && rival.goals.length > 0 && (
-                <span>
-                  <svg viewBox="0 0 40 24" width="34" height="20" aria-hidden>
-                    <line x1="3" y1="12" x2="26" y2="12" stroke={rivalColor} strokeWidth="2.6" strokeDasharray="5 3" />
-                    <circle cx="30" cy="12" r="8" fill="none" stroke={rivalColor} strokeWidth="1.6" strokeDasharray="4 3" />
-                  </svg>
-                  Where the skill goes, our estimate. ? = end not known
-                </span>
+                <GoalKey goal={rival.goals[0]!} color={rivalColor}>Agent = where they stand. Skill icon = where it goes, our estimate</GoalKey>
               )}
               {showPros && tab !== 'enemies' && (
                 <span className="tac-dim">

@@ -49,7 +49,7 @@ export function HeatCells({ map, cells, about }: {
 const isOn = (key: string, hovered: string | null) => hovered === key || hovered?.startsWith(`${key}|`) === true
 
 /** The clearest spots, each with its rounds out of rounds. */
-export function SpotPins({ spots, points, usual, hovered, onHover, size, color = '#fff', pinProps }: {
+export function SpotPins({ spots, points, usual, hovered, onHover, size, color = '#fff', pinProps, lined }: {
   readonly spots: readonly MapSpot[]
   /** Where to draw each one, moved apart when they are close. */
   readonly points: readonly Vec2[]
@@ -61,8 +61,11 @@ export function SpotPins({ spots, points, usual, hovered, onHover, size, color =
   readonly color?: string
   /** Says whether a pin can be clicked, and what that does. */
   readonly pinProps: SVGProps<SVGGElement>
+  /** Keys of the spots that have a line on the map. The line shows the agent already. */
+  readonly lined: ReadonlySet<string>
 }) {
-  return spots.map(({ spot, label, player }, i) => (
+  // A spot pointed at stays, faded, so the pointer doesn't lose it.
+  return spots.map(({ spot, label, player }, i) => lined.has(spot.key) && hovered !== spot.key ? null : (
     <g
       key={spot.key} className="scout-spot" aria-label={label} {...pinProps}
       data-hint={hint(
@@ -70,7 +73,7 @@ export function SpotPins({ spots, points, usual, hovered, onHover, size, color =
         `${player} (${agentName(spot.agent)}) ${spot.ability === null ? `held the ${gunName(spot.gun!)}` : `used ${abilityName(spot.ability)}`} from here in ${spot.rounds} of ${spot.of} rounds.`,
         usual(spot.agent),
       )}
-      opacity={hovered === null || isOn(spot.key, hovered) ? 1 : 0.3}
+      opacity={lined.has(spot.key) ? 0.15 : hovered === null || isOn(spot.key, hovered) ? 1 : 0.3}
       transform={`translate(${points[i]!.x} ${points[i]!.y}) scale(${size})`}
       data-hint-aside=""
       onPointerEnter={() => onHover(spot.key)} onPointerLeave={() => onHover(null)}

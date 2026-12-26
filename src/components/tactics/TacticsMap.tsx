@@ -21,6 +21,7 @@ import type { LineLook } from './tools.ts'
 import { isUndoKey } from './tools.ts'
 import type { HeatCell, MapSpot } from '../../data/scout.ts'
 import type { SkillGoal } from '../../data/skillGoals.ts'
+import { clearGoals } from '../scout/goalEnd.ts'
 import { GoalLayer } from '../scout/SkillGoals.tsx'
 import { HeatCells, HeatLayer, SpotPins } from '../scout/ScoutLayers.tsx'
 import type { HeatColor } from '../scout/heat.ts'
@@ -133,6 +134,9 @@ interface TacticsMapProps {
   readonly goals: readonly SkillGoal[]
   /** The scouted team's player names. */
   readonly goalPlayers: readonly string[]
+  /** Writes the rounds on each line. */
+  readonly goalNumbers: boolean
+  readonly goalTeam: string
   readonly hoveredSkill: string | null
   readonly onSkillHover: (key: string | null) => void
   /** Index into the selected tactic's combos. */
@@ -265,8 +269,14 @@ export function TacticsMap(props: TacticsMapProps) {
     if (dim) return 0.35
     const bright = props.lit === null || props.lit.has(t.id)
     if (props.faded) return bright ? 0.35 : 0.12
-    return bright ? (props.skillSpots.length > 0 ? 0.6 : 1) : 0.2
+    return bright ? (lined.size > 0 ? 0.25 : props.skillSpots.length > 0 ? 0.6 : 1) : 0.2
   }
+  // A line that is pointed at shows even when it crosses others.
+  const goals = useMemo(() => {
+    const clear = new Set(clearGoals(props.goals, props.reach))
+    return props.goals.filter((g) => clear.has(g) || g.key === props.hoveredSkill || g.spotKey === props.hoveredSkill)
+  }, [props.goals, props.reach, props.hoveredSkill])
+  const lined = new Set(goals.map((g) => g.spotKey))
   // Both kinds of pins are moved apart together, so none covers another. Skill spots come first.
   const rivalPoints = useMemo(
     () => spreadPoints([...props.skillSpots.map((s) => s.at), ...props.enemies.map((e) => toMap(map.geometry, e.pos))], 58 * size, 58 * size),
@@ -474,7 +484,7 @@ export function TacticsMap(props: TacticsMapProps) {
                   `${e.pct}% at ${e.place}`, `${props.enemyWho}: ${who} is here ${e.pct}% of the time (${fromText(e.n)}).`,
                   e.agent !== '' && usualText(e.agent), props.onInspect !== undefined && 'Click to choose the roster.',
                 )}
-                opacity={props.hoveredEnemy === null || on ? 1 : 0.4}
+                opacity={on || (props.hoveredEnemy === null && (lined.size === 0 || lined.has(props.hoveredSkill ?? ''))) ? 1 : 0.4}
                 data-hint-aside=""
                 onPointerEnter={() => props.onEnemyHover(e.key)} onPointerLeave={() => props.onEnemyHover(null)}
                 transform={`translate(${enemyPoints[i]!.x} ${enemyPoints[i]!.y}) scale(${size})`}
@@ -484,11 +494,11 @@ export function TacticsMap(props: TacticsMapProps) {
             )
           })}
 
+          <SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} pinProps={inspect} lined={lined} />
           <GoalLayer
-            goals={props.goals} map={map} reach={props.reach} places={props.places} players={props.goalPlayers}
-            size={size} color={props.enemyColor} hovered={props.hoveredSkill}
+            goals={goals} map={map} reach={props.reach} places={props.places} players={props.goalPlayers}
+            size={size} color={props.enemyColor} hovered={props.hoveredSkill} numbers={props.goalNumbers} team={props.goalTeam}
           />
-          <SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} pinProps={inspect} />
 
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
           {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}

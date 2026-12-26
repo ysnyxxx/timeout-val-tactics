@@ -61,14 +61,14 @@ How it is counted (`scripts/build_scout.py`):
 
 - Rounds, not casts. Two trapwires at one place in one round count once.
 - A place is where the player **stood**. GRID has no landing location.
-- **Where it goes** is **our estimate**, drawn as a dashed line when you pick a skill (`scripts/skill_ends.py`). It uses where
-  the player stood and which way they looked, and needs the same end in 2 or more rounds:
+- **Where it goes** is **our estimate**, drawn as a dashed line from the agent to the skill's icon when you pick a skill (`scripts/skill_ends.py`). It uses where
+  the player stood and which way they looked, and needs the same end in 3 or more rounds. Spots on the map need 3 rounds too:
   - **Omen's smokes** go to the spots where the aim lines of all pro Omens cross. A smoke that points at no spot clearly is left out.
   - **Thrown skills**, such as Snake Bite, follow one throw speed and gravity per kind. Checked against 4,566 throws that hit a player:
     half the estimates are within 5.3 m of the player who was hit, three in four within 7.9 m. That player can stand up to 4.5 m from
     the middle of the fire. Poison Cloud and other throws that do no damage use the same speeds, but could not be checked.
   - **Straight and bouncing skills**, such as Paranoia, are drawn along the way the player looked.
-  - **Recon Bolt, Fault Line, Cyber Cage, drones** and others show only the direction, ending in a **?**.
+  - **Recon Bolt, Fault Line, Cyber Cage, drones** and others have no line, because only the direction is known. The map shows where the player stands.
   - **Skills placed on the map screen**, such as Clove's and Brimstone's smokes, show no end. The aim says nothing about them.
 - Each spot of a map belongs to the place with the **shortest walk** to it, never through a wall, and the yellow plant area
   belongs to its site (`scripts/build_map_areas.py`). The faint dashed borders on the map are those same areas. The game

@@ -57,8 +57,14 @@
 }
 
 .scout-goal line { stroke-linecap: round; }
-.scout-goal__area { fill: #fff; fill-opacity: 0.1; }
+.scout-goal__area { fill: var(--goal); fill-opacity: 0.28; }
 .scout-goal__area.scout-goal__smoke { fill: #dfe5f0; fill-opacity: 0.4; }
+.scout-goal .tac-cast__area:not(.tac-cast__smoke) { fill: var(--goal); }
+.scout-goal .tac-cast__area, .scout-goal .tac-cast__wall { stroke: var(--goal); }
+.scout-elsewhere { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 6px; font-size: 13px; }
+.tac-foot .scout-elsewhere button { pointer-events: auto; }
+.scout-says { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; font-size: 13px; line-height: 1.4; }
+.scout-says .team-badge { flex: none; }
 .scout-goals ol { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
 .scout-goals li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 7px; border-radius: 6px; background: var(--bg-2); }
 .scout-goals li.is-on { background: var(--bg-3); }

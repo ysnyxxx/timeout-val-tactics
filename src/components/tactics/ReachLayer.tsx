@@ -85,6 +85,8 @@ interface CastLayerProps {
   readonly places: readonly SkyPlace[]
   /** Only shows how big it is: the match data doesn't say where it lands. */
   readonly sample?: boolean
+  /** Color of the flight line. */
+  readonly line?: string
 }
 
 const SKY_MARKS = { open: '#38bdf8', roof: '#fb4d7d', unsure: '#facc15' } as const
@@ -108,7 +110,7 @@ export function SkyLayer({ places, size }: { readonly places: readonly SkyPlace[
 }
 
 /** The way a skill flies, where it goes off, and what it covers. */
-export function CastLayer({ map, ability, use, size, places, sample = false }: CastLayerProps) {
+export function CastLayer({ map, ability, use, size, places, sample = false, line: lineColor = '#fff3b0' }: CastLayerProps) {
   const { from, to, choice, bend } = use
   const shown = useMemo(
     () => cast(map, ability, ABILITY_REACH[ability]!, { from, to, choice, bend }, places),
@@ -130,9 +132,9 @@ export function CastLayer({ map, ability, use, size, places, sample = false }: C
       ) : (
         <>
           <path d={line} stroke="#0b0f18" strokeWidth={6 * size} />
-          <path d={line} stroke="#fff3b0" strokeWidth={2.6 * size} strokeDasharray={`${7 * size} ${5 * size}`} />
+          <path d={line} stroke={lineColor} strokeWidth={2.6 * size} strokeDasharray={`${7 * size} ${5 * size}`} />
           {shown.bounces.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={4 * size} fill="#fff3b0" stroke="#0b0f18" strokeWidth={size} />
+            <circle key={i} cx={p.x} cy={p.y} r={4 * size} fill={lineColor} stroke="#0b0f18" strokeWidth={size} />
           ))}
           <g transform={`translate(${last.x} ${last.y}) scale(${size})`}>
             {shown.end === null ? (

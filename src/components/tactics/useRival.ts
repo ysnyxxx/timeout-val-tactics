@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import type { Insight, ScoutFilter, ScoutTeam, SpotCount } from '../../data/scout.ts'
 import { heatCells, ideas, insights, isGun, isOwnTeam, mapSpots, SCOUT_TEAMS, sliceOf, spotCounts, usesFor } from '../../data/scout.ts'
-import { bestGoalWindow, goalKind, skillGoals } from '../../data/skillGoals.ts'
+import type { ReachMap } from '../../engine/reach.ts'
+import { goalEnd } from '../scout/goalEnd.ts'
+import { bestWindow, goalKind, MIN_ROUNDS, skillGoals } from '../../data/skillGoals.ts'
 import type { AgentPlaces, EnemyPin } from '../../data/proPlay.ts'
 import { enemySpots, placePins, rosterPins } from '../../data/proPlay.ts'
 import type { MapTactics, Phase } from '../../data/tactics.ts'
@@ -49,7 +51,7 @@ const NONE: readonly never[] = []
 /** The enemy team, or Cloud9 itself: where they stand and where they use skills, for the phase shown. */
 const NO_AGENTS: Readonly<Record<string, AgentPlaces>> = {}
 
-export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, choice: RivalChoice) {
+export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, choice: RivalChoice, reach: ReachMap) {
   const { rivals, ours } = useMemo(() => {
     const here = SCOUT_TEAMS.filter((t) => t.maps.some(([id]) => id === map.id))
     return { rivals: here.filter((t) => !isOwnTeam(t)), ours: here.filter(isOwnTeam) }
@@ -93,22 +95,27 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
     return kept
   }, [data, slice, filter, side])
   const allSpots = useMemo(() => (data === null || slice === null ? NONE : spotCounts(data, slice, full)), [data, slice, full])
+  /** The spots with enough rounds to show on the map. */
+  const clearSpots = useMemo(() => allSpots.filter((s) => s.rounds >= MIN_ROUNDS), [allSpots])
   const pins = useMemo(
-    () => (data === null || slice === null ? NONE : mapSpots(map, data, slice, side, allSpots.slice(0, MAP_SPOTS))),
-    [map, data, slice, side, allSpots],
+    () => (data === null || slice === null ? NONE : mapSpots(map, data, slice, side, clearSpots.slice(0, MAP_SPOTS))),
+    [map, data, slice, side, clearSpots],
   )
   const cells = useMemo(() => (slice === null ? NONE : heatCells(slice, full)), [slice, full])
 
   // Where the picked skills go. With nothing picked there would be too many lines.
   const isPicked = !isGun(filter.show) && (filter.show !== 'all' || filter.ability !== null || filter.agent !== null || filter.player !== null)
-  const everyGoal = useMemo(() => (data === null || slice === null ? NONE : skillGoals(map.geometry, data, slice, full)), [map, data, slice, full])
-  // Nothing in this part of the round: show the part with the most instead, and say so.
-  const { goals, goalWindow } = useMemo(() => {
-    if (data === null || slice === null || !isPicked) return { goals: NONE, goalWindow: null }
-    const other = everyGoal.length > 0 ? null : bestGoalWindow(map.geometry, data, slice, full)
-    const shown = other === null ? everyGoal : skillGoals(map.geometry, data, slice, { ...full, window: other })
-    return { goals: shown.slice(0, MAP_GOALS), goalWindow: other }
-  }, [map, data, slice, full, isPicked, everyGoal])
+  const goalsIn = useCallback(
+    (w: number | null) => (data === null || slice === null ? NONE : skillGoals(map.geometry, data, slice, { ...full, window: w }).filter((g) => goalEnd(g, reach) !== null)),
+    [map, reach, data, slice, full],
+  )
+  const everyGoal = useMemo(() => goalsIn(window), [goalsIn, window])
+  const goals = useMemo(() => (isPicked ? everyGoal.slice(0, MAP_GOALS) : NONE), [isPicked, everyGoal])
+  /** With no lines in this part of the round, the part that has them. With no use at all, the part with the most. */
+  const goalWindow = useMemo(() => {
+    if (data === null || slice === null || !isPicked || goals.length > 0) return null
+    return bestWindow(goalsIn) ?? (clearSpots.length > 0 ? null : bestWindow((w) => spotCounts(data, slice, { ...full, window: w }).filter((s) => s.rounds >= MIN_ROUNDS)))
+  }, [data, slice, full, isPicked, goals, clearSpots, goalsIn])
   /** The picked skills that were used, by how much the aim tells about them. */
   const goalKinds = useMemo(() => {
     const kinds = new Map<ReturnType<typeof goalKind>, readonly string[]>()
@@ -136,7 +143,7 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
 
   return {
     rivals, ours, mine, team, swapped, side, data, slice, failed, matches, filter, full, window, mid, setMid,
-    spotsIn, allSpots, pins, cells, goals, everyGoal, goalWindow, goalKinds, isPicked, found, insight, plan, placesIn, pinsIn,
+    spotsIn, allSpots, clearSpots, pins, cells, goals, everyGoal, goalWindow, goalKinds, isPicked, found, insight, plan, placesIn, pinsIn,
     /** The five agents shown, or null when line-ups are mixed. */
     roster,
     /** Where each of their agents usually is. */

@@ -5,10 +5,12 @@ import {
   agentRounds, evidence, pctText, groupOf, gunReport, GUNS, heatCells, ideas, insights, isOwnTeam, loadScout, SCOUT_TEAMS, share, spotCounts,
   spotPoint, spotsAimedAt, sureShare,
 } from '../scout.ts'
-import { bestGoalWindow, goalKind, skillGoals } from '../skillGoals.ts'
+import { bestWindow, goalKind, skillGoals } from '../skillGoals.ts'
 import { loadMap } from '../allMaps.ts'
 import { placeAt } from '../mapAreas.ts'
 import { TACTIC_MAPS } from '../tactics.ts'
+import { reachMap } from '../../engine/reach.ts'
+import { clearGoals, goalStarts } from '../../components/scout/goalEnd.ts'
 import { heatGrid } from '../../components/scout/heat.ts'
 
 const files = await Promise.all(SCOUT_TEAMS.map((t) => loadScout(t.id)))
@@ -187,11 +189,25 @@ describe('where a skill goes', () => {
     const f: ScoutFilter = { ...ALL, show: 'smoke', ability: 'dark-cover' }
     const goals = skillGoals(map.geometry, data, data.all, f)
     expect(goals.length).toBeGreaterThan(3)
-    for (const g of goals) expect(g.rounds).toBeLessThanOrEqual(g.of)
+    for (const g of goals) {
+      expect(g.rounds).toBeLessThanOrEqual(g.of)
+      expect(g.rounds).toBeGreaterThanOrEqual(3)
+    }
+    const spots = new Set(spotCounts(data, data.all, f).map((s) => s.key))
+    expect(goals.every((g) => spots.has(g.spotKey))).toBe(true)
+    // A skill with only a direction has no line.
+    expect(skillGoals(map.geometry, data, data.all, { ...ALL, ability: 'cyber-cage' })).toEqual([])
     const ends = new Set(goals.slice(0, 3).map((g) => placeAt(map.areas, map.geometry, g.to)))
     expect([...ends].every((p) => ['A Garden', 'A Lobby', 'A Long', 'A Sewer', 'A Site', 'Mid Courtyard', 'C Long', 'C Cubby', 'C Site'].includes(p))).toBe(true)
+    // The drawn lines never cross, and each agent is drawn where a line starts.
+    const reach = reachMap(map.geometry)
+    const drawn = clearGoals(goals, reach)
+    expect(drawn[0]).toBe(goals[0])
+    expect(drawn.length).toBeLessThan(goals.length)
+    expect(clearGoals(drawn, reach)).toEqual(drawn)
+    expect(goalStarts(drawn, reach.metre).flatMap((s) => s.goals)).toHaveLength(drawn.length)
     // Nothing is used often before the round, so the app offers the start of it.
-    expect(bestGoalWindow(map.geometry, data, data.all, f)).toBe(1)
+    expect(bestWindow((window) => skillGoals(map.geometry, data, data.all, { ...f, window }))).toBe(1)
   })
 })
 

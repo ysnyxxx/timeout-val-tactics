@@ -89,7 +89,7 @@ export function RivalCard({ rival, map, mapName, reach, onChoice, hovered, onHov
             <button className="tac-back" onClick={rival.clearFilter}><X size={13} /> Skills are filtered. Show all</button>
           )}
           <SkillFilter slice={slice} filter={full} onFilter={change} />
-          {isGun(filter.show) || <GoalPanel rival={rival} map={map} reach={reach} hovered={hovered} onHover={onHover} />}
+          {isGun(filter.show) || <GoalPanel rival={rival} map={map} reach={reach} hovered={hovered} onHover={onHover} onWindow={onWindow} />}
           {isGun(filter.show) && <GunPanel report={gunReport(data, slice, filter.show, full)} data={data} />}
           <section>
             <h3 className="panel__title">{mine ? 'What others can read in us' : 'What stands out, and what to do'}</h3>

@@ -5,7 +5,7 @@
  */
 import type { Vec2 } from '../types/tactics.ts'
 import { ABILITY_REACH } from './abilityReach.ts'
-import type { ScoutFilter, Slice, SpotCount, TeamMapScout } from './scout.ts'
+import type { ScoutFilter, Slice, TeamMapScout } from './scout.ts'
 import { agentRounds, isGun, usesFor } from './scout.ts'
 import { toMap } from './tactics.ts'
 import type { MapGeometry } from './maps/types.ts'
@@ -40,38 +40,39 @@ export function goalKind(ability: string): GoalKind {
   }
 }
 
-/** One player's usual use of a skill: from a place, to the same end, in 2 or more rounds. */
+/** One player's usual use of a skill: from a place, to the same end. */
 export interface SkillGoal {
   readonly key: string
   /** Key of the `SpotCount` it belongs to. */
   readonly spotKey: string
-  readonly kind: 'spot' | 'path' | 'way'
+  readonly kind: 'spot' | 'path'
   readonly player: number
   readonly agent: string
   readonly ability: string
   /** Where the player stood. */
   readonly place: string
   readonly from: Vec2
-  /** The estimated end. For a path or a way, only a point in that direction. */
+  /** The estimated end. For a path, only a point in that direction. */
   readonly to: Vec2
   readonly rounds: number
   readonly of: number
 }
 
-export const spotKeyOf = (s: Pick<SpotCount, 'player' | 'agent' | 'ability' | 'gun' | 'place'>) =>
-  [s.player, s.agent, s.ability ?? s.gun, s.place].join('|')
+/** With fewer rounds than this there is too little data to show. */
+export const MIN_ROUNDS = 3
 
-/** Every estimated end that fits the filter: known ends first, then most rounds. */
+/** Every estimated end that fits the filter, most rounds first. Skills with no known end have none. */
 export function skillGoals(geometry: MapGeometry, data: TeamMapScout, slice: Slice, f: ScoutFilter): readonly SkillGoal[] {
   if (isGun(f.show)) return []
   return usesFor(slice, f).flatMap(([side, player, agent, ability, , , , ends]) => {
     const kind = goalKind(ability)
-    if (kind === 'screen' || kind === 'near') return []
+    if (kind !== 'spot' && kind !== 'path') return []
     const of = agentRounds(slice, side, player, agent)
     return ends.map((row): SkillGoal => {
       const [at, fromX, fromY, toX, toY, all, ...windows] = row as unknown as [number, number, number, number, number, number, ...number[]]
       const place = data.places[at]!
-      const spotKey = spotKeyOf({ player, agent, ability, gun: null, place })
+      // The same key as in `spotCounts`.
+      const spotKey = [player, agent, ability, at].join('|')
       return {
         key: [spotKey, toX, toY, fromX, fromY].join('|'), spotKey, kind, player, agent, ability, place, of,
         // Saved in whole metres.
@@ -79,12 +80,12 @@ export function skillGoals(geometry: MapGeometry, data: TeamMapScout, slice: Sli
         rounds: f.window === null ? all : windows[f.window]!,
       }
     })
-  }).filter((g) => g.rounds >= 2).sort((a, b) => Number(a.kind === 'way') - Number(b.kind === 'way') || b.rounds - a.rounds || a.key.localeCompare(b.key))
+  }).filter((g) => g.rounds >= MIN_ROUNDS).sort((a, b) => b.rounds - a.rounds || a.key.localeCompare(b.key))
 }
 
 /** The part of the round with the most rounds in it, for when the one shown has none. */
-export function bestGoalWindow(geometry: MapGeometry, data: TeamMapScout, slice: Slice, f: ScoutFilter): number | null {
-  const sums = [0, 1, 2, 3, 4, 5].map((window) => skillGoals(geometry, data, slice, { ...f, window }).reduce((sum, g) => sum + g.rounds, 0))
+export function bestWindow(countsIn: (window: number) => readonly { readonly rounds: number }[]): number | null {
+  const sums = [0, 1, 2, 3, 4, 5].map((window) => countsIn(window).reduce((sum, c) => sum + c.rounds, 0))
   const most = Math.max(...sums)
   return most === 0 ? null : sums.indexOf(most)
 }
