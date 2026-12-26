@@ -81,7 +81,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | See how each player died: when, who shot them, with what, and which enemy skills. | ✅ Built, one line for every death, and the map shows it. |
 | Every round: spike plant, how long it took, skills used by us and by the enemy. | ✅ Built. The data leaves out a few ultimates, so there is no ultimate count. |
 | A coach that learns from pro matches and says how to overcome it. | ✅ Built, from 1,983 pro maps. |
-| The same with AI. | 🟡 Built. A free AI goes first, and paid Gemini steps in when the free one can't answer. It was not tried with the real AI yet. |
+| The same with AI. | 🟡 Built but off, because each plan costs a little money. It was not tried with the real Gemini yet. |
 | Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |
 
 ## Pro teams

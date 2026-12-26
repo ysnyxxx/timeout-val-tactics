@@ -1,5 +1,5 @@
 /**
- * The AI coach: a language model writes a plan for the next match from the numbers of one
+ * The AI coach: Gemini writes a plan for the next match from the numbers of one
  * lost map and what pro rounds show about them.
  *
  * The browser sends numbers and short names, never text, and `readAsk` checks
@@ -98,13 +98,11 @@ export const SCHEMA = {
           facts: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', enum: Object.keys(COUNTS) } },
         },
         required: ['title', 'todo', 'facts'],
-        additionalProperties: false,
       },
     },
     practice: { type: 'array', maxItems: 3, items: { type: 'string' } },
   },
   required: ['summary', 'steps', 'practice'],
-  additionalProperties: false,
 }
 
 /** Small counts such as "2 players" are advice. Anything bigger, or a share, must come from the facts. */
@@ -143,49 +141,6 @@ export function modelCoach(model: Model): Coach {
     if (plan === null) throw new Error('The AI gave no usable plan')
     return plan
   }
-}
-
-/** Asks the next coach when one has no usable plan, such as when a free plan's daily limit is reached. */
-export function firstOf(coaches: readonly Coach[]): Coach {
-  return async (ask) => {
-    const errors: string[] = []
-    for (const coach of coaches) {
-      try {
-        return await coach(ask)
-      } catch (error) {
-        errors.push(String(error))
-      }
-    }
-    throw new Error(errors.join('; '))
-  }
-}
-
-/**
- * An open model on Groq, whose free plan needs no card. Groq may not train on what it gets, which the
- * hackathon's data licence asks for. The free plan of Gemini does train on it, so it can't be used here.
- */
-export function groq(key: string, name = 'openai/gpt-oss-120b'): Model {
-  return async (system, prompt) => {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST', signal: AbortSignal.timeout(20_000),
-      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: name,
-        messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
-        reasoning_effort: 'low',
-        max_completion_tokens: 4000,
-        response_format: { type: 'json_schema', json_schema: { name: 'plan', strict: true, schema: withoutCounts(SCHEMA) } },
-      }),
-    })
-    if (!res.ok) throw new Error(`Groq answered ${res.status}: ${(await res.text()).slice(0, 300)}`)
-    const answer = await res.json() as { choices?: { message?: { content?: string | null } }[] }
-    return answer.choices?.[0]?.message?.content ?? ''
-  }
-}
-
-/** Groq's strict mode does not list minItems and maxItems. `readPlan` checks the answer anyway. */
-export function withoutCounts(schema: object): unknown {
-  return JSON.parse(JSON.stringify(schema, (key, value: unknown) => (key === 'minItems' || key === 'maxItems' ? undefined : value)))
 }
 
 const TOKEN_URL = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token'
