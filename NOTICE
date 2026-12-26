@@ -14,3 +14,9 @@ VALORANT map designs belong to Riot Games. TIMEOUT is not endorsed by Riot Games
 The agent portraits in src/assets/agents/ and the ability icons in
 src/assets/abilities/ are Riot Games' artwork, copied from the Icarus repository.
 They are not covered by the Apache License or by this project's own license.
+
+The team logos in src/assets/teams/ are cut from the team sprays in VALORANT,
+copied from https://wiki.playvalorant.com/en-us/ (files "VCT x <team> Spray.png").
+The logos are trademarks of the teams and the sprays are Riot Games' artwork.
+They are shown only to name the teams. No team has sponsored or endorsed TIMEOUT,
+and they are not covered by the Apache License or by this project's own license.

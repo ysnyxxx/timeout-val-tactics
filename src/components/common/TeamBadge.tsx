@@ -1,11 +1,13 @@
-import { badgeHue, shortName, TEAM_LOGOS } from '../../data/teamBadge.ts'
+import { badgeHue, shortName } from '../../data/teamBadge.ts'
+import { teamLogo, useLogos } from './teamLogos.ts'
 
 const FONT_SIZES = [14, 14, 14, 11, 9] as const
 
-/** A team's badge: a shield with its short name. Decorative, so always put the team's name beside it. */
+/** A team's logo, or a drawn shield with its short name when there is none or logos are off. Decorative, so always put the team's name beside it. */
 export function TeamBadge({ name, size = 22 }: { readonly name: string; readonly size?: number }) {
-  const logo = TEAM_LOGOS[name]
-  if (logo !== undefined) return <img className="team-badge" src={logo} width={size} height={size} alt="" />
+  const [logos] = useLogos()
+  const logo = logos ? teamLogo(name) : null
+  if (logo !== null) return <img className="team-badge team-badge--logo" src={logo} width={size} height={size} alt="" />
   const short = shortName(name)
   const hue = badgeHue(name)
   return (

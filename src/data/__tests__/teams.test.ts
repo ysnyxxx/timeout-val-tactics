@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { abilitiesOf, TACTIC_MAPS } from '../tactics.ts'
 import type { TeamFilter } from '../teams.ts'
 import {
-  ALL_TEAMS, filterTeams, isCloud9, LEAGUES, loadTeams, recentSince, sortRosters, STYLE_ROWS, traitTexts,
+  ALL_TEAMS, filterTeams, isCloud9, LEAGUES, loadTeams, sortRosters, STYLE_ROWS, traitTexts,
 } from '../teams.ts'
 
 const file = await loadTeams()
@@ -79,20 +79,13 @@ describe('team list', () => {
     }
   })
 
-  it('filters by Cloud9, win rate, recent rosters, few maps and name', () => {
+  it('filters by Cloud9, win rate, few maps and name', () => {
     expect(names({ tag: 'cloud9' }).map((r) => r.team.name).sort()).toEqual(['Cloud9', 'Cloud9 GC'])
     expect(names({ tag: 'other' }).some((r) => isCloud9(r.team))).toBe(false)
     expect(names({ minRate: 60 }).every((r) => r.won / r.played >= 0.6)).toBe(true)
-    const recent = names({ league: 'gc', recentOnly: true })
-    expect(recent.every((r) => r.team.to >= recentSince(file.teams, 'gc'))).toBe(true)
-    expect(recent.length).toBeLessThan(names({ league: 'gc' }).length)
     expect(names({}).every((r) => r.team.played >= 10)).toBe(true)
-    expect(names({ fewMaps: true })).toHaveLength(file.teams.length)
+    expect(names({ hideFew: false })).toHaveLength(file.teams.length)
     expect(names({ search: 'leviatan' }).map((r) => r.team.name)).toContain('Leviatán Esports')
-  })
-
-  it('counts recent months across a new year', () => {
-    expect(recentSince([{ ...file.teams[0]!, league: 'gc', to: '2026-01' }], 'gc')).toBe('2025-11')
   })
 
   it('sorts rosters by use, win rate and date', () => {

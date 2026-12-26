@@ -143,8 +143,6 @@ export interface TeamRecord {
 
 /** Teams with fewer maps are hidden until asked for, since their win rate says little. */
 export const ENOUGH_MAPS = 10
-/** A roster counts as recent when it played in the last months of its league's data. */
-const RECENT_MONTHS = 3
 
 /** Same rule as the rest of the app: no win rate from fewer maps, and a tag under LOW_SAMPLE_THRESHOLD. */
 export const MIN_SAMPLE_MAPS = 3
@@ -158,36 +156,26 @@ export interface TeamFilter {
   readonly scope: { readonly map: string } | { readonly run: number } | null
   /** Lowest win rate to show, in percent. */
   readonly minRate: number
-  readonly recentOnly: boolean
-  readonly fewMaps: boolean
+  /** Leave out teams with under ENOUGH_MAPS maps. */
+  readonly hideFew: boolean
   readonly search: string
   readonly sort: TeamSort
 }
 
 export const ALL_TEAMS: TeamFilter = {
-  league: 'all', tag: 'all', scope: null, minRate: 0, recentOnly: false, fewMaps: false, search: '', sort: 'rate',
-}
-
-/** First month that counts as recent, such as 2026-07. */
-export function recentSince(teams: readonly Team[], league: League): string {
-  const last = teams.filter((t) => t.league === league).reduce((max, t) => (t.to > max ? t.to : max), '')
-  const [year, month] = last.split('-').map(Number) as [number, number]
-  const first = year * 12 + month - RECENT_MONTHS
-  return `${Math.floor(first / 12)}-${String((first % 12) + 1).padStart(2, '0')}`
+  league: 'all', tag: 'all', scope: null, minRate: 0, hideFew: true, search: '', sort: 'rate',
 }
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export function filterTeams(teams: readonly Team[], filter: TeamFilter): readonly TeamRecord[] {
   const { league, tag, scope, sort } = filter
-  const since = { vct: recentSince(teams, 'vct'), gc: recentSince(teams, 'gc') }
   const search = plain(filter.search.trim())
   const rate = (r: TeamRecord) => r.won / r.played
   return teams
     .filter((t) => (league === 'all' || t.league === league)
       && (tag === 'all' || isCloud9(t) === (tag === 'cloud9'))
-      && (filter.fewMaps || t.played >= ENOUGH_MAPS)
-      && (!filter.recentOnly || t.to >= since[t.league as League])
+      && (!filter.hideFew || t.played >= ENOUGH_MAPS)
       && plain(t.name).includes(search))
     .flatMap((team): TeamRecord[] => {
       if (scope === null) return [{ team, played: team.played, won: team.won }]

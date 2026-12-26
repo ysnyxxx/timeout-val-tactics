@@ -222,6 +222,8 @@ kbd {
 
 /* Team badges, and the team list that shows them. */
 .team-badge { flex: none; vertical-align: middle; object-fit: contain; }
+/* A grey tile, because some logos are black and some are white. */
+.team-badge--logo { background: #425068; border-radius: 15%; }
 .with-badge { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
 .team-select { position: relative; }
 .team-select__button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px; text-align: left; }

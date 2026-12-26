@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 
-import type { League, TeamFilter, TeamsFile, TeamSort } from '../../data/teams.ts'
+import type { TeamFilter, TeamsFile, TeamSort } from '../../data/teams.ts'
 import {
-  ALL_TEAMS, dayText, daysText, ENOUGH_MAPS, filterTeams, isCloud9, LEAGUES, loadTeams, mapName, MIN_SAMPLE_MAPS, monthText, recentSince, winPct,
+  ALL_TEAMS, dayText, daysText, ENOUGH_MAPS, filterTeams, isCloud9, LEAGUES, loadTeams, mapName, MIN_SAMPLE_MAPS, monthText, winPct,
 } from '../../data/teams.ts'
 import type { TacticsStart } from '../tactics/TacticsView.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { TeamDetail } from './TeamDetail.tsx'
+import { LOGOS_ABOUT, useLogos } from '../common/teamLogos.ts'
 import { TeamTagIcon } from './TeamIcons.tsx'
 import { SampleTag, WinRate } from './WinRate.tsx'
 
@@ -96,12 +97,12 @@ function TeamFilters({ file, filter, onFilter }: {
   readonly filter: TeamFilter
   readonly onFilter: (change: Partial<TeamFilter>) => void
 }) {
+  const [logos, setLogos] = useLogos()
   const { league, scope } = filter
   const inLeague = (id: string) => league === 'all' || id === league
   const maps = [...new Set(file.teams.filter((t) => inLeague(t.league)).flatMap((t) => t.maps.map((m) => m.map)))].sort()
   const runs = file.leagues.map((run, id) => ({ ...run, id })).filter((run) => inLeague(run.league)).reverse()
   const run = scope !== null && 'run' in scope ? file.leagues[scope.run] : undefined
-  const since = (id: League) => monthText(recentSince(file.teams, id))
   return (
     <section className="panel__section teams__filters">
       <input
@@ -161,21 +162,13 @@ function TeamFilters({ file, filter, onFilter }: {
           {SORTS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
       </label>
-      <label
-        className="teams__check"
-        title={`Played since ${since('vct')} in VCT, or since ${since('gc')} in Game Changers`}
-      >
-        <input type="checkbox" checked={filter.recentOnly} onChange={(event) => onFilter({ recentOnly: event.target.checked })} />
-        Recent rosters only
-      </label>
-      {filter.recentOnly && (
-        <p className="tac-dim">
-          {LEAGUES.filter((l) => inLeague(l.id)).map((l) => `${l.name}: played since ${since(l.id)}.`).join(' ')}
-        </p>
-      )}
       <label className="teams__check">
-        <input type="checkbox" checked={filter.fewMaps} onChange={(event) => onFilter({ fewMaps: event.target.checked })} />
-        Show teams with under {ENOUGH_MAPS} maps
+        <input type="checkbox" checked={filter.hideFew} onChange={(event) => onFilter({ hideFew: event.target.checked })} />
+        Hide teams with under {ENOUGH_MAPS} maps
+      </label>
+      <label className="teams__check" title={LOGOS_ABOUT}>
+        <input type="checkbox" checked={logos} onChange={(event) => setLogos(event.target.checked)} />
+        Real team logos
       </label>
       <details className="teams__dates">
         <summary>When each league was played ({runs.length})</summary>

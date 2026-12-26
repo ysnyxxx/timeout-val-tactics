@@ -82,6 +82,8 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | What I want | Status |
 | --- | --- |
 | A list of pro teams with their players, win rate and how they play. | ✅ Built, with 54 teams. Some players may have changed teams since. |
+| Each team shows its real logo. | 🟡 Partly. 38 teams have it, all 21 VCT teams included. No source we may use has the small Game Changers teams, so they keep a drawn badge. One switch turns all logos back to badges. |
+| Teams with under 10 maps are hidden at the start. | ✅ Built, with a box to show them. |
 
 ## Look and words
 

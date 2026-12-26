@@ -8,9 +8,9 @@ GRID does have where the player stood and which way they looked. That is enough 
                       line points at it clearly better than at any other. Checked: the two halves
                       of the matches give the same spots.
   Thrown skills       Flown through the air with one speed and gravity per throw class. Speed,
-                      gravity and tilt were fitted to 4,631 hits in the GRID feed (first damage of a
-                      fire or grenade): half the hits are within 5.4 m of the estimate and three in
-                      four within 8.2 m, while the player hit can stand 4.5 m from the middle anyway.
+                      gravity and tilt were fitted to 4,566 hits in the GRID feed (first damage of a
+                      fire or grenade): half the hits are within 5.3 m of the estimate and three in
+                      four within 7.9 m, while the player hit can stand 4.5 m from the middle anyway.
 
 For other aimed skills only the direction is kept, and nothing for skills placed on the map
 screen (such as Ruse and Sky Smoke) or right next to the player (such as traps). Arrows fly

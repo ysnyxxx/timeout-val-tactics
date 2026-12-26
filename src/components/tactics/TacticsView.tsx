@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Crosshair, ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, SquareDashed, Trash2 } from 'lucide-react'
+import { Crosshair, ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, Shield, SquareDashed, Trash2 } from 'lucide-react'
 
 import type { MapTactics, Phase, Tactic, TacticSite } from '../../data/tactics.ts'
 import {
@@ -28,6 +28,7 @@ import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { BORDERS_ABOUT, useBorders, useHints } from '../common/hint.ts'
+import { LOGOS_ABOUT, useLogos } from '../common/teamLogos.ts'
 import { MapKey } from '../common/MapKey.tsx'
 import { Hints } from '../common/Hints.tsx'
 import { SideSwitch } from '../common/SideSwitch.tsx'
@@ -258,6 +259,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   const view = useViewport(MAP_SIZE)
   const [hints, onHints] = useHints()
   const [borders, onBorders] = useBorders()
+  const [logos, onLogos] = useLogos()
   const { plan, marks } = board
   /** Changes the board; pass `remember` false for the later steps of one drag. */
   const update = (change: (board: Board) => Board, remember = true) =>
@@ -739,6 +741,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 {
                   name: 'Borders', icon: <SquareDashed size={16} />, on: borders, onChange: onBorders,
                   about: BORDERS_ABOUT,
+                },
+                {
+                  name: 'Team logos', icon: <Shield size={16} />, on: logos, onChange: onLogos,
+                  about: LOGOS_ABOUT,
                 },
                 {
                   name: 'Hints', icon: <MessageCircleQuestion size={16} />, on: hints, onChange: onHints,

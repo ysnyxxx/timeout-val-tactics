@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { badgeHue, shortName } from '../teamBadge.ts'
+import { badgeHue, shortName, TEAM_LOGOS } from '../teamBadge.ts'
 import { loadTeams } from '../teams.ts'
 
 describe('team badges', () => {
@@ -30,5 +30,19 @@ describe('team badges', () => {
   it('keeps one colour per team', () => {
     expect(badgeHue('Paper Rex')).toBe(badgeHue('Paper Rex'))
     expect(badgeHue('Paper Rex')).toBeLessThan(360)
+  })
+})
+
+describe('team logos', () => {
+  const files = Object.keys(import.meta.glob('../../assets/teams/*.webp')).map((path) => path.split('/').pop()!.replace('.webp', ''))
+
+  it('has a logo for every VCT team', async () => {
+    for (const { name } of (await loadTeams()).teams.filter((t) => t.league === 'vct')) expect(TEAM_LOGOS[name], name).toBeDefined()
+  })
+
+  it('names only teams in the data, and uses every picture', async () => {
+    const names = new Set((await loadTeams()).teams.map((t) => t.name))
+    for (const name of Object.keys(TEAM_LOGOS)) expect(names.has(name), name).toBe(true)
+    expect([...new Set(Object.values(TEAM_LOGOS))].sort()).toEqual(files.sort())
   })
 })

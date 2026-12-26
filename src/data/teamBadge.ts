@@ -1,6 +1,6 @@
 /**
- * Short names for the team badges. The badges are this app's own drawing, not
- * the teams' logos: those are trademarks, and we have no permission to show them.
+ * Short names for the team badges. The badges are this app's own drawing. They
+ * show for a team with no logo below, and for every team when logos are off.
  */
 const SHORT: Readonly<Record<string, string>> = {
   '100 Thieves': '100T',
@@ -51,11 +51,50 @@ const SHORT: Readonly<Record<string, string>> = {
 }
 
 /**
- * Pictures to show in place of a drawn badge, by team name. To use one, import
- * the file and add it here: { Cloud9: cloud9Url }. Only add a logo the team
- * has given permission for.
+ * Teams with a real logo: the picture in `src/assets/teams`. All come from the
+ * team sprays in VALORANT itself. A Game Changers team is here only when it
+ * belongs to an organisation with such a spray. Logos are trademarks of the
+ * teams, see NOTICE. To add one, put a square .webp there and name it here.
  */
-export const TEAM_LOGOS: Readonly<Record<string, string>> = {}
+export const TEAM_LOGOS: Readonly<Record<string, string>> = {
+  '100 Thieves': '100t',
+  '100 Thieves GC': '100t',
+  '2GAME eSports': '2g',
+  '2Game': '2g',
+  'Bilibili Gaming': 'blg',
+  Cloud9: 'c9',
+  'Cloud9 GC': 'c9',
+  'DRX Academy GC': 'drx',
+  'DRX Changers': 'drx',
+  'Evil Geniuses': 'eg',
+  FURIA: 'fur',
+  Fnatic: 'fnc',
+  'G2 Esports': 'g2',
+  'G2 Gozen': 'g2',
+  GIANTX: 'gx',
+  'Gen.G': 'gen',
+  'Gen.G GC': 'gen',
+  'Gentle Mates': 'm8',
+  'KRÜ Esports': 'kru',
+  'Karmine Corp GC': 'kc',
+  LOUD: 'loud',
+  Leviatan: 'lev',
+  'Leviatán Esports': 'lev',
+  MIBR: 'mibr',
+  'Made In Brazil': 'mibr',
+  NRG: 'nrg',
+  'Nova Esports GC': 'nova',
+  'Paper Rex': 'prx',
+  'Rex Regum Qeon': 'rrq',
+  'SEN Otters': 'sen',
+  Sentinels: 'sen',
+  'Team Heretics': 'th',
+  'Team Liquid': 'tl',
+  'Team Liquid Visa': 'tl',
+  'VISA KRÜ Blaze': 'kru',
+  'WOLVES ESPORTS': 'wol',
+  'Xi Lai Gaming': 'xlg',
+}
 
 /** Words that say nothing about which team it is. */
 const FILLER = /^(gc|e-?sports|gaming|team|club|the|de|das|e)$/i

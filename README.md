@@ -94,7 +94,7 @@ match data.
 ### 3. Teams: every roster they used
 
 Pick a team to see each five players it used: on which maps, against whom, in which leagues, and how many maps
-they won. The most used roster comes first. Filter by Cloud9 or other teams, league, map, win rate and recent rosters.
+they won. The most used roster comes first. Filter by Cloud9 or other teams, league, map and win rate. Teams with under 10 maps are hidden until you untick it.
 
 How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 
@@ -223,9 +223,11 @@ Where the map, icons and sample data come from:
   design belongs to Riot Games. Agent and ability pictures also belong to Riot
   Games. See [`NOTICE`](./NOTICE).
 - Icons are [lucide-react](https://lucide.dev/) (ISC).
-- **Team badges are drawn by this app**: a shield with a short name and a color. They are not the teams' logos,
-  which are trademarks we have no permission to show. If a team gives permission, add its picture to
-  `TEAM_LOGOS` in `src/data/teamBadge.ts` and it replaces the badge everywhere.
+- **Team logos** are the team sprays from VALORANT, copied from the [official wiki](https://wiki.playvalorant.com/en-us/).
+  They cover all 21 VCT teams and the Game Changers teams of the same organisations. They are trademarks of the teams, and
+  **we have no permission from the teams**. All other teams show a badge drawn by this app: a shield with a short name and a color.
+  Turn off **Real team logos** in Teams, or **Team logos** under **Show** on the map, to use the drawn badges everywhere. Do that
+  before you record the hackathon video, whose rules forbid third-party trademarks without permission.
 - **Scout, Agent tactics and Teams** use totals counted from the hackathon's GRID data.
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
