@@ -6,6 +6,8 @@ import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { Clip } from '../../data/cloud.ts'
+import { StepList } from './StepList.tsx'
+import type { TacticStep } from '../../data/tacticSteps.ts'
 import { Clips } from './Clips.tsx'
 import { ABILITY_REACH } from '../../data/abilityReach.ts'
 import { sizeOnly } from '../../engine/cast.ts'
@@ -16,6 +18,7 @@ import {
   aimText,
   baselineFor,
   mainStage,
+  markerTime,
   offsetText,
   phaseHint,
   phaseLabel,
@@ -29,6 +32,8 @@ interface TacticDetailProps {
   readonly map: MapTactics
   readonly tactic: Tactic
   readonly comboIndex: number
+  /** What each player does, in order. */
+  readonly steps: readonly TacticStep[]
   readonly clips: readonly Clip[]
   readonly onCombo: (index: number) => void
   readonly onBack: () => void
@@ -38,7 +43,7 @@ interface TacticDetailProps {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
-export function TacticDetail({ map, tactic: t, comboIndex, clips, onCombo, onBack, onAdd }: TacticDetailProps) {
+export function TacticDetail({ map, tactic: t, comboIndex, steps, clips, onCombo, onBack, onAdd }: TacticDetailProps) {
   const base = baselineFor(map, t)
   const stage = mainStage(t)
   const moments = standoutMoments(map, t)
@@ -59,6 +64,8 @@ export function TacticDetail({ map, tactic: t, comboIndex, clips, onCombo, onBac
       <p className="tac-sub"><GameIcon name={t.side} size={14} /> {agentName(t.agent)} · {side} · {t.n} uses in {t.matches} matches</p>
 
       <button className="tac-add" onClick={onAdd}><Plus size={14} /> Add to my plan</button>
+
+      <StepList steps={steps} time={markerTime(t, null)} />
 
       <section className="panel__section">
         <h3 className="panel__title"><Clock size={12} /> When</h3>
@@ -89,7 +96,7 @@ export function TacticDetail({ map, tactic: t, comboIndex, clips, onCombo, onBac
         <p>
           {t.aim === null ? 'No set aim. Stand at the marker.' : `${aimText(t.aim)}, follow the arrow.`}
         </p>
-        {sizeOnly(ABILITY_REACH[t.ability]!, t.aim === null ? null : 0) && (
+        {steps.every((s) => !s.own || s.ends.length === 0) && sizeOnly(ABILITY_REACH[t.ability]!, t.aim === null ? null : 0) && (
           <p className="tac-note">The area on the map shows its real size. The match data does not say where it lands.</p>
         )}
         <ReachNote ability={t.ability} />

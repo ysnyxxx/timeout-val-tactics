@@ -71,6 +71,8 @@ import { SpotRow } from './SpotRow.tsx'
 import type { PointOnMap } from './TacticsMap.tsx'
 import { TacticsMap } from './TacticsMap.tsx'
 import { TacticDetail } from './TacticDetail.tsx'
+import { StepCaption } from './StepList.tsx'
+import { tacticSteps } from '../../data/tacticSteps.ts'
 
 /** A map and a team of agents to open with. */
 export interface TacticsStart {
@@ -316,6 +318,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
     [pool, roster, agent, side, site, activeAbility, phase, combosOnly],
   )
   const selected = tactics.find((t) => t.id === selectedId) ?? (idea?.id === selectedId ? idea : null)
+  const steps = useMemo(
+    () => (selected === null ? [] : tacticSteps(map, reach, selected, selected.combos[comboIndex] ?? null)),
+    [map, reach, selected, comboIndex],
+  )
   // Five agents have too many spots for one map, so the team view shows the best ones.
   const shown = useMemo(() => {
     // A spot opened from the user's own skill still shows, alone.
@@ -614,7 +620,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           onSkillHover={setHoveredSkill}
           pointRef={pointRef}
           selectedId={selected?.id ?? null}
-          comboIndex={comboIndex}
+          steps={steps}
           onSelect={select}
           hoveredId={hoveredId}
           view={view}
@@ -654,7 +660,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
             onClear={clear}
           />
           <div className="tac-foot">
-            {skillsShown && !isGun(rival.filter.show) && (
+            {steps.length > 1 && <StepCaption steps={steps} />}
+            {steps.length < 2 && skillsShown && !isGun(rival.filter.show) && (
               <>
                 {choice.ends && <GoalElsewhere rival={rival} onWindow={pickWindow} />}
                 <GoalCaption rival={rival} map={map} reach={reach} />
@@ -783,6 +790,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
               map={map}
               tactic={selected}
               comboIndex={comboIndex}
+              steps={steps}
               onCombo={setComboIndex}
               clips={skillClips(cloud.videos, selected.agent, selected.ability)}
               onBack={() => select(null)}

@@ -21,6 +21,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from map_places import PLACES, UPPER, Areas
+from skill_ends import SMOKES, THROWN, find_ends
 
 EXTRACT, ROSTERS, MAPS, MAP, OUT = sys.argv[1:6]
 
@@ -36,6 +37,7 @@ OUTCOME_S = 5
 MIN_TIMED = 5           # uses in a phase before its usual time is given
 COMBO_S, COMBO_RANGE_M = 3, 30
 COMBO_CASTS, COMBO_SERIES, COMBO_LIFT = 8, 5, 1.5
+SAME_M, SAME_CASTS, SAME_SERIES, SAME_SHARE = 5, 6, 4, 0.25  # uses that count as "the same place", and how many it takes
 COMBO_SHARE = 0.2       # the teammate joins in at least this share of the spot's live uses
 
 # ability id -> (label, kind). Movement and self-only abilities are left out:
@@ -92,6 +94,9 @@ ABILITIES = {
     "blast-pack": ("Blast Pack", "damage"), "showstopper": ("Showstopper", "damage"),
     "viper's-pit": ("Viper's Pit", "smoke"), "cosmic-divide": ("Cosmic Divide", "wall"),
 }
+# Named above so players can place them, but left out of the pro spots.
+NO_SPOTS = {"regrowth", "trailblazer", "guiding-light", "chokehold", "crosscut", "interceptor", "m-pulse", "waveform", "bassquake",
+            "flashbulb", "displacement", "suspension", "blast-pack", "showstopper", "viper's-pit", "cosmic-divide"}
 # Targeted on the map screen, so the caster's aim says nothing.
 NO_AIM = {"dark-cover", "sky-smoke", "ruse", "nebula-dissipate", "gravity-well", "nova-pulse",
           "orbital-strike", "guided-salvo", "armageddon", "neural-theft"}
@@ -118,6 +123,7 @@ def at(track, t):
 
 rounds = [r for r in pickle.load(open(EXTRACT, "rb"))
           if r["live"] and r["end"] and set(r["sides"].values()) == {"attacker", "defender"}]
+find_ends(MAP, A, rounds)
 casts, by_round = [], []
 played = collections.Counter()  # finished rounds so far in each game
 for ri, r in enumerate(rounds):
@@ -129,7 +135,7 @@ for ri, r in enumerate(rounds):
     seen, rows = [], []
     for x in sorted(r["casts"], key=lambda c: c["t"], reverse=True):
         t, p, ab = x["t"], x["pid"], x["ab"]
-        if p not in players or ab not in ABILITIES or t > r["end"]:
+        if p not in players or ab not in ABILITIES or ab in NO_SPOTS or t > r["end"]:
             continue
         label, kind = ABILITIES[ab]
         setup = t < r["live"]
@@ -170,7 +176,9 @@ for ri, r in enumerate(rounds):
         rows.append(dict(
             ri=ri, sid=r["sid"], gid=r["gid"], event=r["event"], t=t, clock=t - r["live"], pid=p, team=team,
             agent=players[p][0], ab=ab, kind=kind, side="attack" if side == "attacker" else "defense",
-            pos=(x["p"][0], x["p"][1]), view=x["v"], when=when, setup=setup,
+            pos=(x["p"][0], x["p"][1]), view=x["v"], when=when,
+            # Where it goes, our estimate. For the other skills the aim is all there is.
+            end=tuple(x["end"][1:]) if x["end"] and x["end"][0] == "spot" else None, setup=setup,
             sinceplant=t - r["plant"][0] if planted else None,
             kill=any(side_of[k[2]] != side for k in after), loss=any(side_of[k[2]] == side for k in after)))
     rows.sort(key=lambda c: c["t"])
@@ -188,14 +196,17 @@ for ri, r in enumerate(rounds):
 
 
 def partners(rows, team, pid, clock, pos):
-    out = {}
+    """The teammates' skills near this moment: the closest use in time, with `goes`, the ends of every use of it then."""
+    out, ends = {}, collections.defaultdict(list)
     for c in rows:
         if c["team"] == team and c["pid"] != pid and not c["setup"] and abs(c["clock"] - clock) <= COMBO_S \
                 and math.dist(c["pos"], pos) <= COMBO_RANGE_M * 100:
             k = (c["agent"], c["ab"])
+            if c["end"]:
+                ends[k].append(c["end"])
             if k not in out or abs(c["clock"] - clock) < abs(out[k]["clock"] - clock):
                 out[k] = c
-    return out
+    return {k: {**c, "ends": ends[k]} for k, c in out.items()}
 
 
 for c in casts:
@@ -251,6 +262,32 @@ def phase_times(rows):
 def point(rows):
     x, y = (statistics.median(c["pos"][i] for c in rows) for i in (0, 1))
     return [round(x / 50) * 50, round(y / 50) * 50]
+
+
+def gathered(points, total):
+    """Where most of `points` are, given as (use, x, y): the points there, or [] when no place is clear.
+
+    One match or a few uses can't make a place, since that would tell about a match.
+    """
+    if not points:
+        return []
+    X = np.array([p[1:] for p in points]) / 100
+    tree = cKDTree(X)
+    centre = X[max(tree.query_ball_point(X, SAME_M), key=len)].mean(axis=0)
+    there = [points[i] for i in tree.query_ball_point(centre, SAME_M)]
+    n = len({id(p[0]) for p in there})
+    clear = n >= max(SAME_CASTS, SAME_SHARE * total) and len({p[0]["sid"] for p in there}) >= SAME_SERIES
+    return there if clear else []
+
+
+def goals(rows):
+    """Where the skill goes, our estimate: up to 2 places, and in how many of the uses. Two smokes can go out at once."""
+    left, out = [(c, *e) for c in rows for e in c.get("ends", [c["end"]] if c["end"] else [])], []
+    while len(out) < 2 and (there := gathered(left, len(rows))):
+        x, y = (round(statistics.median(p[i] for p in there) / 50) * 50 for i in (1, 2))
+        out.append({"at": [x, y], "place": place((x, y))[0], "n": len({id(p[0]) for p in there})})
+        left = [p for p in left if math.dist(p[1:], (x, y)) > 1.5 * SAME_M * 100]
+    return out
 
 
 places = dict(PLACES[MAP])
@@ -322,17 +359,23 @@ for (agent, side, ab), rows in sorted(groups.items()):
             pals = [c["with"][key] for c in both]
             p2 = point(pals)
             tight = statistics.median(math.dist(c["pos"], p2) for c in pals) <= 700
+            goes = goals(pals)
+            # Spread out, but with one place that stands out: show that one.
+            if not tight and (there := gathered([(c, *c["pos"]) for c in pals], len(pals))):
+                pals = [p[0] for p in there]
+                p2, tight = point(pals), True
             pal_aim = aim(pals) if tight else None
             combos.append({"agent": key[0], "ability": key[1], "n": len(both),
                            "matches": len({c["sid"] for c in both}), "sharePct": pct(len(both), len(live)),
                            "times": round(len(both) / max(expected, 0.5), 1),
                            "offset": round(statistics.median(c["with"][key]["clock"] - c["clock"] for c in both), 1),
                            "at": p2 if tight else None, "place": place(p2)[0] if tight else None,
-                           "aim": pal_aim, "when": counts(both)})
-        combos.sort(key=lambda c: (c["at"] is None, -c["n"]))  # ones we can draw first
+                           "aim": pal_aim, "stands": len(pals) if tight else 0, "goals": goes, "ownGoals": goals(both), "when": counts(both)})
+        # Ones we can draw first: a place to stand, and an end where the skill has one.
+        combos.sort(key=lambda c: (c["at"] is None, not c["goals"] and c["ability"] in SMOKES | NO_AIM | THROWN.keys(), -c["n"], c["agent"], c["ability"]))
         spots.append({"id": f"{agent}-{side}-{ab}-{taken}".replace("/", "").replace("'", ""),
                       "agent": agent, "side": side, "ability": ab, "pos": pos, "place": name, "site": site,
-                      "aim": aim(mine), "n": len(mine), "matches": len({c["sid"] for c in mine}),
+                      "aim": aim(mine), "goals": goals(mine), "n": len(mine), "matches": len({c["sid"] for c in mine}),
                       "when": counts(mine), "timing": timing(mine), "times": phase_times(mine),
                       "outcome": outcome(mine), "combos": combos[:3]})
 

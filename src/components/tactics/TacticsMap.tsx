@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ReactNode, Ref, SVGProps } from 'react'
 
-import type { Aim, MapTactics, Phase, Tactic } from '../../data/tactics.ts'
+import type { MapTactics, Phase, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName, markerPhase, markerTime, spreadPoints, toMap } from '../../data/tactics.ts'
 import { MAP_SIZE } from '../../data/sampleData.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import type { useViewport } from '../../hooks/useViewport.ts'
 import { fromText } from '../common/sampleText.ts'
 import { hint } from '../common/hint.ts'
+import type { TacticStep } from '../../data/tacticSteps.ts'
 import { AbilityBadge } from './AbilityIcon.tsx'
 import { AgentDisc } from './AgentPortrait.tsx'
+import { AimArrow } from './AimArrow.tsx'
+import { StepLayer } from './StepLayer.tsx'
 import type { SkyPlace } from '../../engine/sky.ts'
 import { ABILITY_REACH, isSky } from '../../data/abilityReach.ts'
-import { proUse, sizeOnly } from '../../engine/cast.ts'
+import { sizeOnly } from '../../engine/cast.ts'
 import type { ReachMap } from '../../engine/reach.ts'
 import { distance, nearestFloor } from '../../engine/reach.ts'
 import type { Mark, MarkPart } from './board.ts'
@@ -35,25 +38,6 @@ import { PlanMarker } from './PlanMarker.tsx'
 import { CastLayer, ReachArea, SkyLayer } from './ReachLayer.tsx'
 import { BlueprintWalls } from '../map/BlueprintLayers.tsx'
 import { AreaBorders, MapBase, MapLabels } from '../map/MapBase.tsx'
-
-function AimArrow({ from, aim, length, color }: {
-  readonly from: Vec2
-  readonly aim: Aim
-  readonly length: number
-  readonly color: string
-}) {
-  const a = (aim.deg * Math.PI) / 180
-  const tip = { x: from.x + Math.cos(a) * length, y: from.y + Math.sin(a) * length }
-  const wing = (turn: number) =>
-    `${tip.x - Math.cos(a + turn) * 10} ${tip.y - Math.sin(a + turn) * 10}`
-  const d = `M${from.x} ${from.y}L${tip.x} ${tip.y}M${wing(0.5)}L${tip.x} ${tip.y}L${wing(-0.5)}`
-  return (
-    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} stroke="#0b0f18" strokeWidth="6" />
-      <path d={d} stroke={color} strokeWidth="2.8" />
-    </g>
-  )
-}
 
 /** The usual time in the round, under a marker, in the colour of its phase. */
 function TimeTag({ text, y, phase }: {
@@ -139,8 +123,8 @@ interface TacticsMapProps {
   readonly goalTeam: string
   readonly hoveredSkill: string | null
   readonly onSkillHover: (key: string | null) => void
-  /** Index into the selected tactic's combos. */
-  readonly comboIndex: number
+  /** What each player of the selected tactic does. */
+  readonly steps: readonly TacticStep[]
   readonly onSelect: (id: string | null) => void
   /** Spot being pointed at in the list. */
   readonly hoveredId: string | null
@@ -197,22 +181,19 @@ export function TacticsMap(props: TacticsMapProps) {
   )
   const selectedIndex = tactics.findIndex((t) => t.id === selectedId)
   const selected = selectedIndex < 0 ? null : tactics[selectedIndex]!
-  const combo = selected?.combos[props.comboIndex] ?? null
-  const partner = combo?.at ? toMap(map.geometry, combo.at) : null
+  const own = props.steps.find((s) => s.own)
+  const partner = props.steps.find((s) => !s.own)?.from ?? null
   // Once picked, a marker sits on its exact position instead of its nudged one.
   const origin = selected === null ? null : toMap(map.geometry, selected.pos)
-  const use = useMemo(
-    () => (selected === null ? null : proUse(ABILITY_REACH[selected.ability]!, toMap(map.geometry, selected.pos), aimAngle(selected), props.reach.metre)),
-    [selected, map, props.reach],
-  )
-  // The data says where the agent stands, not where a smoke lands. So show its size in front of the agent.
+  const hasEnd = own !== undefined && own.ends.length > 0
+  // With no usual end, only show how big the skill is, in front of the agent.
   const sample = useMemo(() => {
-    if (selected === null || !sizeOnly(ABILITY_REACH[selected.ability]!, aimAngle(selected))) return null
+    if (selected === null || hasEnd || !sizeOnly(ABILITY_REACH[selected.ability]!, aimAngle(selected))) return null
     const at = toMap(map.geometry, selected.pos)
     const from = nearestFloor(props.reach, at, 3 * props.reach.metre) ?? at
     const ahead = aimAngle(selected) ?? (selected.side === 'attack' ? -Math.PI / 2 : Math.PI / 2)
     return makePlanItem(props.reach, 'sample', selected.agent, selected.ability, from, ahead)
-  }, [selected, map, props.reach])
+  }, [selected, map, props.reach, hasEnd])
   // A teammate standing on the same spot still needs its own marker.
   const partnerPoint =
     partner === null || origin === null
@@ -398,7 +379,7 @@ export function TacticsMap(props: TacticsMapProps) {
           <BlueprintWalls geometry={map.geometry} />
           <HeatCells map={map} cells={props.heat} about={props.heatAbout} />
           <MapLabels places={map.places} activeId={place?.id ?? null} onPoint={pointAt} />
-          {origin !== null && selected !== null && (
+          {origin !== null && selected !== null && !hasEnd && (
             <ReachArea map={props.reach} ability={selected.ability} from={origin} size={size} />
           )}
           {active !== null && (
@@ -436,11 +417,11 @@ export function TacticsMap(props: TacticsMapProps) {
                   onSelect(t.id)
                 }}
               >
-                {t.aim !== null && (
+                {t.aim !== null && !(isSelected && hasEnd) && (
                   <AimArrow from={{ x: 0, y: 0 }} aim={t.aim} length={isSelected ? 84 : r + 15} color={color} />
                 )}
                 {/* Two overlapping portraits = two players. */}
-                {isCombo && (
+                {isCombo && !isSelected && (
                   <AgentDisc
                     agent={t.combos[0]!.agent}
                     x={Math.cos(back) * 13} y={Math.sin(back) * 13} r={r - 3} ring={color}
@@ -452,28 +433,6 @@ export function TacticsMap(props: TacticsMapProps) {
             )
           })}
 
-          {selected !== null && combo !== null && origin !== null && partnerPoint !== null && (
-            <g style={{ pointerEvents: 'none' }}>
-              <line
-                x1={origin.x} y1={origin.y} x2={partnerPoint.x} y2={partnerPoint.y}
-                stroke="var(--tac-combo)" strokeWidth="2.4" strokeDasharray="7 6"
-              />
-              <g transform={`translate(${partnerPoint.x} ${partnerPoint.y}) scale(${size})`}>
-                {combo.aim !== null && (
-                  <AimArrow from={{ x: 0, y: 0 }} aim={combo.aim} length={66} color="var(--tac-combo)" />
-                )}
-                <AgentDisc agent={combo.agent} x={0} y={0} r={17} ring="var(--tac-combo)" dashed />
-                <AbilityBadge ability={combo.ability} x={15} y={-10} color="var(--tac-combo)" />
-                <text
-                  y="34" textAnchor="middle" fontSize="14" fontWeight="700"
-                  fill="var(--tac-combo)" stroke="#0b0f18" strokeWidth="4" paintOrder="stroke"
-                >
-                  {agentName(combo.agent)}
-                </text>
-              </g>
-            </g>
-          )}
-
           {props.enemies.map((e, i) => {
             const who = e.alone ? agentName(e.agent) : 'someone'
             const on = e.key === props.hoveredEnemy
@@ -484,7 +443,7 @@ export function TacticsMap(props: TacticsMapProps) {
                   `${e.pct}% at ${e.place}`, `${props.enemyWho}: ${who} is here ${e.pct}% of the time (${fromText(e.n)}).`,
                   e.agent !== '' && usualText(e.agent), props.onInspect !== undefined && 'Click to choose the roster.',
                 )}
-                opacity={on || (props.hoveredEnemy === null && (lined.size === 0 || lined.has(props.hoveredSkill ?? ''))) ? 1 : 0.4}
+                opacity={on || (props.hoveredEnemy === null && selected === null && (lined.size === 0 || lined.has(props.hoveredSkill ?? ''))) ? 1 : 0.4}
                 data-hint-aside=""
                 onPointerEnter={() => props.onEnemyHover(e.key)} onPointerLeave={() => props.onEnemyHover(null)}
                 transform={`translate(${enemyPoints[i]!.x} ${enemyPoints[i]!.y}) scale(${size})`}
@@ -494,13 +453,13 @@ export function TacticsMap(props: TacticsMapProps) {
             )
           })}
 
-          <SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} pinProps={inspect} lined={lined} />
+          <g opacity={selected === null ? 1 : 0.4}><SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} pinProps={inspect} lined={lined} /></g>
           <GoalLayer
             goals={goals} map={map} reach={props.reach} places={props.places} players={props.goalPlayers}
             size={size} color={props.enemyColor} hovered={props.hoveredSkill} numbers={props.goalNumbers} team={props.goalTeam}
           />
 
-          {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}
+          <StepLayer steps={props.steps} matePoint={partnerPoint} reach={props.reach} places={props.places} size={size} />
           {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}
           {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.places} size={size} />}
           {props.marks.filter((mark) => mark.kind === 'line' || mark.kind === 'effect').map(markView)}

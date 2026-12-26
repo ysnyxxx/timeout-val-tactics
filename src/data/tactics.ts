@@ -34,6 +34,15 @@ export interface Outcome {
   readonly lossPct: number
 }
 
+/** Where a skill goes, our estimate from `scripts/skill_ends.py`. */
+export interface Goal {
+  /** GRID x, y. */
+  readonly at: readonly number[]
+  readonly place: string
+  /** Uses that went there. */
+  readonly n: number
+}
+
 export interface Combo {
   readonly agent: string
   readonly ability: string
@@ -48,6 +57,12 @@ export interface Combo {
   readonly at: readonly number[] | null
   readonly place: string | null
   readonly aim: Aim | null
+  /** Uses that stood at `at`. */
+  readonly stands: number
+  /** Where the teammate's skill goes, up to 2 places, from `n` uses. Empty when no place is clear. */
+  readonly goals: readonly Goal[]
+  /** Where the agent's own skill goes in this combo. */
+  readonly ownGoals: readonly Goal[]
   readonly when: Counts
 }
 
@@ -63,6 +78,8 @@ export interface Tactic {
   readonly place: string
   readonly site: TacticSite
   readonly aim: Aim | null
+  /** Where it goes, up to 2 places, from `n` uses. Empty when no place is clear. */
+  readonly goals: readonly Goal[]
   readonly n: number
   readonly matches: number
   readonly when: Counts

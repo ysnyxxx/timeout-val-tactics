@@ -115,7 +115,7 @@ export function GoalLayer({ goals, map, reach, places, players, size, color, hov
 }
 
 /** The skill's icon at the end of its line. */
-function SkillEnd({ ability, color }: { readonly ability: string; readonly color: string }) {
+export function SkillEnd({ ability, color }: { readonly ability: string; readonly color: string }) {
   return (
     <>
       <circle r="13.5" fill="#0b0f18" stroke={color} strokeWidth="2.2" />

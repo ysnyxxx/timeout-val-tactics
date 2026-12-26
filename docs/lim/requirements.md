@@ -22,7 +22,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | --- | --- |
 | Pick an agent and see where pros place or throw each skill. | ✅ Built |
 | Pick a team of 5 and see only their tactics. | ✅ Built |
-| Combos that need a teammate stand out in color, with both agents shown. | ✅ Built |
+| Combos that need a teammate stand out in color. An open combo shows both players, their skills, where these go (our estimate) and the order. | ✅ Built |
 | Show the skill icon and the time on each spot. | ✅ Built |
 | Show when each agent should act: round start, rush, first blood. | ✅ Built |
 | Turn the most used tactics on or off, so the map is not too busy. | ✅ Built |
