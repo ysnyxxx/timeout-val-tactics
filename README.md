@@ -60,7 +60,16 @@ Two examples from the data, with **All rosters mixed**:
 How it is counted (`scripts/build_scout.py`):
 
 - Rounds, not casts. Two trapwires at one place in one round count once.
-- A place is where the player **stood**. GRID has no landing location, so we don't show one.
+- A place is where the player **stood**. GRID has no landing location.
+- **Where it goes** is **our estimate**, drawn as a dashed line when you pick a skill (`scripts/skill_ends.py`). It uses where
+  the player stood and which way they looked, and needs the same end in 2 or more rounds:
+  - **Omen's smokes** go to the spots where the aim lines of all pro Omens cross. A smoke that points at no spot clearly is left out.
+  - **Thrown skills**, such as Snake Bite, follow one throw speed and gravity per kind. Checked against 4,566 throws that hit a player:
+    half the estimates are within 5.3 m of the player who was hit, three in four within 7.9 m. That player can stand up to 4.5 m from
+    the middle of the fire. Poison Cloud and other throws that do no damage use the same speeds, but could not be checked.
+  - **Straight and bouncing skills**, such as Paranoia, are drawn along the way the player looked.
+  - **Recon Bolt, Fault Line, Cyber Cage, drones** and others show only the direction, ending in a **?**.
+  - **Skills placed on the map screen**, such as Clove's and Brimstone's smokes, show no end. The aim says nothing about them.
 - Each spot of a map belongs to the place with the **shortest walk** to it, never through a wall, and the yellow plant area
   belongs to its site (`scripts/build_map_areas.py`). The faint dashed borders on the map are those same areas. The game
   gives a point for each place but no edges, so the borders are **our estimate**. **Borders** turns the lines off.
@@ -129,11 +138,12 @@ GRID and Riot data provide, at the moment an ability is cast: where the player
 and how they **moved** (`interpolated.velocity`). They do **not** provide the
 ability's landing location.
 
-So TIMEOUT keeps two layers visually and conceptually separate:
+So TIMEOUT keeps three layers visually and conceptually separate:
 
 | Layer | What it is |
 | --- | --- |
 | **Where pros used a skill, and their aim** | Real recorded data. Where they threw from, and which way they faced. |
+| **Where it goes** | *Our estimate* from where they stood and looked. Always labelled so, and left out or drawn with a **?** when there is no fair basis. |
 | **Skills you place** | *Your* own plan, put on the map by hand. Never shown as match data. |
 
 This is enforced in code, not just documented: no `landingPosition` field exists

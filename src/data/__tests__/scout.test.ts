@@ -5,6 +5,9 @@ import {
   agentRounds, evidence, pctText, groupOf, gunReport, GUNS, heatCells, ideas, insights, isOwnTeam, loadScout, SCOUT_TEAMS, share, spotCounts,
   spotPoint, spotsAimedAt, sureShare,
 } from '../scout.ts'
+import { bestGoalWindow, goalKind, skillGoals } from '../skillGoals.ts'
+import { loadMap } from '../allMaps.ts'
+import { placeAt } from '../mapAreas.ts'
 import { TACTIC_MAPS } from '../tactics.ts'
 import { heatGrid } from '../../components/scout/heat.ts'
 
@@ -150,5 +153,56 @@ describe('insights and ideas', () => {
     const found = spotsAimedAt(map, 'attack', garage, ['recon', 'damage'])
     expect(found.length).toBeGreaterThan(0)
     expect(found.every((t) => t.aim !== null && t.side === 'attack')).toBe(true)
+  })
+})
+
+describe('where a skill goes', () => {
+  it('ships an estimate only from 2 or more rounds, and none where the aim says nothing', () => {
+    for (const file of files) {
+      for (const { data, slice } of everySlice(file)) {
+        for (const u of slice.uses) {
+          if (goalKind(u[3]) === 'screen' || goalKind(u[3]) === 'near') expect(u[7], u[3]).toEqual([])
+          for (const end of u[7]) {
+            expect(data.places[end[0]!]).toBeDefined()
+            expect(end[5]).toBeGreaterThanOrEqual(2)
+            expect(end[5]).toBeLessThanOrEqual(u[4])
+            expect(end.every((v) => Number.isInteger(v))).toBe(true)
+          }
+        }
+      }
+    }
+  })
+
+  it('sorts skills by what the aim tells about them', () => {
+    expect(['dark-cover', 'poison-cloud', 'snake-bite'].map(goalKind)).toEqual(['spot', 'spot', 'spot'])
+    expect(['paranoia', 'undercut', 'flashpoint'].map(goalKind)).toEqual(['path', 'path', 'path'])
+    expect(['recon-bolt', 'cyber-cage', 'fault-line'].map(goalKind)).toEqual(['way', 'way', 'way'])
+    expect(['ruse', 'sky-smoke', 'nebula-dissipate'].map(goalKind)).toEqual(['screen', 'screen', 'screen'])
+    expect(['trapwire', 'turret'].map(goalKind)).toEqual(['near', 'near'])
+  })
+
+  it('puts Omen smokes of Leviatán on the entrances of Haven, on the floor of the map', async () => {
+    const map = await loadMap('haven')
+    const data = files.find((f) => f.id === '1611')!.maps.haven!
+    const f: ScoutFilter = { ...ALL, show: 'smoke', ability: 'dark-cover' }
+    const goals = skillGoals(map.geometry, data, data.all, f)
+    expect(goals.length).toBeGreaterThan(3)
+    for (const g of goals) expect(g.rounds).toBeLessThanOrEqual(g.of)
+    const ends = new Set(goals.slice(0, 3).map((g) => placeAt(map.areas, map.geometry, g.to)))
+    expect([...ends].every((p) => ['A Garden', 'A Lobby', 'A Long', 'A Sewer', 'A Site', 'Mid Courtyard', 'C Long', 'C Cubby', 'C Site'].includes(p))).toBe(true)
+    // Nothing is used often before the round, so the app offers the start of it.
+    expect(bestGoalWindow(map.geometry, data, data.all, f)).toBe(1)
+  })
+})
+
+describe('what stands out', () => {
+  it('follows the picked kind of skill, and the picked skill', () => {
+    const data = files.find((f) => f.id === '1611')!.maps.haven!
+    const smokes = insights(data, data.all, { ...ALL, show: 'smoke' })
+    expect(smokes.every((i) => groupOf(i.spot!.ability!) === 'smoke')).toBe(true)
+    const wires = insights(data, data.all, { ...ALL, show: 'trap', ability: 'trapwire' })
+    expect(wires.length).toBeGreaterThan(0)
+    expect(wires.every((i) => i.spot!.ability === 'trapwire')).toBe(true)
+    expect(insights(data, data.all, { ...ALL, show: 'operator' }).every((i) => i.id === 'gun-operator')).toBe(true)
   })
 })

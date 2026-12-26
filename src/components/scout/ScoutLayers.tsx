@@ -45,6 +45,9 @@ export function HeatCells({ map, cells, about }: {
   })
 }
 
+/** The spot is pointed at, or a line that starts there. */
+const isOn = (key: string, hovered: string | null) => hovered === key || hovered?.startsWith(`${key}|`) === true
+
 /** The clearest spots, each with its rounds out of rounds. */
 export function SpotPins({ spots, points, usual, hovered, onHover, size, color = '#fff', pinProps }: {
   readonly spots: readonly MapSpot[]
@@ -67,12 +70,12 @@ export function SpotPins({ spots, points, usual, hovered, onHover, size, color =
         `${player} (${agentName(spot.agent)}) ${spot.ability === null ? `held the ${gunName(spot.gun!)}` : `used ${abilityName(spot.ability)}`} from here in ${spot.rounds} of ${spot.of} rounds.`,
         usual(spot.agent),
       )}
-      opacity={hovered === null || hovered === spot.key ? 1 : 0.3}
+      opacity={hovered === null || isOn(spot.key, hovered) ? 1 : 0.3}
       transform={`translate(${points[i]!.x} ${points[i]!.y}) scale(${size})`}
       data-hint-aside=""
       onPointerEnter={() => onHover(spot.key)} onPointerLeave={() => onHover(null)}
     >
-      <AgentDisc agent={spot.agent} x={0} y={0} r={17} ring={color} thick={hovered === spot.key} />
+      <AgentDisc agent={spot.agent} x={0} y={0} r={17} ring={color} thick={isOn(spot.key, hovered)} />
       {spot.ability !== null && <AbilityBadge ability={spot.ability} x={16} y={-11} color={color} />}
       <rect x="-27" y="15" width="54" height="18" rx="4" fill="#0b0f18" stroke={color} strokeWidth="1" />
       <text y="28" textAnchor="middle" fontSize="13" fontWeight="750" fill="#fff">{spot.rounds}/{spot.of}</text>

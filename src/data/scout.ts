@@ -5,6 +5,7 @@
  * `scout/<team>.json` is built by `scripts/build_scout.py` from the
  * hackathon's GRID data. It holds totals per team only. Everything is counted
  * in rounds, and a place is where the player stood, not where a skill landed.
+ * Where it goes is an estimate, see `skillGoals.ts`.
  */
 import type { Side, Vec2 } from '../types/tactics.ts'
 import { INSUFFICIENT_DATA_THRESHOLD, LOW_SAMPLE_THRESHOLD } from '../types/tactics.ts'
@@ -25,8 +26,11 @@ export interface ScoutTeam {
 }
 
 type Row = readonly number[]
-/** side, player, agent, ability, rounds used, [place, rounds, won, one per window], [x, y, one per window] */
-type RawUse = readonly [Side, number, string, string, number, readonly Row[], readonly Row[]]
+/**
+ * side, player, agent, ability, rounds used, [place, rounds, won, one per window], [x, y, one per window],
+ * and our estimate of where it goes: [place, from x, from y, to x, to y, rounds, one per window]
+ */
+type RawUse = readonly [Side, number, string, string, number, readonly Row[], readonly Row[], readonly Row[]]
 /** gun, side, player, agent, rounds, won, bought, kept, alive per window, forward [rounds, one per window], places, cells */
 type RawGun = readonly [Gun, Side, number, string, number, number | null, number, number, Row, Row, readonly Row[], readonly Row[]]
 
@@ -331,17 +335,19 @@ function mainWindow(spot: SpotCount): { readonly window: number; readonly pct: n
 const MIN_SHARE = 0.2
 const MIN_ROUNDS = 5
 
+/** Habits that fit the filter. With one skill picked, its best places. */
 export function insights(data: TeamMapScout, slice: Slice, f: ScoutFilter): readonly Insight[] {
-  const base: ScoutFilter = { ...f, ability: null, window: null }
+  const base: ScoutFilter = { ...f, window: null }
   const out: Insight[] = []
   for (const { id } of GROUPS) {
+    if (f.ability === null ? f.show !== 'all' && f.show !== id : groupOf(f.ability) !== id) continue
     const all = spotCounts(data, slice, { ...base, show: id }).filter((r) => r.rounds >= MIN_ROUNDS && share(r) >= MIN_SHARE)
     // Habits of players who have left only count when there is nothing else.
     const now = all.filter((r) => data.current.includes(r.player))
     const rows = now.length > 0 ? now : all
     // Traps matter most, so the two best skills show.
-    const picked = rows.filter((r, i) => rows.findIndex((o) => o.ability === r.ability && o.player === r.player) === i)
-    for (const spot of picked.slice(0, id === 'trap' ? 2 : 1)) {
+    const picked = f.ability !== null ? rows : rows.filter((r, i) => rows.findIndex((o) => o.ability === r.ability && o.player === r.player) === i)
+    for (const spot of picked.slice(0, f.ability !== null ? 3 : id === 'trap' ? 2 : 1)) {
       const when = mainWindow(spot)
       out.push({
         id: `skill-${spot.key}`, kind: 'skill', spot, basis: spot.of,
@@ -352,6 +358,7 @@ export function insights(data: TeamMapScout, slice: Slice, f: ScoutFilter): read
     }
   }
   const guns = GUNS.flatMap(({ id, name }): Insight[] => {
+    if (f.ability !== null || (f.show !== 'all' && f.show !== id)) return []
     const report = gunReport(data, slice, id, base)
     const top = report.holders.find((h) => data.current.includes(h.player) && h.rounds >= MIN_ROUNDS) ?? report.holders[0]
     if (top === undefined || top.rounds < MIN_ROUNDS) return []
@@ -373,7 +380,7 @@ export function insights(data: TeamMapScout, slice: Slice, f: ScoutFilter): read
   const sites = siteCounts(slice, f.side)
   const plants = sites.reduce((sum, s) => sum + s.plants, 0)
   const site = sites[0]
-  const siteCard: Insight[] = site === undefined || plants < 10 ? [] : [{
+  const siteCard: Insight[] = f.show !== 'all' || f.ability !== null || site === undefined || plants < 10 ? [] : [{
     id: 'site', kind: 'site', spot: null, basis: plants, show: null,
     text: `${f.side === 'attack' ? 'Most plants go to' : 'Attackers plant most at'} ${site.site.toUpperCase()}, ${pctText(site.plants, plants)} of plants`,
     proof: sites.map((s) => `${s.site.toUpperCase()}: ${s.plants}`).join(', '),

@@ -20,6 +20,8 @@ import { colorOfOwner, simplify } from './board.ts'
 import type { LineLook } from './tools.ts'
 import { isUndoKey } from './tools.ts'
 import type { HeatCell, MapSpot } from '../../data/scout.ts'
+import type { SkillGoal } from '../../data/skillGoals.ts'
+import { GoalLayer } from '../scout/SkillGoals.tsx'
 import { HeatCells, HeatLayer, SpotPins } from '../scout/ScoutLayers.tsx'
 import type { HeatColor } from '../scout/heat.ts'
 import type { AgentPlaces, EnemyPin } from '../../data/proPlay.ts'
@@ -127,6 +129,10 @@ interface TacticsMapProps {
   /** A team's skill use: the heatmap and the clearest spots. */
   readonly heat: readonly HeatCell[]
   readonly skillSpots: readonly MapSpot[]
+  /** Where the picked skills go, our estimate. */
+  readonly goals: readonly SkillGoal[]
+  /** The scouted team's player names. */
+  readonly goalPlayers: readonly string[]
   readonly hoveredSkill: string | null
   readonly onSkillHover: (key: string | null) => void
   /** Index into the selected tactic's combos. */
@@ -478,6 +484,10 @@ export function TacticsMap(props: TacticsMapProps) {
             )
           })}
 
+          <GoalLayer
+            goals={props.goals} map={map} reach={props.reach} places={props.places} players={props.goalPlayers}
+            size={size} color={props.enemyColor} hovered={props.hoveredSkill}
+          />
           <SpotPins spots={props.skillSpots} points={rivalPoints} usual={usualText} hovered={props.hoveredSkill} onHover={props.onSkillHover} size={size} color={props.enemyColor} pinProps={inspect} />
 
           {use !== null && <CastLayer map={props.reach} ability={selected!.ability} use={use} size={size} places={props.places} />}

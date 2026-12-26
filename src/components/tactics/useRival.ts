@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 
-import type { ScoutFilter, ScoutTeam, SpotCount } from '../../data/scout.ts'
-import { heatCells, ideas, insights, isOwnTeam, mapSpots, SCOUT_TEAMS, sliceOf, spotCounts } from '../../data/scout.ts'
+import type { Insight, ScoutFilter, ScoutTeam, SpotCount } from '../../data/scout.ts'
+import { heatCells, ideas, insights, isGun, isOwnTeam, mapSpots, SCOUT_TEAMS, sliceOf, spotCounts, usesFor } from '../../data/scout.ts'
+import { bestGoalWindow, goalKind, skillGoals } from '../../data/skillGoals.ts'
 import type { AgentPlaces, EnemyPin } from '../../data/proPlay.ts'
 import { enemySpots, placePins, rosterPins } from '../../data/proPlay.ts'
 import type { MapTactics, Phase } from '../../data/tactics.ts'
@@ -18,11 +19,15 @@ export interface RivalChoice {
   readonly ownId: string | null
   readonly heat: boolean
   readonly numbers: boolean
+  /** Lines to where a picked skill goes. */
+  readonly ends: boolean
 }
-export const FIRST_CHOICE: RivalChoice = { mine: false, ownId: null, heat: true, numbers: true }
+export const FIRST_CHOICE: RivalChoice = { mine: false, ownId: null, heat: true, numbers: true, ends: true }
 
 export type SkillFilterState = Omit<ScoutFilter, 'side' | 'window'>
 const NO_FILTER: SkillFilterState = { show: 'all', ability: null, player: null, agent: null }
+
+const filterOf = ({ show, ability, player, agent }: ScoutFilter): SkillFilterState => ({ show, ability, player, agent })
 
 /** Middle of the round covers two parts of the scout data. */
 export type MidWindow = 2 | 3
@@ -37,6 +42,7 @@ const FIRST_RIVAL = '1611'
 const playedOn = (team: ScoutTeam, mapId: string) => team.maps.find(([id]) => id === mapId)?.[1] ?? 0
 
 const MAP_SPOTS = 5
+const MAP_GOALS = 6
 const PHASE_SPOTS = 3
 const NONE: readonly never[] = []
 
@@ -62,10 +68,12 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
   const [insightId, setInsightId] = useState<string | null>(null)
   // A roster belongs to one team on one map, and a player or skill to one team and side.
   const [match, setMatch] = useState({ of: '', id: '' })
-  const [picked, setPicked] = useState({ of: '', filter: NO_FILTER })
+  const [picked, setPicked] = useState({ of: '', filter: NO_FILTER, listed: NO_FILTER })
   const teamKey = team === null ? '' : `${team.id}-${map.id}`
   const sideKey = `${teamKey}-${side}`
   const filter = picked.of === sideKey ? picked.filter : NO_FILTER
+  // The habits follow the filter, but opening a habit does not take the others away.
+  const listed = picked.of === sideKey ? picked.listed : NO_FILTER
 
   const data = loaded?.data ?? null
   // The most used roster, unless the user picked something else.
@@ -91,9 +99,28 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
   )
   const cells = useMemo(() => (slice === null ? NONE : heatCells(slice, full)), [slice, full])
 
+  // Where the picked skills go. With nothing picked there would be too many lines.
+  const isPicked = !isGun(filter.show) && (filter.show !== 'all' || filter.ability !== null || filter.agent !== null || filter.player !== null)
+  const everyGoal = useMemo(() => (data === null || slice === null ? NONE : skillGoals(map.geometry, data, slice, full)), [map, data, slice, full])
+  // Nothing in this part of the round: show the part with the most instead, and say so.
+  const { goals, goalWindow } = useMemo(() => {
+    if (data === null || slice === null || !isPicked) return { goals: NONE, goalWindow: null }
+    const other = everyGoal.length > 0 ? null : bestGoalWindow(map.geometry, data, slice, full)
+    const shown = other === null ? everyGoal : skillGoals(map.geometry, data, slice, { ...full, window: other })
+    return { goals: shown.slice(0, MAP_GOALS), goalWindow: other }
+  }, [map, data, slice, full, isPicked, everyGoal])
+  /** The picked skills that were used, by how much the aim tells about them. */
+  const goalKinds = useMemo(() => {
+    const kinds = new Map<ReturnType<typeof goalKind>, readonly string[]>()
+    for (const id of slice === null || !isPicked ? [] : new Set(usesFor(slice, full).map((u) => u[3]))) {
+      kinds.set(goalKind(id), [...(kinds.get(goalKind(id)) ?? []), id])
+    }
+    return kinds
+  }, [slice, full, isPicked])
+
   const found = useMemo(
-    () => (data === null || slice === null ? NONE : insights(data, slice, { ...NO_FILTER, side, window: null, player: filter.player })),
-    [data, slice, side, filter.player],
+    () => (data === null || slice === null ? NONE : insights(data, slice, { ...listed, side, window: null })),
+    [data, slice, side, listed],
   )
   const insight = found.find((i) => i.id === insightId) ?? null
   const plan = useMemo(
@@ -109,7 +136,7 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
 
   return {
     rivals, ours, mine, team, swapped, side, data, slice, failed, matches, filter, full, window, mid, setMid,
-    spotsIn, allSpots, pins, cells, found, insight, plan, placesIn, pinsIn,
+    spotsIn, allSpots, pins, cells, goals, everyGoal, goalWindow, goalKinds, isPicked, found, insight, plan, placesIn, pinsIn,
     /** The five agents shown, or null when line-ups are mixed. */
     roster,
     /** Where each of their agents usually is. */
@@ -117,20 +144,25 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
     roundsIn: (p: Phase) => positions?.[side][p]?.rounds ?? 0,
     setMatches: (id: string) => {
       setMatch({ of: teamKey, id })
-      setPicked({ of: sideKey, filter: NO_FILTER })
+      setPicked({ of: sideKey, filter: NO_FILTER, listed: NO_FILTER })
       setInsightId(null)
     },
     setFilter: (change: Partial<ScoutFilter>) => {
-      const next = { ...full, ...change }
-      setPicked({ of: sideKey, filter: { show: next.show, ability: next.ability, player: next.player, agent: next.agent } })
+      const next = filterOf({ ...full, ...change })
+      const onlyTime = Object.keys(change).every((k) => k === 'window')
+      setPicked({ of: sideKey, filter: next, listed: onlyTime ? listed : next })
     },
     /** Some skills or players are filtered out. */
     filtered: filter.show !== 'all' || filter.ability !== null || filter.player !== null || filter.agent !== null,
     clearFilter: () => {
-      setPicked({ of: sideKey, filter: NO_FILTER })
+      setPicked({ of: sideKey, filter: NO_FILTER, listed: NO_FILTER })
       setInsightId(null)
     },
-    setInsightId,
+    /** Open a habit and show it on the map. */
+    openInsight: ({ id, show }: Insight) => {
+      setInsightId(id)
+      if (show !== null) setPicked({ of: sideKey, filter: filterOf({ ...full, ...show }), listed })
+    },
   }
 }
 

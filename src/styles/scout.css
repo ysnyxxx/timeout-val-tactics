@@ -55,3 +55,12 @@
   .scout > .panel { min-height: auto; overflow: visible; }
   .scout > section.panel { height: min(100vw, 80vh); order: -1; }
 }
+
+.scout-goal line { stroke-linecap: round; }
+.scout-goal__area { fill: #fff; fill-opacity: 0.1; }
+.scout-goal__area.scout-goal__smoke { fill: #dfe5f0; fill-opacity: 0.4; }
+.scout-goals ol { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.scout-goals li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 7px; border-radius: 6px; background: var(--bg-2); }
+.scout-goals li.is-on { background: var(--bg-3); }
+.scout-goals li > span { display: grid; }
+.scout-goals p { margin: 6px 0; }

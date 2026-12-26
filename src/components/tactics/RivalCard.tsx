@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 
 import type { ScoutFilter, ScoutTeam } from '../../data/scout.ts'
 import { gunReport, isGun } from '../../data/scout.ts'
-import type { Tactic } from '../../data/tactics.ts'
+import type { MapTactics, Tactic } from '../../data/tactics.ts'
 import { LEAGUES, monthText } from '../../data/teams.ts'
 import { MatchFilter, PersonFilter, SkillFilter, TimeFilter } from '../scout/ScoutFilters.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
@@ -11,6 +11,8 @@ import { MoreButton } from '../common/MoreButton.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { TeamSelect } from '../common/TeamSelect.tsx'
 import { FewRounds, GunPanel, IdeaList, InsightList, SpotTable } from '../scout/ScoutReport.tsx'
+import { GoalPanel } from '../scout/SkillGoals.tsx'
+import type { ReachMap } from '../../engine/reach.ts'
 import { RosterPicker } from './RosterPicker.tsx'
 import type { Rival, RivalChoice } from './useRival.ts'
 
@@ -19,7 +21,9 @@ const HABITS = 2
 
 interface RivalCardProps {
   readonly rival: Rival
+  readonly map: MapTactics
   readonly mapName: string
+  readonly reach: ReachMap
   readonly onChoice: (change: Partial<RivalChoice>) => void
   readonly hovered: string | null
   readonly onHover: (key: string | null) => void
@@ -30,7 +34,7 @@ interface RivalCardProps {
 }
 
 /** Pick the enemy team or Cloud9, and the roster. Holds everything from the Scout screen. */
-export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow, onIdea }: RivalCardProps) {
+export function RivalCard({ rival, map, mapName, reach, onChoice, hovered, onHover, onWindow, onIdea }: RivalCardProps) {
   const { team, mine, ours, rivals, data, slice, filter, full, matches } = rival
   const [allHabits, setAllHabits] = useState(false)
   const change = (next: Partial<ScoutFilter>) => {
@@ -85,16 +89,14 @@ export function RivalCard({ rival, mapName, onChoice, hovered, onHover, onWindow
             <button className="tac-back" onClick={rival.clearFilter}><X size={13} /> Skills are filtered. Show all</button>
           )}
           <SkillFilter slice={slice} filter={full} onFilter={change} />
+          {isGun(filter.show) || <GoalPanel rival={rival} map={map} reach={reach} hovered={hovered} onHover={onHover} />}
           {isGun(filter.show) && <GunPanel report={gunReport(data, slice, filter.show, full)} data={data} />}
           <section>
             <h3 className="panel__title">{mine ? 'What others can read in us' : 'What stands out, and what to do'}</h3>
-            {habits.length === 0 ? <p className="tac-dim">No clear habit in these rounds.</p> : (
+            {habits.length === 0 ? <p className="tac-dim">{rival.filtered ? 'No clear habit with this filter.' : 'No clear habit in these rounds.'}</p> : (
               <InsightList
                 insights={habits} picked={rival.insight}
-                onPick={(insight) => {
-                  rival.setInsightId(insight.id)
-                  if (insight.show !== null) rival.setFilter(insight.show)
-                }}
+                onPick={rival.openInsight}
               >
                 {rival.plan.length > 0 && <div className="scout-plan"><IdeaList ideas={rival.plan} onOpen={onIdea} /></div>}
               </InsightList>

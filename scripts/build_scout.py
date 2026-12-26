@@ -10,7 +10,8 @@ would tell how each match ended.
 
 Everything is counted in rounds, not casts: a skill used twice at one place in
 one round counts once. The place is where the player STOOD. GRID does not say
-where a skill landed.
+where a skill landed. The last list of each skill is our estimate of where it
+goes, see skill_ends.py.
 
 Teams: those already in <out dir>/index.json. Delete that file to take every team in
 <teams.json> with enough maps.
@@ -27,6 +28,7 @@ import pickle
 import sys
 
 from map_places import Areas
+from skill_ends import find_ends, group
 
 DATA, MAPS, TEAMS, TACTICS, OUT = sys.argv[1:6]
 EXTRACTS = dict(a.split("=", 1) for a in sys.argv[6:])
@@ -97,6 +99,7 @@ class Slice:
         self.used = collections.Counter()                          # key -> rounds with the skill
         self.place = collections.defaultdict(lambda: [0] * 8)      # key, place -> [rounds, won, one per window]
         self.cells = collections.defaultdict(lambda: [0] * 7)      # key, cell -> [rounds, one per window]
+        self.ends = collections.defaultdict(lambda: collections.defaultdict(list))  # key -> place -> [round, window, x, y, estimated end]
         self.gun = collections.defaultdict(lambda: [0] * 4)        # gun, side, player, agent -> [rounds, won, bought, kept]
         self.gun_place = collections.defaultdict(lambda: [0] * 8)  # gun key, place -> [rounds, won, one per window]
         self.gun_cells = collections.defaultdict(lambda: [0] * 7)
@@ -122,7 +125,8 @@ def compact(s, places, names):
             heat[key].append([*c, *v[1:]])
     for key, n in s.used.items():
         if s.agent[key[:3]][0] >= MIN_KEY_ROUNDS and seen[key]:
-            uses.append([*who(key), n, sorted(seen[key], key=lambda x: (-x[1], x[0])), sorted(heat[key])])
+            ends = [[places.index(p), *e] for p, us in s.ends[key].items() for e in group(us)]
+            uses.append([*who(key), n, sorted(seen[key], key=lambda x: (-x[1], x[0])), sorted(heat[key]), sorted(ends, key=lambda e: (-e[5], e[:5]))])
     guns = []
     for key, v in s.gun.items():
         spots = sorted(([places.index(p), *kept(x)] for (k, p), x in s.gun_place.items() if k == key and x[0] >= MIN_SPOT), key=lambda x: (-x[1], x[0]))
@@ -158,6 +162,7 @@ for MAP, path in EXTRACTS.items():
     for r in pickle.load(open(path, "rb")):
         if r["live"] and r["end"] and set(r["sides"].values()) == {"attacker", "defender"} and r["gid"] in games:
             rounds[r["gid"]].append(r)
+    find_ends(MAP, A, [r for rs in rounds.values() for r in rs])
 
     # --- which teams, patches and line-ups -------------------------------
     team_games = collections.defaultdict(list)
@@ -239,20 +244,22 @@ for MAP, path in EXTRACTS.items():
                         if seen[p, ab] >= (1 if kind != "smoke" and ab != "trapwire" else 2):
                             continue
                         seen[p, ab] += 1
-                    by_key[s_id, player_name[p], squad[p], ab].append((window(when, live, plant), x["p"][:2]))
+                    by_key[s_id, player_name[p], squad[p], ab].append((window(when, live, plant), x["p"][:2], x["end"]))
                 for key, xs in by_key.items():
                     for s in mine:
                         s.used[key] += 1
-                        for name in {place(q) for _, q in xs}:
+                        for w, q, goal in xs:
+                            s.ends[key][place(q)].append(((gid, r["n"]), w, *q, goal))
+                        for name in {place(q) for _, q, _ in xs}:
                             v = s.place[key, name]
                             v[0] += 1
                             v[1] += won
-                            for w in {w for w, q in xs if place(q) == name}:
+                            for w in {w for w, q, _ in xs if place(q) == name}:
                                 v[2 + w] += 1
-                        for c in {cell(q) for _, q in xs}:
+                        for c in {cell(q) for _, q, _ in xs}:
                             v = s.cells[key, c]
                             v[0] += 1
-                            for w in {w for w, q in xs if cell(q) == c}:
+                            for w in {w for w, q, _ in xs if cell(q) == c}:
                                 v[1 + w] += 1
                 # Operator and Odin.
                 gear0, gear1 = r["gear0"], r["gear1"] or {}

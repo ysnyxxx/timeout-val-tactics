@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, SquareDashed, Trash2 } from 'lucide-react'
+import { Crosshair, ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, SquareDashed, Trash2 } from 'lucide-react'
 
 import type { MapTactics, Phase, Tactic, TacticSite } from '../../data/tactics.ts'
 import {
@@ -335,6 +335,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
   // The enemy list always starts on a phase. The timeline starts on the whole round.
   const enemyPhase = now ?? 'setup'
   const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice)
+  /** Where the skills of a spot go, while it is pointed at. */
+  const spotGoals = useMemo(() => (hoveredSkill === null ? NO_ENEMIES : rival.everyGoal.filter((g) => g.spotKey === hoveredSkill).slice(0, 3)), [rival.everyGoal, hoveredSkill])
   const enemies = showEnemies && tab !== 'rosters' ? rival.pinsIn(enemyPhase) : NO_ENEMIES
   const skillsShown = rival.data !== null && tab !== 'rosters'
   const rivalColor = rival.mine ? 'var(--tac-plan)' : 'var(--tac-enemy)'
@@ -486,7 +488,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
 
   const card = (
     <RivalCard
-      rival={rival} mapName={map.name} onChoice={onChoice}
+      rival={rival} map={map} mapName={map.name} reach={reach} onChoice={onChoice}
       hovered={hoveredSkill} onHover={setHoveredSkill}
       onWindow={(w) => {
         if (w === 2 || w === 3) rival.setMid(w)
@@ -597,6 +599,8 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
           enemyColor={rivalColor}
           heat={skillsShown && choice.heat ? rival.cells : NO_ENEMIES}
           skillSpots={skillsShown && choice.numbers ? rival.pins : NO_ENEMIES}
+          goals={skillsShown && choice.ends ? (rival.isPicked ? rival.goals : spotGoals) : NO_ENEMIES}
+          goalPlayers={rival.data?.players ?? NO_ENEMIES}
           hoveredSkill={hoveredSkill}
           onSkillHover={setHoveredSkill}
           pointRef={pointRef}
@@ -684,6 +688,15 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                   {choice.numbers && <span>5/9 = there in 5 of 9 rounds</span>}
                 </span>
               )}
+              {skillsShown && choice.ends && rival.goals.length > 0 && (
+                <span>
+                  <svg viewBox="0 0 40 24" width="34" height="20" aria-hidden>
+                    <line x1="3" y1="12" x2="26" y2="12" stroke={rivalColor} strokeWidth="2.6" strokeDasharray="5 3" />
+                    <circle cx="30" cy="12" r="8" fill="none" stroke={rivalColor} strokeWidth="1.6" strokeDasharray="4 3" />
+                  </svg>
+                  Where the skill goes, our estimate. ? = end not known
+                </span>
+              )}
               {showPros && tab !== 'enemies' && (
                 <span className="tac-dim">
                   1:12 = round time · +12 s = after plant · Pre = before round
@@ -718,6 +731,10 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
                 {
                   name: 'Numbers', icon: <Hash size={16} />, on: choice.numbers, onChange: (numbers) => onChoice({ numbers }), disabled: rival.team === null,
                   about: rival.team === null ? 'Pick a team on the right first.' : `The spots ${rival.mine ? 'your team uses' : 'enemies use'} most for skills. 42/69 = in 42 of 69 rounds.`,
+                },
+                {
+                  name: 'Skill ends', icon: <Crosshair size={16} />, on: choice.ends, onChange: (ends) => onChoice({ ends }), disabled: rival.team === null,
+                  about: rival.team === null ? 'Pick a team on the right first.' : 'Pick a skill to see lines from the player to where it goes. This is our estimate.',
                 },
                 {
                   name: 'Borders', icon: <SquareDashed size={16} />, on: borders, onChange: onBorders,
