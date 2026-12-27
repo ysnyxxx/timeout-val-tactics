@@ -110,7 +110,7 @@ How it is counted (`scripts/extract_rounds.py`, then `scripts/build_teams.py`):
 ### 4. Lost matches: why Cloud9 lost, and what to change
 
 A layer in **Sandbox**, off on every visit until you turn it on. **Close** turns it off again and keeps your drawing. It lists every map Cloud9 (22) and Cloud9 GC (11) lost in the hackathon data.
-Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we lost** and **Coach**.
+Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we lost** and **Coach**. With the AI coach on there is a fourth, **Ask AI**.
 
 - **Rounds** shows every round: who won, spike plant (site and time left), how long it took, and the skills each team used.
   Every death is one line. Open it to see who killed them, with what, from how far, who helped, and if a teammate
@@ -124,6 +124,12 @@ Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we l
 - **AI coach** is optional and off by default. Gemini on Google Cloud writes a plan from the same numbers (`server/coach.ts`).
   The browser sends only totals of the map, no text, names of players or single events. The server drops any step that brings
   a number or a place the facts don't have. Places come from this match (3 deaths or more) or from pro spots. To turn it on, see [`docs/deploy.md`](./docs/deploy.md#ai-coach). Everything else works without it.
+- **Ask AI** is a chat about the match, such as "What if KAY/O goes A and 4 go B?". Gemini turns the question into things to look up,
+  the server looks them up in `server/setups.json`, and Gemini writes the answer (`server/chat.ts`). The win rates under the answer
+  come straight from the totals, not from the AI, and a sentence with a number or a place of its own is dropped. A setup needs 8 pro rounds,
+  or the app says there is too little data. "Better" or "worse" needs a gap that chance alone rarely gives (2 standard errors).
+  Where players stand is counted 20 seconds into the round on attack and 10 on defense, from 1,910 pro maps, with `scripts/extract_setups.py`
+  (local only) and `scripts/build_setups.py`. It shows what won in the past, not a chance of winning the next match.
 - **Why we lost** compares 11 things, such as rounds won after the plant, with all teams of the same league.
   The red number is the gap in rounds. A missed first kill or plant counts as part of a round, by how
   much it usually changes the result. Reasons overlap, so the numbers don't add up to the score.
@@ -248,7 +254,7 @@ Where the map, icons and sample data come from:
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
   Single matches are read from the hackathon's data repository while the app runs, and are not saved.
-  With the AI coach on, totals of the opened map go to Google's Gemini when someone asks for a plan.
+  With the AI coach on, totals of the opened map go to Google's Gemini when someone asks for a plan or a question. The text of the question goes along.
 
 Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
 stays under Apache-2.0 — see [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).

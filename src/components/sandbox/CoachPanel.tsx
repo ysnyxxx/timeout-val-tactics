@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
 import type { CoachFact, CoachKey, CoachPlan, CoachStep } from '../../coach/facts.ts'
 import { factText, placeText, proText, spotText } from '../../coach/facts.ts'
-import { loadCloud } from '../../data/cloud.ts'
-import type { Advice, CoachFile } from '../../data/coach.ts'
-import { askCoach, askOf, coachOf, loadCoach } from '../../data/coach.ts'
+import type { Advice, CoachFile, Coaching } from '../../data/coach.ts'
+import { askCoach, askOf } from '../../data/coach.ts'
 import type { Loss, LossesFile } from '../../data/losses.ts'
 import { proHelp, reasons } from '../../data/losses.ts'
 import type { MapTactics, Tactic } from '../../data/tactics.ts'
@@ -16,27 +15,17 @@ import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 /** AI plans are kept until the page closes, so going back to a match asks only once. */
 const plans = new Map<string, CoachPlan>()
 
-export function CoachPanel({ file, loss, map, onRound, onOpen }: {
+export function CoachPanel({ file, loss, map, pros, coaching, ai, onRound, onOpen }: {
   readonly file: LossesFile
   readonly loss: Loss
   readonly map: MapTactics
+  readonly pros: CoachFile
+  readonly coaching: Coaching
+  /** The AI runs only on the live app, and only once it is turned on there. */
+  readonly ai: boolean
   readonly onRound: (number: number) => void
   readonly onOpen: (tactic: Tactic, side: Side) => void
 }) {
-  const [pros, setPros] = useState<CoachFile | null>(null)
-  /** The AI runs only on the live app, and only once it is turned on there. */
-  const [ai, setAi] = useState(false)
-  useEffect(() => {
-    let current = true
-    loadCoach().then((next) => current && setPros(next), () => undefined)
-    loadCloud().then((cloud) => current && setAi(cloud.coach), () => undefined)
-    return () => {
-      current = false
-    }
-  }, [])
-  const coaching = useMemo(() => (pros === null ? null : coachOf(file, pros, loss, map)), [file, pros, loss, map])
-  if (coaching === null || pros === null) return <p className="tac-dim">Loading the coach</p>
-
   const advice = [...coaching.fix, ...coaching.keep]
   const spotFor = (key: CoachKey) => {
     const reason = reasons(file, loss.league, loss.facts).find((r) => r.key === key)

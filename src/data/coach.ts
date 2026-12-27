@@ -4,6 +4,7 @@
  * `scripts/build_coach.py`. With the AI on, the server's Gemini model writes a
  * plan from the same facts; see `server/coach.ts`.
  */
+import type { ChatAnswer, ChatAsk } from '../coach/chat.ts'
 import type { After, CoachAsk, CoachFact, CoachKey, CoachPlan, ProSpot, Where } from '../coach/facts.ts'
 import { isBad, MIN_TIMES } from '../coach/facts.ts'
 import { AGENT_SKILLS } from './agentSkills.ts'
@@ -174,10 +175,15 @@ export function askOf(loss: Loss, coaching: Coaching): CoachAsk {
   }
 }
 
-/** Asks our server for the AI's plan. */
-export async function askCoach(ask: CoachAsk): Promise<CoachPlan> {
-  const res = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) })
+async function post<Answer>(path: string, ask: object): Promise<Answer> {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ask) })
   if (res.status === 429) throw new Error('busy')
   if (!res.ok || !res.headers.get('content-type')?.startsWith('application/json')) throw new Error(`Bad answer (${res.status})`)
-  return res.json() as Promise<CoachPlan>
+  return res.json() as Promise<Answer>
 }
+
+/** Asks our server for the AI's plan. */
+export const askCoach = (ask: CoachAsk) => post<CoachPlan>('/api/coach', ask)
+
+/** Asks our server a question about the match. */
+export const askChat = (ask: ChatAsk) => post<ChatAnswer>('/api/chat', ask)

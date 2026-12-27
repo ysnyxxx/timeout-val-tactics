@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
-import { useState } from 'react'
-import { AlertTriangle, ArrowRight } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, ArrowRight, Sparkles } from 'lucide-react'
 
+import { loadCloud } from '../../data/cloud.ts'
+import type { CoachFile } from '../../data/coach.ts'
+import { askOf, coachOf, loadCoach } from '../../data/coach.ts'
 import type { RoundStory } from '../../data/deaths.ts'
 import type { Loss, LossesFile, LostAt, MapResult, Reason } from '../../data/losses.ts'
 import { costly, dayText, detail, helpful, isLowSample, OWN_TEAMS, proHelp, REASONS, reasons, total } from '../../data/losses.ts'
@@ -14,6 +17,7 @@ import type { Side } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
+import { ChatPanel } from './ChatPanel.tsx'
 import { CoachPanel } from './CoachPanel.tsx'
 import { RoundTimeline } from './RoundTimeline.tsx'
 
@@ -35,8 +39,8 @@ interface LossReportProps {
   readonly onOpen: (tactic: Tactic | null, side: Side) => void
 }
 
-type Tab = 'rounds' | 'why' | 'coach'
-const TABS = [['rounds', 'Rounds', 'late'], ['why', 'Why we lost', 'kill'], ['coach', 'Coach', 'combo']] as const
+const TABS = [['rounds', 'Rounds', 'late'], ['why', 'Why we lost', 'kill'], ['coach', 'Coach', 'combo'], ['chat', 'Ask AI', 'ai']] as const
+type Tab = (typeof TABS)[number][0]
 
 const STAGES: readonly LostAt[] = ['start', 'mid', 'late', 'postplant']
 
@@ -46,6 +50,17 @@ const usually = (reason: Reason) => `Usual: ${Math.round(reason.usual)}`
 
 export function LossReport({ file, loss, map, picked, round, deathId, follow, onRound, onClose, onDeath, onPick, onAgent, onOpen }: LossReportProps) {
   const [tab, setTab] = useState<Tab>('rounds')
+  const [pros, setPros] = useState<CoachFile | null>(null)
+  const [ai, setAi] = useState(false)
+  useEffect(() => {
+    let current = true
+    loadCoach().then((next) => current && setPros(next), () => undefined)
+    loadCloud().then((cloud) => current && setAi(cloud.coach), () => undefined)
+    return () => {
+      current = false
+    }
+  }, [])
+  const coaching = useMemo(() => (pros === null ? null : coachOf(file, pros, loss, map)), [file, pros, loss, map])
   const all = reasons(file, loss.league, loss.facts)
   const bad = costly(all)
   const good = helpful(all)
@@ -69,8 +84,8 @@ export function LossReport({ file, loss, map, picked, round, deathId, follow, on
       </section>
 
       <div className="segmented loss-tabs" role="group" aria-label="Report">
-        {TABS.map(([id, name, icon]) => (
-          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><GameIcon name={icon} size={14} /> {name}</button>
+        {TABS.filter(([id]) => id !== 'chat' || ai).map(([id, name, icon]) => (
+          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{icon === 'ai' ? <Sparkles size={14} aria-hidden /> : <GameIcon name={icon} size={14} />} {name}</button>
         ))}
       </div>
 
@@ -78,9 +93,11 @@ export function LossReport({ file, loss, map, picked, round, deathId, follow, on
       {tab === 'rounds' && (
         <RoundTimeline rounds={loss.rounds} round={round} deathId={deathId} follow={follow} own={own} enemy={loss.against.name} onRound={(n) => (n === round?.number ? onClose() : onRound(n))} onDeath={onDeath} />
       )}
-      {tab === 'coach' && (
+      {(tab === 'coach' || tab === 'chat') && coaching === null && <p className="tac-dim">Loading the coach</p>}
+      {tab === 'chat' && coaching !== null && <ChatPanel key={loss.id} loss={loss} coaching={coaching} match={askOf(loss, coaching)} />}
+      {tab === 'coach' && coaching !== null && pros !== null && (
         <CoachPanel
-          file={file} loss={loss} map={map} onOpen={onOpen}
+          file={file} loss={loss} map={map} pros={pros} coaching={coaching} ai={ai} onOpen={onOpen}
           onRound={(n) => {
             onRound(n)
             setTab('rounds')

@@ -82,6 +82,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | Every round: spike plant, how long it took, skills used by us and by the enemy. | ✅ Built. The data leaves out a few ultimates, so there is no ultimate count. |
 | A coach that learns from pro matches and says how to overcome it. | ✅ Built, from 1,983 pro maps. |
 | The same with AI. | ✅ Built with Gemini, and on in the live app. It names real places from the match and from pro teams. |
+| An AI chat to test an idea, such as "KAY/O to A, 4 players on B", with the pro win rate. | ✅ Built with Gemini, in the tab **Ask AI**. It shows how often pros won with it and from how many rounds, or says there is too little data. |
 | Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |
 
 ## Pro teams

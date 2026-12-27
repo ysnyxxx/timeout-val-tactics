@@ -5,7 +5,10 @@ import { extname, join, relative, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 import { gzipSync } from 'node:zlib'
 
-import type { CoachPlan } from '../src/coach/facts.ts'
+import type { ChatAnswer, ChatAsk } from '../src/coach/chat.ts'
+import type { CoachAsk, CoachPlan } from '../src/coach/facts.ts'
+import type { Chat } from './chat.ts'
+import { CHAT_MAX_BYTES, readChat } from './chat.ts'
 import type { Coach } from './coach.ts'
 import { ASK_MAX_BYTES, readAsk } from './coach.ts'
 import type { PlanStore } from './plans.ts'
@@ -133,6 +136,18 @@ export interface Services {
   readonly videos?: VideoStore
   /** Each new plan costs money. */
   readonly coach?: Coach
+  /** Each question costs money. */
+  readonly chat?: Chat
+}
+
+/** What strangers may ask the AI, and how often. */
+interface Paid<Ask, Answer> {
+  readonly most: number
+  readonly read: (body: string) => Ask | null
+  readonly perAddress: Quota
+  readonly inTotal: Quota
+  /** Answers already paid for, by request. The daily limit keeps this small. */
+  readonly paid: Map<string, Promise<Answer>>
 }
 
 const HOUR = 60 * 60 * 1000
@@ -141,7 +156,7 @@ const GB = 1024 ** 3
 const VIDEO_PART_BYTES = 8 * 1024 * 1024
 
 /** Build the server for a folder holding the output of `vite build`. */
-export function createApp(staticRoot: string, { plans, videos, coach }: Services = {}): Server {
+export function createApp(staticRoot: string, { plans, videos, coach, chat }: Services = {}): Server {
   const files = loadStaticFiles(staticRoot)
   if (!files.has('/index.html')) {
     throw new Error(`No index.html in ${staticRoot}. Run "npm run build" first.`)
@@ -151,10 +166,8 @@ export function createApp(staticRoot: string, { plans, videos, coach }: Services
   const sharesPerAddress = new Quota(30, HOUR)
   const sharesInTotal = new Quota(3000, 24 * HOUR)
   const videoBytes = new Quota(20 * GB, 24 * HOUR)
-  const coachPerAddress = new Quota(10, HOUR)
-  const coachInTotal = new Quota(100, 24 * HOUR)
-  /** Plans already paid for, by request. The daily limit keeps this small. */
-  const coached = new Map<string, Promise<CoachPlan>>()
+  const coachPlans: Paid<CoachAsk, CoachPlan> = { most: ASK_MAX_BYTES, read: readAsk, perAddress: new Quota(10, HOUR), inTotal: new Quota(100, 24 * HOUR), paid: new Map() }
+  const chatAnswers: Paid<ChatAsk, ChatAnswer> = { most: CHAT_MAX_BYTES, read: readChat, perAddress: new Quota(20, HOUR), inTotal: new Quota(100, 24 * HOUR), paid: new Map() }
 
   async function sendCloud(req: IncomingMessage, res: ServerResponse) {
     const list = await videos?.list().catch((error: unknown) => {
@@ -180,29 +193,30 @@ export function createApp(staticRoot: string, { plans, videos, coach }: Services
     return body
   }
 
-  async function sendCoaching(req: IncomingMessage, res: ServerResponse, ask: Coach) {
-    const body = await readJson(req, res, ASK_MAX_BYTES)
+  /** Answers with something that costs money, once for the same request. */
+  async function sendPaid<Ask, Answer>(req: IncomingMessage, res: ServerResponse, ask: (question: Ask) => Promise<Answer>, { most, read, perAddress, inTotal, paid }: Paid<Ask, Answer>) {
+    const body = await readJson(req, res, most)
     if (body === null) return
-    const question = readAsk(body)
+    const question = read(body)
     if (question === null) {
       sendJson(req, res, 400, { error: 'Not a match' })
       return
     }
     const key = JSON.stringify(question)
-    let plan = coached.get(key)
-    if (plan === undefined) {
-      if (!coachPerAddress.take(clientAddress(req)) || !coachInTotal.take()) {
-        sendJson(req, res, 429, { error: 'Too many plans. Try again later' })
+    let answer = paid.get(key)
+    if (answer === undefined) {
+      if (!perAddress.take(clientAddress(req)) || !inTotal.take()) {
+        sendJson(req, res, 429, { error: 'Too many questions. Try again later' })
         return
       }
-      plan = ask(question)
-      coached.set(key, plan)
-      if (coached.size > 500) coached.delete(coached.keys().next().value!)
+      answer = ask(question)
+      paid.set(key, answer)
+      if (paid.size > 500) paid.delete(paid.keys().next().value!)
     }
     try {
-      sendJson(req, res, 200, await plan)
+      sendJson(req, res, 200, await answer)
     } catch (error) {
-      coached.delete(key)
+      paid.delete(key)
       logError('The AI coach failed', error)
       sendJson(req, res, 502, { error: 'The coach did not answer' })
     }
@@ -303,7 +317,9 @@ export function createApp(staticRoot: string, { plans, videos, coach }: Services
     if (req.method === 'POST' && path === '/api/plans' && plans !== undefined) {
       await savePlan(req, res, plans)
     } else if (req.method === 'POST' && path === '/api/coach' && coach !== undefined) {
-      await sendCoaching(req, res, coach)
+      await sendPaid(req, res, coach, coachPlans)
+    } else if (req.method === 'POST' && path === '/api/chat' && chat !== undefined) {
+      await sendPaid(req, res, chat, chatAnswers)
     } else if (req.method !== 'GET' && req.method !== 'HEAD') {
       sendJson(req, res, 405, { error: 'Method not allowed' }, { Allow: 'GET, HEAD' })
     } else if (path === '/api/health') {

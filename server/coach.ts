@@ -15,11 +15,11 @@ export const ASK_MAX_BYTES = 8 * 1024
 
 /** Turns a request into a plan. */
 export type Coach = (ask: CoachAsk) => Promise<CoachPlan>
-/** Sends a prompt to a model and gives back its text. */
-export type Model = (system: string, prompt: string) => Promise<string>
+/** Sends a prompt to a model and gives back its text, which is JSON in the form of `schema`. */
+export type Model = (system: string, prompt: string, schema: object) => Promise<string>
 
 type Json = Readonly<Record<string, unknown>>
-const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
+export const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isInt = (value: unknown, most: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most
 const isShare = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1
 const isKey = (value: unknown, of: object): value is string => typeof value === 'string' && Object.hasOwn(of, value)
@@ -90,7 +90,7 @@ Rules:
 - Give 3 steps, the most important first. Each title has at most 8 words, each todo at most 3 sentences.
 - Give 2 or 3 short things to practice before the next match.`
 
-const titled = (id: string) => id.replace(/(^|-)[a-z]/g, (letter) => letter.toUpperCase().replace('-', ' '))
+export const titled = (id: string) => (id === 'kay/o' ? 'KAY/O' : id.replace(/(^|-)[a-z]/g, (letter) => letter.toUpperCase().replace('-', ' ')))
 const factLine = (fact: CoachFact) => `[${fact.key}] ${isBad(fact) ? 'Worse than usual' : 'Better than usual'}: ${[
   factText(fact), placeText(fact), proText(fact), ...fact.spots.map((s) => spotText(s, titled(s.agent), titled(s.skill))),
 ].filter(Boolean).join(' ')}`
@@ -129,7 +129,7 @@ export const SCHEMA = {
 
 /** Small counts such as "2 players" are advice. Anything bigger, or a share, must come from the facts. */
 const OWN_NUMBERS_UP_TO = 10
-function numbersFrom(source: string, written: string): boolean {
+export function numbersFrom(source: string, written: string): boolean {
   const given = new Set(source.match(/\d+(?:[.,]\d+)*%?/g))
   return (written.match(/\d+(?:[.,]\d+)*%?/g) ?? []).every((n) => given.has(n) || (!n.endsWith('%') && Number(n) <= OWN_NUMBERS_UP_TO))
 }
@@ -188,7 +188,7 @@ export function readPlan(answer: string, ask: CoachAsk): CoachPlan | null {
 
 export function modelCoach(model: Model): Coach {
   return async (ask) => {
-    const plan = readPlan(await model(SYSTEM, promptOf(ask)), ask)
+    const plan = readPlan(await model(SYSTEM, promptOf(ask), SCHEMA), ask)
     if (plan === null) throw new Error('The AI gave no usable plan')
     return plan
   }
@@ -200,7 +200,7 @@ const TIMEOUT_MS = 45_000
 /** Gemini on Google Cloud, signed in as the account Cloud Run gives the app. No key is stored. */
 export function gemini(project: string, name = 'gemini-3.8-flash'): Model {
   const url = `https://aiplatform.googleapis.com/v1/projects/${project}/locations/global/publishers/google/models/${name}:generateContent`
-  return async (system, prompt) => {
+  return async (system, prompt, schema) => {
     const signal = AbortSignal.timeout(TIMEOUT_MS)
     const signIn = await fetch(TOKEN_URL, { headers: { 'Metadata-Flavor': 'Google' }, signal })
     if (!signIn.ok) throw new Error(`Could not sign in to Google (${signIn.status})`)
@@ -214,7 +214,7 @@ export function gemini(project: string, name = 'gemini-3.8-flash'): Model {
         generationConfig: {
           maxOutputTokens: 4000,
           thinkingConfig: { thinkingLevel: 'LOW' },
-          responseFormat: [{ text: { mimeType: 'APPLICATION_JSON', schema: SCHEMA } }],
+          responseFormat: [{ text: { mimeType: 'APPLICATION_JSON', schema } }],
         },
       }),
     })

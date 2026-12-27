@@ -13,7 +13,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY server ./server/
-# The app and the server say the coach's facts in the same words.
+# The app and the server share the coach's facts and the chat's checks.
 COPY src/coach ./src/coach/
 COPY src/data/agentSkills.ts ./src/data/
 COPY --from=build /app/dist ./dist
