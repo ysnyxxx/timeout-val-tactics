@@ -87,7 +87,9 @@
 .round-strip { position: relative; }
 .round-strip__rounds { display: flex; gap: 3px; padding-right: 42px; }
 .round-strip__close { position: absolute; top: 8px; right: 12px; padding: 8px; line-height: 0; }
-.loss-bar { position: sticky; top: -10px; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 7px 8px 7px 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-3); font-size: 13px; font-weight: 650; }
+.loss-bar { position: sticky; top: -10px; z-index: 2; display: flex; align-items: center; gap: 6px; margin-bottom: 12px; padding: 7px 8px 7px 11px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-3); font-size: 13px; font-weight: 650; }
+.loss-bar span { margin-right: auto; }
+.loss-bar .loss-bar__ai, .sbx-start__ai { border-color: var(--accent); color: var(--accent); }
 .loss-bar button { display: flex; align-items: center; gap: 5px; padding: 5px 10px; font-size: 13px; }
 .round-strip__rounds button { flex: 1; display: grid; justify-items: center; min-width: 0; max-width: 44px; padding: 3px 0; border-bottom: 3px solid var(--tac-enemy); font-size: 12px; line-height: 1.15; }
 .round-strip__rounds button[data-won='true'] { border-bottom-color: var(--accent); }
@@ -186,7 +188,7 @@
 .coach-ai .panel__title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent); }
 .coach-ask { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 
-.chat { display: grid; gap: 10px; font-size: 13px; line-height: 1.45; }
+.chat { scroll-margin-top: 92px; display: grid; gap: 10px; font-size: 13px; line-height: 1.45; }
 .chat p { margin: 0; }
 .chat > .panel__title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent); }
 .chat-starters { display: grid; gap: 6px; }

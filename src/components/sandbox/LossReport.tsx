@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRight, Sparkles } from 'lucide-react'
 
-import { loadCloud } from '../../data/cloud.ts'
 import type { CoachFile } from '../../data/coach.ts'
 import { askOf, coachOf, loadCoach } from '../../data/coach.ts'
 import type { RoundStory } from '../../data/deaths.ts'
@@ -26,6 +25,10 @@ interface LossReportProps {
   readonly loss: Loss
   readonly map: MapTactics
   readonly picked: Reason | null
+  readonly tab: LossTab
+  /** The AI runs only on the live app, and only once it is turned on there. */
+  readonly ai: boolean
+  readonly onTab: (tab: LossTab) => void
   /** The round and the death that are open. */
   readonly round: RoundStory | null
   readonly deathId: string | null
@@ -40,7 +43,7 @@ interface LossReportProps {
 }
 
 const TABS = [['rounds', 'Rounds', 'late'], ['why', 'Why we lost', 'kill'], ['coach', 'Coach', 'combo'], ['chat', 'Ask AI', 'ai']] as const
-type Tab = (typeof TABS)[number][0]
+export type LossTab = (typeof TABS)[number][0]
 
 const STAGES: readonly LostAt[] = ['start', 'mid', 'late', 'postplant']
 
@@ -48,14 +51,11 @@ const rounds = (n: number) => `${n} ${n === 1 ? 'round' : 'rounds'}`
 /** Whole rounds are easier to compare with a count than 2.7. */
 const usually = (reason: Reason) => `Usual: ${Math.round(reason.usual)}`
 
-export function LossReport({ file, loss, map, picked, round, deathId, follow, onRound, onClose, onDeath, onPick, onAgent, onOpen }: LossReportProps) {
-  const [tab, setTab] = useState<Tab>('rounds')
+export function LossReport({ file, loss, map, picked, tab, ai, onTab, round, deathId, follow, onRound, onClose, onDeath, onPick, onAgent, onOpen }: LossReportProps) {
   const [pros, setPros] = useState<CoachFile | null>(null)
-  const [ai, setAi] = useState(false)
   useEffect(() => {
     let current = true
     loadCoach().then((next) => current && setPros(next), () => undefined)
-    loadCloud().then((cloud) => current && setAi(cloud.coach), () => undefined)
     return () => {
       current = false
     }
@@ -85,7 +85,7 @@ export function LossReport({ file, loss, map, picked, round, deathId, follow, on
 
       <div className="segmented loss-tabs" role="group" aria-label="Report">
         {TABS.filter(([id]) => id !== 'chat' || ai).map(([id, name, icon]) => (
-          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{icon === 'ai' ? <Sparkles size={14} aria-hidden /> : <GameIcon name={icon} size={14} />} {name}</button>
+          <button key={id} aria-pressed={tab === id} onClick={() => onTab(id)}>{icon === 'ai' ? <Sparkles size={14} aria-hidden /> : <GameIcon name={icon} size={14} />} {name}</button>
         ))}
       </div>
 
@@ -100,7 +100,7 @@ export function LossReport({ file, loss, map, picked, round, deathId, follow, on
           file={file} loss={loss} map={map} pros={pros} coaching={coaching} ai={ai} onOpen={onOpen}
           onRound={(n) => {
             onRound(n)
-            setTab('rounds')
+            onTab('rounds')
           }}
         />
       )}

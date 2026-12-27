@@ -54,8 +54,9 @@ export function ChatPanel({ loss, coaching, match }: { readonly loss: Loss; read
   const messages = useSyncExternalStore(watch, () => chats.get(loss.id) ?? NO_MESSAGES)
   const [text, setText] = useState('')
   const last = useRef<HTMLLIElement>(null)
+  const panel = useRef<HTMLElement>(null)
   const waiting = messages.at(-1)?.reply === 'waiting'
-  useEffect(() => (last.current === null ? undefined : glide(last.current, 'top')), [messages])
+  useEffect(() => glide(last.current ?? panel.current!, 'top'), [messages])
 
   const ask = (question: string, earlier = messages) => {
     const show = (reply: Message['reply']) => save(loss.id, [...earlier, { question, reply }])
@@ -69,7 +70,7 @@ export function ChatPanel({ loss, coaching, match }: { readonly loss: Loss; read
     if (text.trim() !== '' && !waiting) ask(text.trim())
   }
   return (
-    <section className="chat">
+    <section className="chat" ref={panel}>
       <h3 className="panel__title"><Sparkles size={14} aria-hidden /> Ask about this match</h3>
       <p className="tac-dim">Try an idea, such as who goes where. The AI looks up how often pro teams won with it on {mapName(loss.map)}.</p>
       {messages.length === 0 && (

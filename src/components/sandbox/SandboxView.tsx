@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Minus, Plus, RotateCcw, X } from 'lucide-react'
+import { Minus, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
 
 import { loadMap } from '../../data/allMaps.ts'
+import { loadCloud } from '../../data/cloud.ts'
 import type { Reason } from '../../data/losses.ts'
 import { costly, reasons } from '../../data/losses.ts'
 import { roofOf } from '../../data/roofs.ts'
@@ -28,6 +29,7 @@ import type { Tool } from '../tactics/tools.ts'
 import { colorInUse, effectTool, isUndoKey, lineTool } from '../tactics/tools.ts'
 import { BoardPanel } from './BoardPanel.tsx'
 import { LossPicker } from './LossPicker.tsx'
+import type { LossTab } from './LossReport.tsx'
 import { LossReport } from './LossReport.tsx'
 import { RoundStrip } from './RoundStrip.tsx'
 import type { Layers, Owner } from './SandboxPanel.tsx'
@@ -55,6 +57,15 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const [mapId, setMapId] = useState(saved.mapId)
   const [side, setSide] = useState<Side>(saved.side)
   const [layers, setLayers] = useState<Layers>({ losses: lossesOn, names: true, board: true })
+  const [tab, setTab] = useState<LossTab>('rounds')
+  const [ai, setAi] = useState(false)
+  useEffect(() => {
+    let current = true
+    loadCloud().then((cloud) => current && setAi(cloud.coach), () => undefined)
+    return () => {
+      current = false
+    }
+  }, [])
   const [boards, setBoards] = useState<Readonly<Record<string, BoardState>>>(() =>
     Object.fromEntries(Object.entries(saved.boards).map(([key, board]) => [key, { ...EMPTY_BOARD, ...board }])))
   const [loaded, setLoaded] = useState<MapTactics | null>(null)
@@ -289,7 +300,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     if (loss === null || map === null) return wait(`Reading the match: ${Math.round(losses.share * 100)}%`, undefined, losses.share)
     return (
       <LossReport
-        file={file} loss={loss} map={map} picked={openReason}
+        file={file} loss={loss} map={map} picked={openReason} tab={tab} ai={ai} onTab={setTab}
         round={round} deathId={death?.id ?? null} follow={opened !== null || deathId !== null} onRound={openRound} onClose={() => setOpened('none')} onDeath={setDeathId}
         onPick={(next) => {
           const same = next.key === openReason?.key
@@ -331,6 +342,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
       <>
         <div className="loss-bar">
           <span>Lost match analysis</span>
+          {ai && loss !== null && tab !== 'chat' && <button className="loss-bar__ai" onClick={() => setTab('chat')}><Sparkles size={14} aria-hidden /> Ask AI</button>}
           <button onClick={closeLosses}><X size={15} aria-hidden /> Close</button>
         </div>
         {lossPanel()}
@@ -338,7 +350,14 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     ) : (
       <BoardPanel
         mapName={map.name} board={shown} onMark={(id) => select({ mark: id })} onSkill={(id) => select({ plan: id })}
-        onLosses={() => changeLayers({ losses: true })}
+        onLosses={() => {
+          setTab('rounds')
+          changeLayers({ losses: true })
+        }}
+        onAsk={ai ? () => {
+          setTab('chat')
+          changeLayers({ losses: true })
+        } : undefined}
       />
     )
   }

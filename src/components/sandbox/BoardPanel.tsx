@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MousePointerClick, Pencil } from 'lucide-react'
+import { MousePointerClick, Pencil, Sparkles } from 'lucide-react'
 
 import { abilityName, agentName } from '../../data/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
@@ -15,17 +15,26 @@ interface BoardPanelProps {
   readonly onMark: (id: string) => void
   readonly onSkill: (id: string) => void
   readonly onLosses: () => void
+  /** Not given while the AI is off. */
+  readonly onAsk?: () => void
 }
 
 /** What is on the map, or how to start when it is empty. */
-export function BoardPanel({ mapName, board, onMark, onSkill, onLosses }: BoardPanelProps) {
+export function BoardPanel({ mapName, board, onMark, onSkill, onLosses, onAsk }: BoardPanelProps) {
   const agents = board.marks.filter(isAgentMark)
   const drawn = board.marks.length - agents.length
   const team = (kind: AgentMark['kind']) => agents.filter((mark) => mark.kind === kind)
   const lossButton = (
-    <button className="sbx-start__losses" onClick={onLosses}>
-      <GameIcon name="kill" size={18} /> Show Cloud9&apos;s lost matches
-    </button>
+    <>
+      <button className="sbx-start__losses" onClick={onLosses}>
+        <GameIcon name="kill" size={18} /> Show Cloud9&apos;s lost matches
+      </button>
+      {onAsk !== undefined && (
+        <button className="sbx-start__losses sbx-start__ai" onClick={onAsk}>
+          <Sparkles size={17} aria-hidden /> Ask AI about a lost match
+        </button>
+      )}
+    </>
   )
   if (board.marks.length + board.plan.length === 0) {
     return (
