@@ -28,6 +28,7 @@ import type { TacticsStart } from '../tactics/TacticsView.tsx'
 import type { Tool } from '../tactics/tools.ts'
 import { colorInUse, effectTool, isUndoKey, lineTool } from '../tactics/tools.ts'
 import { BoardPanel } from './BoardPanel.tsx'
+import { drawingOf } from './drawingOf.ts'
 import { LossPicker } from './LossPicker.tsx'
 import type { LossTab } from './LossReport.tsx'
 import { LossReport } from './LossReport.tsx'
@@ -59,6 +60,8 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const [layers, setLayers] = useState<Layers>({ losses: lossesOn, names: true, board: true })
   const [tab, setTab] = useState<LossTab>('rounds')
   const [ai, setAi] = useState(false)
+  /** The AI looks at the whole match, not only at the open round. */
+  const [whole, setWhole] = useState(false)
   useEffect(() => {
     let current = true
     loadCloud().then((cloud) => current && setAi(cloud.coach), () => undefined)
@@ -130,6 +133,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
 
   const board = boards[mapId] ?? EMPTY_BOARD
   const shown: Board = layers.board ? board : EMPTY_BOARD
+  const sketch = useMemo(() => (map === null ? null : drawingOf(shown, map, side)), [map, shown, side])
   const mark = shown.marks.find((m) => m.id === markId) ?? null
   const planItem = shown.plan.find((item) => item.id === planId) ?? null
   const agentMark = mark !== null && isAgentMark(mark) ? mark : null
@@ -160,6 +164,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     setReason(undefined)
     setOpened(null)
     setDeathId(null)
+    setWhole(false)
   }
   const openRound = (number: number) => {
     setOpened(number)
@@ -300,7 +305,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
     if (loss === null || map === null) return wait(`Reading the match: ${Math.round(losses.share * 100)}%`, undefined, losses.share)
     return (
       <LossReport
-        file={file} loss={loss} map={map} picked={openReason} tab={tab} ai={ai} onTab={setTab}
+        file={file} loss={loss} map={map} picked={openReason} tab={tab} ai={ai} onTab={setTab} whole={whole} onWhole={setWhole} drawing={sketch}
         round={round} deathId={death?.id ?? null} follow={opened !== null || deathId !== null} onRound={openRound} onClose={() => setOpened('none')} onDeath={setDeathId}
         onPick={(next) => {
           const same = next.key === openReason?.key

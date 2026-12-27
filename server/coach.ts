@@ -20,17 +20,17 @@ export type Model = (system: string, prompt: string, schema: object) => Promise<
 
 type Json = Readonly<Record<string, unknown>>
 export const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
-const isInt = (value: unknown, most: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most
+export const isInt = (value: unknown, most: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most
 const isShare = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1
 const isKey = (value: unknown, of: object): value is string => typeof value === 'string' && Object.hasOwn(of, value)
-const isAgent = (value: unknown): value is string => isKey(value, AGENT_SKILLS)
-const isSide = (value: unknown): value is 'attack' | 'defense' => value === 'attack' || value === 'defense'
+export const isAgent = (value: unknown): value is string => isKey(value, AGENT_SKILLS)
+export const isSide = (value: unknown): value is 'attack' | 'defense' => value === 'attack' || value === 'defense'
 const isPair = (value: unknown): value is readonly [unknown, unknown] => Array.isArray(value) && value.length === 2
 const isRate = (value: unknown): value is readonly [number, number] => isPair(value) && isShare(value[0]) && isInt(value[1], 1e6)
 const isTeam = (value: unknown): value is readonly string[] => Array.isArray(value) && value.length === 5 && value.every(isAgent)
 
 /** Every item read, or null when one is bad or there are too many. */
-function readAll<T>(value: unknown, most: number, read: (item: Json) => T | null): T[] | null {
+export function readAll<T>(value: unknown, most: number, read: (item: Json) => T | null): T[] | null {
   if (!Array.isArray(value) || value.length > most) return null
   const items = value.map((item: unknown) => (isObject(item) ? read(item) : null))
   return items.every((item) => item !== null) ? items : null
@@ -155,7 +155,7 @@ export function placesFrom(given: readonly string[], written: string): boolean {
 }
 const placesIn = (facts: readonly CoachFact[]) => facts.flatMap((f) => [...f.places, ...f.spots].map((p) => p.place))
 
-const isLine = (value: unknown, most: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= most
+export const isLine = (value: unknown, most: number): value is string => typeof value === 'string' && value.trim() !== '' && value.length <= most
 
 /** The model's answer without anything the facts don't back, or null when too little is left. */
 export function readPlan(answer: string, ask: CoachAsk): CoachPlan | null {

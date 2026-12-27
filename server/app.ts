@@ -5,8 +5,9 @@ import { extname, join, relative, sep } from 'node:path'
 import { pipeline } from 'node:stream'
 import { gzipSync } from 'node:zlib'
 
-import type { ChatAnswer, ChatAsk } from '../src/coach/chat.ts'
+import type { ChatAnswer, ChatAsk, ChatSummary } from '../src/coach/chat.ts'
 import type { CoachAsk, CoachPlan } from '../src/coach/facts.ts'
+import type { RoundAsk, RoundPlan } from '../src/coach/round.ts'
 import type { Chat } from './chat.ts'
 import { CHAT_MAX_BYTES, readChat } from './chat.ts'
 import type { Coach } from './coach.ts'
@@ -14,6 +15,8 @@ import { ASK_MAX_BYTES, readAsk } from './coach.ts'
 import type { PlanStore } from './plans.ts'
 import { cleanPlan, isPlanId, PLAN_DAYS, PLAN_MAX_BYTES } from './plans.ts'
 import { Quota } from './quota.ts'
+import type { RoundCoach } from './round.ts'
+import { readRoundAsk, ROUND_MAX_BYTES } from './round.ts'
 import type { VideoStore } from './videos.ts'
 import { parseRange } from './videos.ts'
 
@@ -136,6 +139,8 @@ export interface Services {
   readonly videos?: VideoStore
   /** Each new plan costs money. */
   readonly coach?: Coach
+  /** A plan for one round. It costs the same. */
+  readonly round?: RoundCoach
   /** Each question costs money. */
   readonly chat?: Chat
 }
@@ -156,7 +161,7 @@ const GB = 1024 ** 3
 const VIDEO_PART_BYTES = 8 * 1024 * 1024
 
 /** Build the server for a folder holding the output of `vite build`. */
-export function createApp(staticRoot: string, { plans, videos, coach, chat }: Services = {}): Server {
+export function createApp(staticRoot: string, { plans, videos, coach, round, chat }: Services = {}): Server {
   const files = loadStaticFiles(staticRoot)
   if (!files.has('/index.html')) {
     throw new Error(`No index.html in ${staticRoot}. Run "npm run build" first.`)
@@ -166,8 +171,11 @@ export function createApp(staticRoot: string, { plans, videos, coach, chat }: Se
   const sharesPerAddress = new Quota(30, HOUR)
   const sharesInTotal = new Quota(3000, 24 * HOUR)
   const videoBytes = new Quota(20 * GB, 24 * HOUR)
-  const coachPlans: Paid<CoachAsk, CoachPlan> = { most: ASK_MAX_BYTES, read: readAsk, perAddress: new Quota(10, HOUR), inTotal: new Quota(100, 24 * HOUR), paid: new Map() }
-  const chatAnswers: Paid<ChatAsk, ChatAnswer> = { most: CHAT_MAX_BYTES, read: readChat, perAddress: new Quota(20, HOUR), inTotal: new Quota(100, 24 * HOUR), paid: new Map() }
+  /** For the whole match and for single rounds together. */
+  const plansLimit = { perAddress: new Quota(20, HOUR), inTotal: new Quota(100, 24 * HOUR) }
+  const coachPlans: Paid<CoachAsk, CoachPlan> = { most: ASK_MAX_BYTES, read: readAsk, ...plansLimit, paid: new Map() }
+  const roundPlans: Paid<RoundAsk, RoundPlan> = { most: ROUND_MAX_BYTES, read: readRoundAsk, ...plansLimit, paid: new Map() }
+  const chatAnswers: Paid<ChatAsk, ChatAnswer | ChatSummary> = { most: CHAT_MAX_BYTES, read: readChat, perAddress: new Quota(20, HOUR), inTotal: new Quota(100, 24 * HOUR), paid: new Map() }
 
   async function sendCloud(req: IncomingMessage, res: ServerResponse) {
     const list = await videos?.list().catch((error: unknown) => {
@@ -318,6 +326,8 @@ export function createApp(staticRoot: string, { plans, videos, coach, chat }: Se
       await savePlan(req, res, plans)
     } else if (req.method === 'POST' && path === '/api/coach' && coach !== undefined) {
       await sendPaid(req, res, coach, coachPlans)
+    } else if (req.method === 'POST' && path === '/api/coach/round' && round !== undefined) {
+      await sendPaid(req, res, round, roundPlans)
     } else if (req.method === 'POST' && path === '/api/chat' && chat !== undefined) {
       await sendPaid(req, res, chat, chatAnswers)
     } else if (req.method !== 'GET' && req.method !== 'HEAD') {

@@ -83,6 +83,9 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | A coach that learns from pro matches and says how to overcome it. | ✅ Built, from 1,983 pro maps. |
 | The same with AI. | ✅ Built with Gemini, and on in the live app. It names real places from the match and from pro teams. |
 | An AI chat to test an idea, such as "KAY/O to A, 4 players on B", with the pro win rate. | ✅ Built with Gemini, in the tab **Ask AI**. It shows how often pros won with it and from how many rounds, or says there is too little data. |
+| Talk with the AI, and get a summary of the chat only when I ask for it. | ✅ Built. The button **Sum up this chat** makes it. |
+| Draw a tactic, explain it, and let the AI see it. | ✅ Built. The AI gets the agents, skills and arrows by the names of the places. |
+| An AI coach for one round, that shows which round it looks at, or for the whole match. | ✅ Built. Press the button to start it. |
 | Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |
 
 ## Pro teams

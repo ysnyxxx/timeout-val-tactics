@@ -3,9 +3,11 @@
  * found. The server looks it up in `server/setups.json`, and the app shows it
  * under the answer, so nobody has to trust a number the AI wrote.
  *
- * Only a type is imported, so the server can run it as it is.
+ * Only types are imported, so the server can run it as it is.
  */
+import type { Drawing } from './drawing.ts'
 import type { CoachAsk } from './facts.ts'
+import type { RoundFacts } from './round.ts'
 
 export type Side = 'attack' | 'defense'
 export const LANES = ['a', 'b', 'c', 'mid'] as const
@@ -33,18 +35,31 @@ export interface Found {
   readonly own: Rate | null
 }
 
-export interface Turn { readonly question: string; readonly answer: string }
-/** What the app sends: the same totals of the lost map the coach gets, and the question. */
-export interface ChatAsk { readonly match: CoachAsk; readonly question: string; readonly before: readonly Turn[] }
-export interface ChatAnswer {
+/** One message and its answer, with what was looked up for it. */
+export interface Turn {
+  readonly question: string
   readonly answer: string
-  readonly tips: readonly string[]
-  readonly found: readonly Found[]
+  readonly checks: readonly Check[]
+  /** The number of the round it was about, or null for the whole match. */
+  readonly round: number | null
 }
+/** What the app sends: the same totals of the lost map the coach gets, and the chat so far. */
+export interface ChatAsk {
+  readonly match: CoachAsk
+  /** A new message, or null to sum up the chat. */
+  readonly question: string | null
+  readonly before: readonly Turn[]
+  /** The round the chat is about, or null for the whole match. */
+  readonly round: RoundFacts | null
+  readonly drawing: Drawing | null
+}
+export interface ChatAnswer { readonly answer: string; readonly found: readonly Found[] }
+export interface ChatSummary { readonly summary: string; readonly plan: readonly string[]; readonly open: readonly string[] }
 
-export const QUESTION_MAX = 300
-/** How much of the chat goes along, so "and with Sova?" makes sense. */
-export const TURNS_SENT = 2
+export const QUESTION_MAX = 500
+/** How much of the chat goes along with a message, and with a summary. */
+export const TURNS_SENT = 6
+export const TURNS_SUMMED = 20
 
 export const laneName = (lane: Lane) => (lane === 'mid' ? 'mid' : lane.toUpperCase())
 

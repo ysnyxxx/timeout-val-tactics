@@ -1,19 +1,26 @@
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
 import type { CoachFact, CoachKey, CoachPlan, CoachStep } from '../../coach/facts.ts'
 import { factText, placeText, proText, spotText } from '../../coach/facts.ts'
+import type { RoundPlan } from '../../coach/round.ts'
 import type { Advice, CoachFile, Coaching } from '../../data/coach.ts'
-import { askCoach, askOf } from '../../data/coach.ts'
+import { askCoach, askOf, askRound } from '../../data/coach.ts'
+import type { RoundStory } from '../../data/deaths.ts'
+import { deathTime } from '../../data/deaths.ts'
 import type { Loss, LossesFile } from '../../data/losses.ts'
 import { proHelp, reasons } from '../../data/losses.ts'
+import { roundFacts } from '../../data/roundFacts.ts'
 import type { MapTactics, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
 import type { Side } from '../../types/tactics.ts'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
+import { makeKept } from './kept.ts'
 
-/** AI plans are kept until the page closes, so going back to a match asks only once. */
-const plans = new Map<string, CoachPlan>()
+type Asked<Plan> = Plan | 'idle' | 'asking' | 'busy' | 'failed'
+/** Going back to a match or a round asks only once. */
+const matchPlans = makeKept<Asked<CoachPlan>>('idle')
+const roundPlans = makeKept<Asked<RoundPlan>>('idle')
 
 export function CoachPanel({ file, loss, map, pros, coaching, ai, onRound, onOpen }: {
   readonly file: LossesFile
@@ -92,28 +99,14 @@ const proSpots = (fact: CoachFact, { todo }: CoachStep) => fact.spots
   .map((s) => spotText(s, agentName(s.agent), abilityName(s.skill)))
 
 function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: readonly Advice[]; readonly ask: () => Promise<CoachPlan> }) {
-  const [plan, setPlan] = useState(plans.get(loss.id) ?? null)
-  const [state, setState] = useState<'idle' | 'asking' | 'busy' | 'failed'>('idle')
-  const go = () => {
-    setState('asking')
-    ask().then((next) => {
-      plans.set(loss.id, next)
-      setPlan(next)
-      setState('idle')
-    }, (error: Error) => setState(error.message === 'busy' ? 'busy' : 'failed'))
-  }
+  const plan = matchPlans.use(loss.id)
   return (
-    <section className="coach-ai" aria-live="polite">
-      <h3 className="panel__title"><Sparkles size={14} aria-hidden /> AI coach</h3>
-      {plan === null ? (
-        <>
-          <p>Gemini reads this match's numbers and the pro league's, then writes a plan for the next match.</p>
-          <button className="coach-ask" data-busy={state === 'asking'} disabled={state === 'asking'} onClick={go}>
-            <Sparkles size={15} aria-hidden /> {state === 'asking' ? 'Writing the plan' : state === 'idle' ? 'Write my plan' : 'Try again'}
-          </button>
-          {state === 'busy' && <p className="tac-dim">The coach had too many questions. Try again in an hour.</p>}
-          {state === 'failed' && <p className="tac-dim">The coach did not answer. The notes below still work.</p>}
-        </>
+    <section className="coach-ai" aria-live="polite" data-guide="ai-coach">
+      <h3 className="panel__title"><Sparkles size={14} aria-hidden /> AI coach: whole match</h3>
+      {typeof plan === 'string' ? (
+        <Start state={plan} button="Write my plan" onGo={() => fetchPlan(matchPlans, loss.id, ask)}>
+          Gemini reads this match's numbers and the pro league's, then writes a plan for the next match.
+        </Start>
       ) : (
         <>
           <p className="rise">{plan.summary}</p>
@@ -139,5 +132,71 @@ function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: 
         </>
       )}
     </section>
+  )
+}
+
+/** The AI coach for one round. Each step shows the deaths it is about, and a click opens them on the map. */
+export function RoundCoach({ loss, coaching, round, onDeath }: {
+  readonly loss: Loss
+  readonly coaching: Coaching
+  readonly round: RoundStory
+  readonly onDeath: (id: string) => void
+}) {
+  const id = `${loss.id} ${round.number}`
+  const plan = roundPlans.use(id)
+  return (
+    <section className="coach-ai" aria-live="polite" data-guide="ai-coach">
+      <h3 className="panel__title"><Sparkles size={14} aria-hidden /> AI coach: round {round.number}</h3>
+      {round.deaths.length === 0 ? <p>Nobody died in this round, so there is nothing to look at. Pick another one.</p> : typeof plan === 'string' ? (
+        <Start state={plan} button={`Coach us on round ${round.number}`} onGo={() => fetchPlan(roundPlans, id, () => askRound({ match: askOf(loss, coaching), round: roundFacts(round) }))}>
+          Gemini reads who died where, how and when in this round, then says what decided it and what to do next time.
+        </Start>
+      ) : (
+        <>
+          <p className="rise">{plan.summary}</p>
+          <ol className="coach-list">
+            {plan.steps.map((step, i) => (
+              <li key={step.title} className="coach-card">
+                <h4><b>{i + 1}</b> {step.title}</h4>
+                <p>{step.todo}</p>
+                <div className="coach-moments">
+                  {step.moments.map((at) => {
+                    const { id: death, time, who, killer } = round.deaths[at]!
+                    return (
+                      <button key={death} onClick={() => onDeath(death)}>
+                        <b>{deathTime(round, time)}</b>
+                        {killer !== null && <><AgentPortrait agent={killer.agent} size={24} /><ArrowRight size={12} aria-label="killed" /></>}
+                        <AgentPortrait agent={who.agent} size={24} />
+                        <span>{who.ours ? 'Our' : 'Enemy'} {agentName(who.agent)} died{who.place !== null && ` at ${who.place}`}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="tac-dim">Written by AI from the deaths shown under each step. Click one to see it on the map. Check the advice with your coach.</p>
+        </>
+      )}
+    </section>
+  )
+}
+
+function fetchPlan<Plan>(kept: { set: (id: string, value: Asked<Plan>) => void }, id: string, ask: () => Promise<Plan>) {
+  kept.set(id, 'asking')
+  ask().then((plan) => kept.set(id, plan), (error: Error) => kept.set(id, error.message === 'busy' ? 'busy' : 'failed'))
+}
+
+/** Before there is a plan. The AI is only asked with this button. */
+function Start({ state, button, onGo, children }: { readonly state: 'idle' | 'asking' | 'busy' | 'failed'; readonly button: string; readonly onGo: () => void; readonly children: ReactNode }) {
+  return (
+    <>
+      <p>{children}</p>
+      <button className="coach-ask" data-busy={state === 'asking'} disabled={state === 'asking'} onClick={onGo}>
+        <Sparkles size={15} aria-hidden /> {state === 'asking' ? 'Writing the plan' : state === 'idle' ? button : 'Try again'}
+      </button>
+      {state === 'busy' && <p className="tac-dim">The coach had too many questions. Try again in an hour.</p>}
+      {state === 'failed' && <p className="tac-dim">The coach did not answer. Try again in a minute.</p>}
+    </>
   )
 }

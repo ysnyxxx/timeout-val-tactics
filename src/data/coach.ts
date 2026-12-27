@@ -4,9 +4,10 @@
  * `scripts/build_coach.py`. With the AI on, the server's Gemini model writes a
  * plan from the same facts; see `server/coach.ts`.
  */
-import type { ChatAnswer, ChatAsk } from '../coach/chat.ts'
+import type { ChatAnswer, ChatAsk, ChatSummary } from '../coach/chat.ts'
 import type { After, CoachAsk, CoachFact, CoachKey, CoachPlan, ProSpot, Where } from '../coach/facts.ts'
 import { isBad, MIN_TIMES } from '../coach/facts.ts'
+import type { RoundAsk, RoundPlan } from '../coach/round.ts'
 import { AGENT_SKILLS } from './agentSkills.ts'
 import type { Death, HabitKey, RoundStory } from './deaths.ts'
 import type { Loss, LossesFile, Reason, ReasonKey } from './losses.ts'
@@ -185,5 +186,8 @@ async function post<Answer>(path: string, ask: object): Promise<Answer> {
 /** Asks our server for the AI's plan. */
 export const askCoach = (ask: CoachAsk) => post<CoachPlan>('/api/coach', ask)
 
-/** Asks our server a question about the match. */
-export const askChat = (ask: ChatAsk) => post<ChatAnswer>('/api/chat', ask)
+/** Asks our server for the AI's look at one round. */
+export const askRound = (ask: RoundAsk) => post<RoundPlan>('/api/coach/round', ask)
+
+/** Sends a message of the chat to our server, or asks it to sum up the chat. */
+export const askChat = (ask: ChatAsk) => post<ChatAnswer | ChatSummary>('/api/chat', ask)

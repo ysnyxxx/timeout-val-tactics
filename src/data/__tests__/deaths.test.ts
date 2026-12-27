@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { readRound } from '../../../server/round.ts'
 import { deathCounts, endText, pointsOf, storyOf, usesIn } from '../deaths.ts'
 import type { Hit, Kill, PlaceFinder, Round } from '../lossFeed.ts'
+import { roundFacts } from '../roundFacts.ts'
 
 // Everything here is made up. Real match data must never be copied into this repository.
 const FINDER: PlaceFinder = {
@@ -89,6 +91,20 @@ describe('a round', () => {
   it('names no site when the data has no place for the plant', () => {
     expect(read({ plant: { at: null, time: s(30) } })).toMatchObject({ planted: 30, site: null })
   })
+})
+
+it('gives the AI a round that the server takes, without names', () => {
+  const facts = roundFacts(read({
+    plant: { at: spot(1000), time: s(30) }, kills: [kill(10, 'c1', 'a1', { helpers: ['a2'] }), kill(34, 'a1', 'c2', { gun: 'new-gun' })],
+    hits: [hit(9, 'c1', 'a3', 40.4, 'ghost')], casts: [{ time: s(8), by: 'a2', skill: 'flashpoint', at: spot(200) }, { time: s(8), by: 'a2', skill: 'high-gear', at: null }],
+  }))
+  expect(facts.moments).toMatchObject([
+    { clock: '1:30', agent: 'jett', place: 'A Site', killer: 'jett', parts: [{ agent: 'cypher', with: 'ghost', how: 'damage', amount: 40 }, { agent: 'breach', with: 'flashpoint', how: 'assist' }] },
+    { clock: '+4 s', ours: false, with: null },
+  ])
+  expect(facts.skills.theirs).toEqual([{ agent: 'breach', skill: 'flashpoint', times: 1 }])
+  expect(JSON.stringify(facts)).not.toContain('Sample')
+  expect(readRound(JSON.parse(JSON.stringify(facts)), 'ascent')).toEqual(facts)
 })
 
 it('counts habits over a map', () => {

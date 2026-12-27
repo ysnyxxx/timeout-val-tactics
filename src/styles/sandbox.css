@@ -94,7 +94,7 @@
 .round-strip__rounds button { flex: 1; display: grid; justify-items: center; min-width: 0; max-width: 44px; padding: 3px 0; border-bottom: 3px solid var(--tac-enemy); font-size: 12px; line-height: 1.15; }
 .round-strip__rounds button[data-won='true'] { border-bottom-color: var(--accent); }
 .round-strip__rounds button[data-half='true'] { margin-left: 9px; }
-.round-strip__rounds button[aria-pressed='true'] { background: var(--fg-0); color: #0b0f18; }
+.round-strip__rounds button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); outline: 2px solid var(--accent); outline-offset: 2px; font-size: 13px; }
 .round-strip__rounds span { font-size: 10px; opacity: 0.8; }
 .round-strip__line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; margin-top: 7px; }
 .round-strip__line > button { padding: 7px 4px; line-height: 0; }
@@ -102,7 +102,7 @@
 .round-strip__row { position: relative; height: 28px; }
 .round-strip__row button { position: absolute; top: 0; padding: 0; line-height: 0; overflow: hidden; border: 2px solid var(--tac-enemy); border-radius: 50%; opacity: 0.75; }
 .round-strip__row[data-ours='true'] button { border-color: var(--tac-plan); }
-.round-strip__row button[aria-pressed='true'] { opacity: 1; outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-strip__row button[aria-pressed='true'] { opacity: 1; outline: 3px solid var(--accent); outline-offset: 1px; z-index: 1; }
 .round-strip__time { position: relative; height: 7px; margin: 2px -26px 3px 0; border-radius: 4px; background: linear-gradient(90deg, #6db9ff var(--plant), #ff8178 var(--plant)); }
 .round-strip__time span { position: absolute; top: -5px; display: grid; place-items: center; width: 17px; height: 17px; margin-left: -8px; border-radius: 50%; background: #0b0f18; color: #ff8178; }
 
@@ -182,6 +182,12 @@
 .coach-card .coach-spot svg { flex: none; margin-left: auto; }
 .coach-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-1); }
 .coach-rounds button { min-width: 28px; padding: 3px 6px; font-size: 12px; font-weight: 700; }
+.coach-moments { display: grid; gap: 5px; }
+.coach-moments button { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 12px; text-align: left; }
+.coach-moments button > :not(span) { flex: none; }
+.ai-scope { display: grid; gap: 8px; margin-bottom: 14px; font-size: 13px; line-height: 1.45; }
+.ai-scope p { margin: 0; }
+.ai-scope p > svg { vertical-align: -3px; }
 .coach-killer { grid-template-columns: auto minmax(0, 1fr); align-items: center; border-left-color: var(--tac-enemy); }
 .coach-ai { display: grid; gap: 9px; padding: 12px; border: 1px solid var(--accent); border-radius: var(--radius); font-size: 13px; line-height: 1.45; }
 .coach-ai > p { margin: 0; }
@@ -196,7 +202,9 @@
 .chat-list { list-style: none; display: grid; gap: 14px; margin: 0; padding: 0; }
 .chat-list > li { display: grid; gap: 8px; scroll-margin-top: 46px; }
 .chat-list:empty { display: none; }
-.chat .chat-question { justify-self: end; max-width: 88%; padding: 8px 11px; border-radius: 12px 12px 3px 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; overflow-wrap: anywhere; }
+.chat-question { display: grid; gap: 3px; justify-self: end; max-width: 88%; padding: 8px 11px; border-radius: 12px 12px 3px 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; overflow-wrap: anywhere; }
+.chat .chat-question p { white-space: pre-line; }
+.chat-question small { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; }
 .chat-waiting { color: var(--fg-1); animation: breathe 1.2s ease-in-out infinite; }
 .chat-answer { display: grid; gap: 9px; padding: 11px; border-radius: 3px 12px 12px 12px; background: var(--bg-2); }
 .chat-found { list-style: none; display: grid; gap: 7px; margin: 0; padding: 0; }
@@ -210,9 +218,17 @@
 .chat-verdict[data-result='better'] { color: var(--accent); }
 .chat-verdict[data-result='worse'] { color: var(--sev-urgent); }
 .chat-found .pill { margin-left: 5px; }
-.chat-tips { display: grid; gap: 5px; margin: 0; padding-left: 18px; }
+.chat-summary { display: grid; gap: 9px; padding: 12px; border: 1px solid var(--accent); border-radius: var(--radius); }
+.chat-summary h4 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent); font-size: 13px; }
+.chat-summary h5 { margin: 0; font-size: 12px; }
+.chat-summary ol, .chat-summary ul { display: grid; gap: 5px; margin: 0; padding-left: 18px; }
+.chat-summary button, .chat-sum { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 12px; font-size: 12px; }
+.chat-summary button { justify-self: start; }
+.chat-sum { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .chat-form { position: sticky; bottom: -10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 8px 0 10px; background: var(--bg-1); }
-.chat-form input { min-width: 0; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg-0); color: var(--fg-0); font: inherit; }
+.chat-form textarea { min-width: 0; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg-0); color: var(--fg-0); font: inherit; resize: none; }
+.chat-drawing { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+.chat-drawing > :is(input, svg) { flex: none; }
 .chat-form button { padding: 0 13px; line-height: 0; background: var(--accent); color: var(--accent-ink); }
 .chat-form button:disabled { opacity: 0.45; }
 

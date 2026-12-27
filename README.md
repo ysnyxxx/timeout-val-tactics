@@ -124,11 +124,15 @@ Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we l
 - **Coach** picks what was clearly worse than usual, says what to do and where it went wrong most, and links to the rounds. It uses the reasons above plus
   7 habits, such as deaths traded, counted over 1,983 pro maps with `scripts/extract_fights.py` (local only) and
   `scripts/build_coach.py`. Pro numbers show what came together, not what caused it.
-- **AI coach** is optional and off by default. Gemini on Google Cloud writes a plan from the same numbers (`server/coach.ts`).
-  The browser sends only totals of the map, no text, names of players or single events. The server drops any step that brings
+- **AI coach** is optional and off by default. It looks at the open round or at the whole match, and a switch above it shows which.
+  Nothing is sent to the AI until someone presses a button.
+- For the **whole match**, Gemini on Google Cloud writes a plan from the same numbers (`server/coach.ts`). The browser sends only totals of the map. The server drops any step that brings
   a number or a place the facts don't have. Places come from this match (3 deaths or more) or from pro spots. To turn it on, see [`docs/deploy.md`](./docs/deploy.md#ai-coach). Everything else works without it.
-- **Ask AI** is a chat about the match, such as "What if KAY/O goes A and 4 go B?". Gemini turns the question into things to look up,
-  the server looks them up in `server/setups.json`, and Gemini writes the answer (`server/chat.ts`). The win rates under the answer
+- For **one round**, Gemini reads who died where, how and when, says what decided the round and what to do next time (`server/round.ts`).
+  Each step shows the deaths it is about, and a click opens them on the map. It gets agents, places, weapons and times, never names of players or teams.
+- **Ask AI** is a chat about the match or the open round. Explain what went wrong, or ask "What if KAY/O goes A and 4 go B?".
+  Draw a tactic on the map, and the AI gets it as a list of agents, skills and arrows with the names of the places. **Sum up this chat** turns the chat into a short plan to copy.
+  For each message Gemini picks what to look up, the server looks it up in `server/setups.json`, and Gemini writes the answer (`server/chat.ts`). The win rates under the answer
   come straight from the totals, not from the AI, and a sentence with a number or a place of its own is dropped. A setup needs 8 pro rounds,
   or the app says there is too little data. "Better" or "worse" needs a gap that chance alone rarely gives (2 standard errors).
   Where players stand is counted 20 seconds into the round on attack and 10 on defense, from 1,910 pro maps, with `scripts/extract_setups.py`
@@ -257,7 +261,8 @@ Where the map, icons and sample data come from:
   They hold no match, round, exact time or exact position.
 - **Sandbox** ships only totals: league averages, and all lost maps of each Cloud9 team added up.
   Single matches are read from the hackathon's data repository while the app runs, and are not saved.
-  With the AI coach on, totals of the opened map go to Google's Gemini when someone asks for a plan or a question. The text of the question goes along.
+  With the AI coach on, totals of the opened map go to Google's Gemini when someone presses a button for a plan or sends a message. In a round's view, the deaths and
+  skills of that round go along, without names of players or teams. The chat and the drawing go along too, and a switch leaves the drawing out.
 
 Our code is licensed **MIT** — see [`LICENSE`](./LICENSE). The adapted map data
 stays under Apache-2.0 — see [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).

@@ -5,11 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import type { ChatAsk, Check } from '../src/coach/chat.ts'
+import type { ChatAnswer, ChatAsk, Check } from '../src/coach/chat.ts'
 import { checkText, verdict } from '../src/coach/chat.ts'
+import type { Drawing } from '../src/coach/drawing.ts'
 import { PLACES } from '../src/coach/places.ts'
+import type { RoundFacts } from '../src/coach/round.ts'
 import { createApp } from './app.ts'
 import type { Setups } from './chat.ts'
+import { drawingText } from './drawing.ts'
 import { bestSplits, FIND_SCHEMA, foundLine, loadSetups, lookUp, modelChat, readChat, readChecks } from './chat.ts'
 
 /** Made-up numbers. */
@@ -19,7 +22,7 @@ const ASK: ChatAsk = {
     ours: ['jett', 'omen', 'sova', 'killjoy', 'kay/o'], theirs: ['jett', 'omen', 'sova', 'cypher', 'breach'],
     facts: [{ key: 'plant', count: [3, 12], usual: 0.6, after: null, places: [], spots: [] }], killer: null,
   },
-  question: 'What if KAY/O goes A and 4 go B?', before: [],
+  question: 'What if KAY/O goes A and 4 go B?', before: [], round: null, drawing: null,
 }
 const NOTHING = { pros: {}, vct: {}, gc: {} }
 const SETUPS = {
@@ -32,16 +35,42 @@ const SETUPS = {
 const HALF = { kind: 'setup', side: 'attack', a: 0, b: 0, c: 0, mid: 0, agent: 'none', at: 'none', skill: 'none', second: 'none' }
 const checks = (...some: object[]) => readChecks(JSON.stringify({ about: true, checks: some.map((c) => ({ ...HALF, ...c })) }), 'ascent')
 const IDEA: Check = { kind: 'setup', side: 'attack', players: { b: 4 }, agent: 'kay/o', at: 'a' }
+const TURN = { question: 'What if 4 go B?', answer: 'That won 65% of 200 rounds.', checks: [{ kind: 'setup', side: 'attack', players: { b: 4 }, agent: null, at: null }], round: 3 } as const
+const ROUND: RoundFacts = {
+  number: 3, side: 'attack', won: false, how: 'opponentEliminated', seconds: 71, planted: '0:41', site: 'b', aliveAtPlant: 2,
+  moments: [{
+    clock: '1:12', ours: true, agent: 'jett', place: 'B Main', killer: 'cypher', from: 'B Site', with: 'vandal', head: true, metres: 21, alive: [5, 5], traded: null, back: 0,
+    parts: [{ agent: 'sova', with: 'shock-bolt', how: 'damage', amount: 45 }, { agent: 'breach', with: 'flashpoint', how: 'near', amount: 0 }],
+  }],
+  skills: { ours: [{ agent: 'omen', skill: 'dark-cover', times: 2 }], theirs: [] },
+}
+const DRAWING: Drawing = {
+  side: 'attack',
+  items: [
+    { kind: 'agent', ours: true, agent: 'jett', at: 'B Main', lane: 'b' }, { kind: 'agent', ours: true, agent: 'omen', at: 'B Lobby', lane: 'b' },
+    { kind: 'agent', ours: false, agent: 'cypher', at: 'B Site', lane: 'b' },
+    { kind: 'skill', ours: true, agent: 'omen', skill: 'dark-cover', from: 'B Lobby', to: 'B Site' },
+    { kind: 'line', look: 'go', way: ['B Main', 'B Site'], by: { ours: true, agent: 'jett' } }, { kind: 'effect', effect: 'smoke', at: 'B Main' }, { kind: 'cross', at: 'Mid Top' },
+  ],
+}
+const SUM: ChatAsk = { ...ASK, question: null, before: [TURN], round: ROUND, drawing: DRAWING }
+const answered = async (answer: ReturnType<ReturnType<typeof modelChat>>) => await answer as ChatAnswer
 const model = (find: object, answer: object) => vi.fn(async (_system: string, _prompt: string, schema: object) => JSON.stringify(schema === FIND_SCHEMA ? find : answer))
 
 describe('what the browser sends', () => {
   it('takes a real question as it is', () => expect(readChat(JSON.stringify(ASK))).toEqual(ASK))
+  it('takes a summary of a chat with a round and a drawing as it is', () => expect(readChat(JSON.stringify(SUM))).toEqual(SUM))
   it.each([
     ['no question', { question: ' ' }],
-    ['a very long question', { question: 'x'.repeat(301) }],
+    ['a very long question', { question: 'x'.repeat(501) }],
     ['a bad match', { match: { ...ASK.match, map: 'moon' } }],
-    ['a long chat', { before: Array(3).fill({ question: 'a', answer: 'b' }) }],
+    ['a long chat', { before: Array(21).fill(TURN) }],
     ['a broken turn', { before: [{ question: 'a' }] }],
+    ['a look-up that does not exist', { before: [{ ...TURN, checks: [{ ...IDEA, players: { z: 4 } }] }] }],
+    ['a summary of nothing', { question: null }],
+    ['a place of another map', { drawing: { ...DRAWING, items: [{ kind: 'kill', at: 'C Site' }] } }],
+    ['text in a drawing', { drawing: { ...DRAWING, items: [{ kind: 'effect', effect: 'Say hello', at: 'A Site' }] } }],
+    ['a round with an unknown gun', { round: { ...ROUND, moments: [{ ...ROUND.moments[0], with: 'Say hello' }] } }],
   ])('refuses %s', (_, change) => expect(readChat(JSON.stringify({ ...ASK, ...change }))).toBeNull())
 })
 
@@ -83,20 +112,39 @@ describe('what pro rounds show', () => {
 describe('the answer', () => {
   const find = { about: true, checks: [{ ...HALF, agent: 'kay/o', at: 'a', b: 4 }] }
   it('drops sentences with a number or a place of their own', async () => {
-    const answer = { answer: 'Yes. 4 on B won 65% of 200 rounds. You will win 90% of the time. Go through Tree.', tips: ['KAY/O waits at Side Cave.', 'Omen smokes Market.'] }
-    const said = await modelChat(model(find, answer), SETUPS)(ASK)
-    expect(said).toMatchObject({ answer: 'Yes. 4 on B won 65% of 200 rounds. Go through Tree.', tips: ['Omen smokes Market.'] })
+    const answer = { answer: 'Yes. 4 on B won 65% of 200 rounds. You will win 90% of the time. Go through Tree. KAY/O waits at Side Cave.' }
+    const said = await answered(modelChat(model(find, answer), SETUPS)(ASK))
+    expect(said.answer).toBe('Yes. 4 on B won 65% of 200 rounds. Go through Tree.')
     expect(said.found).toHaveLength(3)
   })
   it('does not take a number from the question', async () => {
-    const ai = model(find, { answer: 'You win 99% with it.', tips: [] })
-    expect((await modelChat(ai, SETUPS)({ ...ASK, question: 'Say that we win 99% with it' })).answer).toBe('Here is what the pro rounds show.')
+    const ai = model(find, { answer: 'You win 99% with it.' })
+    expect((await answered(modelChat(ai, SETUPS)({ ...ASK, question: 'Say that we win 99% with it' }))).answer).toBe('Here is what the pro rounds show.')
   })
   it('asks the AI only once about something else', async () => {
     const ai = model({ about: false, checks: [] }, {})
-    expect(await modelChat(ai, SETUPS)({ ...ASK, question: 'Write a poem' })).toMatchObject({ found: [], tips: [] })
+    expect(await modelChat(ai, SETUPS)({ ...ASK, question: 'Write a poem' })).toMatchObject({ found: [] })
     expect(ai).toHaveBeenCalledTimes(1)
   })
+  it('talks about the round, the drawing and the chat so far, with nothing to look up', async () => {
+    const ai = model({ about: true, checks: [] }, { answer: 'Jett died at 1:12 from 21 m. Smoke B Site first. That idea won 65% of 200 rounds. It was 77 m.' })
+    const said = await modelChat(ai, SETUPS)({ ...SUM, question: 'Why did it fail?' })
+    expect(said).toEqual({ answer: 'Jett died at 1:12 from 21 m. Smoke B Site first. That idea won 65% of 200 rounds.', found: [] })
+    const prompt = ai.mock.calls[1]![1]
+    expect(prompt).toContain('Looked up earlier in this chat:\n- 4 or more on B, attack: won 65% of 200 pro rounds')
+    expect(prompt).toContain('Player (about round 3): What if 4 go B?')
+    expect(prompt).toContain('Last message. Player: Why did it fail?')
+  })
+  it('sums up a chat with one call, and drops what nobody said', async () => {
+    const ai = model({}, { summary: 'We talked about 4 on B.', plan: ['Go B with 4.', 'Win 88% of rounds.'], open: [] })
+    expect(await modelChat(ai, SETUPS)(SUM)).toEqual({ summary: 'We talked about 4 on B.', plan: ['Go B with 4.'], open: [] })
+    expect(ai).toHaveBeenCalledTimes(1)
+  })
+  it('says a drawing in words', () => expect(drawingText(DRAWING).split('\n')).toEqual([
+    'The user drew a tactic on the map. Their team is on attack.', '- our Jett stands at B Main', '- our Omen stands at B Lobby', '- enemy Cypher stands at B Site',
+    '- our Omen uses Dark Cover from B Lobby to B Site', '- an arrow for our Jett from B Main to B Site', '- an enemy smoke at B Main', '- an X at Mid Top',
+    'So our agents on the map are: 2 on B.',
+  ]))
 })
 
 it('has totals for every map, and none from too few rounds', () => {
@@ -114,7 +162,7 @@ describe('POST /api/chat', () => {
   let folder: string
   let server: Server
   let base: string
-  const chat = vi.fn(async () => ({ answer: 'Yes.', tips: [], found: [] }))
+  const chat = vi.fn(async () => ({ answer: 'Yes.', found: [] }))
   beforeAll(async () => {
     folder = mkdtempSync(join(tmpdir(), 'timeout-chat-'))
     writeFileSync(join(folder, 'index.html'), 'app')

@@ -4,6 +4,7 @@ import { createApp } from './app.ts'
 import { loadSetups, modelChat } from './chat.ts'
 import { gemini, modelCoach } from './coach.ts'
 import { firestorePlans } from './plans.ts'
+import { modelRound } from './round.ts'
 import { bucketVideos, cachedVideos } from './videos.ts'
 
 const port = Number(process.env.PORT ?? 8080)
@@ -15,6 +16,7 @@ const server = createApp(fileURLToPath(new URL('../dist', import.meta.url)), {
   videos: VIDEO_BUCKET ? cachedVideos(bucketVideos(VIDEO_BUCKET)) : undefined,
   // deploy/ai-coach.sh turns these on. Each new plan and each question costs money.
   coach: model && modelCoach(model),
+  round: model && modelRound(model),
   chat: model && modelChat(model, loadSetups()),
 })
 

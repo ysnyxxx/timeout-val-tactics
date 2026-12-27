@@ -140,12 +140,12 @@ describe('POST /api/coach', () => {
     expect(model).not.toHaveBeenCalled()
   })
 
-  it('stops one address after 10 plans an hour', async () => {
+  it('stops one address after 20 plans an hour', async () => {
     const base = await start(true)
-    for (let i = 0; i < 10; i += 1) expect((await post(base, other(i))).status).toBe(200)
-    expect((await post(base, other(10))).status).toBe(429)
+    for (let i = 0; i < 20; i += 1) expect((await post(base, other(i))).status).toBe(200)
+    expect((await post(base, other(20))).status).toBe(429)
     expect((await post(base, other(3))).status).toBe(200)
-    expect((await post(base, other(10), '2.2.2.2')).status).toBe(200)
+    expect((await post(base, other(20), '2.2.2.2')).status).toBe(200)
   })
 
   it('says so when the AI fails, and tries again next time', async () => {

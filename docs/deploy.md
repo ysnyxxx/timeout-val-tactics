@@ -60,11 +60,11 @@ This is off until you turn it on, because each plan costs money. The app must be
 cd ~/timeout-val-tactics && git switch main && git pull && bash deploy/ai-coach.sh YOUR_PROJECT_ID on
 ```
 
-A button **Write my plan** then shows in **Sandbox > Lost matches > Coach**, and a chat in the tab **Ask AI**. To turn it off, run the same line with `off` at the end.
+A button for a plan, for one round or the whole match, then shows in **Sandbox > Lost matches > Coach**, and a chat in the tab **Ask AI**. To turn it off, run the same line with `off` at the end.
 
 - It uses Gemini 3.8 Flash on Google Cloud. One plan should cost about 1 US cent, and about 2 from 1 January 2027, by [Google's prices](https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing).
-- Limits: 10 new plans an hour for one address, and 100 a day for each copy of the app. With 3 copies that is 300 a day at most, or about $7 a day. The same match is paid for once while the app stays awake.
-- One chat question asks Gemini twice, with short texts, and should cost about as much as a plan. Limits: 20 questions an hour for one address, and 100 a day for each copy of the app. With 3 copies that adds about $7 a day at most.
+- Limits: 20 new plans an hour, for rounds and matches together, for one address, and 100 a day for each copy of the app. With 3 copies that is 300 a day at most, or about $7 a day. The same match or round is paid for once while the app stays awake.
+- One chat message asks Gemini twice and takes the last 6 messages, the open round and the drawing along. It should cost 1 to 1.5 US cents, and up to 3 from 1 January 2027. A summary asks once. Limits: 20 messages an hour, summaries included, for one address, and 100 a day for each copy of the app. With 3 copies that adds about $9 a day at most.
 - Gemini's own free plan is not used, because [Google may learn from what it gets there](https://ai.google.dev/gemini-api/terms). The hackathon's data licence does not allow that.
 - Google's free trial credit may not pay for Gemini. Check [the free trial rules](https://docs.cloud.google.com/free/docs/free-cloud-features) first.
 

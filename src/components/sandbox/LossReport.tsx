@@ -7,6 +7,7 @@ import { askOf, coachOf, loadCoach } from '../../data/coach.ts'
 import type { RoundStory } from '../../data/deaths.ts'
 import type { Loss, LossesFile, LostAt, MapResult, Reason } from '../../data/losses.ts'
 import { costly, dayText, detail, helpful, isLowSample, OWN_TEAMS, proHelp, REASONS, reasons, total } from '../../data/losses.ts'
+import type { Drawing } from '../../coach/drawing.ts'
 import { COUNTS } from '../../coach/facts.ts'
 import type { MapTactics, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName, phaseLabel } from '../../data/tactics.ts'
@@ -16,8 +17,9 @@ import type { Side } from '../../types/tactics.ts'
 import { SampleCountBadge } from '../common/SampleBadges.tsx'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
+import { AiScope } from './AiScope.tsx'
 import { ChatPanel } from './ChatPanel.tsx'
-import { CoachPanel } from './CoachPanel.tsx'
+import { CoachPanel, RoundCoach } from './CoachPanel.tsx'
 import { RoundTimeline } from './RoundTimeline.tsx'
 
 interface LossReportProps {
@@ -29,6 +31,11 @@ interface LossReportProps {
   /** The AI runs only on the live app, and only once it is turned on there. */
   readonly ai: boolean
   readonly onTab: (tab: LossTab) => void
+  /** The AI looks at the whole match, not only at the open round. */
+  readonly whole: boolean
+  readonly onWhole: (whole: boolean) => void
+  /** What is on the map, for the AI. */
+  readonly drawing: Drawing | null
   /** The round and the death that are open. */
   readonly round: RoundStory | null
   readonly deathId: string | null
@@ -51,7 +58,7 @@ const rounds = (n: number) => `${n} ${n === 1 ? 'round' : 'rounds'}`
 /** Whole rounds are easier to compare with a count than 2.7. */
 const usually = (reason: Reason) => `Usual: ${Math.round(reason.usual)}`
 
-export function LossReport({ file, loss, map, picked, tab, ai, onTab, round, deathId, follow, onRound, onClose, onDeath, onPick, onAgent, onOpen }: LossReportProps) {
+export function LossReport({ file, loss, map, picked, tab, ai, onTab, whole, onWhole, drawing, round, deathId, follow, onRound, onClose, onDeath, onPick, onAgent, onOpen }: LossReportProps) {
   const [pros, setPros] = useState<CoachFile | null>(null)
   useEffect(() => {
     let current = true
@@ -61,6 +68,7 @@ export function LossReport({ file, loss, map, picked, tab, ai, onTab, round, dea
     }
   }, [])
   const coaching = useMemo(() => (pros === null ? null : coachOf(file, pros, loss, map)), [file, pros, loss, map])
+  const aiRound = ai && !whole ? round : null
   const all = reasons(file, loss.league, loss.facts)
   const bad = costly(all)
   const good = helpful(all)
@@ -94,8 +102,10 @@ export function LossReport({ file, loss, map, picked, tab, ai, onTab, round, dea
         <RoundTimeline rounds={loss.rounds} round={round} deathId={deathId} follow={follow} own={own} enemy={loss.against.name} onRound={(n) => (n === round?.number ? onClose() : onRound(n))} onDeath={onDeath} />
       )}
       {(tab === 'coach' || tab === 'chat') && coaching === null && <p className="tac-dim">Loading the coach</p>}
-      {tab === 'chat' && coaching !== null && <ChatPanel key={loss.id} loss={loss} coaching={coaching} match={askOf(loss, coaching)} />}
-      {tab === 'coach' && coaching !== null && pros !== null && (
+      {ai && (tab === 'coach' || tab === 'chat') && coaching !== null && <AiScope loss={loss} round={round} whole={whole} onWhole={onWhole} onPickRound={() => onTab('rounds')} />}
+      {tab === 'chat' && coaching !== null && <ChatPanel key={loss.id} loss={loss} coaching={coaching} match={askOf(loss, coaching)} round={aiRound} drawing={drawing} />}
+      {tab === 'coach' && coaching !== null && aiRound !== null && <RoundCoach loss={loss} coaching={coaching} round={aiRound} onDeath={onDeath} />}
+      {tab === 'coach' && coaching !== null && pros !== null && aiRound === null && (
         <CoachPanel
           file={file} loss={loss} map={map} pros={pros} coaching={coaching} ai={ai} onOpen={onOpen}
           onRound={(n) => {
