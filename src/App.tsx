@@ -11,7 +11,7 @@ import { TacticsView } from './components/tactics/TacticsView.tsx'
 import { TeamsView } from './components/teams/TeamsView.tsx'
 import { SandboxView } from './components/sandbox/SandboxView.tsx'
 import { Guide } from './components/guide/Guide.tsx'
-import { GUIDE_STEPS } from './components/guide/steps.ts'
+import { guideSteps } from './components/guide/steps.ts'
 import { InfoModal } from './components/modals/InfoModal.tsx'
 import { useFirstVisit } from './components/common/hint.ts'
 import { Toast } from './components/common/Toast.tsx'
@@ -36,6 +36,8 @@ export default function App() {
   const [guideStep, setGuideStep] = useState<number | null>(firstVisit && LINKED_PLAN === null ? 0 : null)
   /** The screen the guide was started on. It goes back there at the end. */
   const guideFrom = useRef(workspace)
+  const steps = guideSteps(cloud.coach)
+  const lostTab = guideStep === null ? undefined : steps[guideStep]!.lostTab
   const [side, setSide] = useState<Side>('attack')
 
   const { toast, show } = useToast()
@@ -78,7 +80,7 @@ export default function App() {
     setGuideStep(step)
     if (step === null) setFirstVisit(false)
     // The first and the last step fit any screen.
-    const screen = step === null ? guideFrom.current : GUIDE_STEPS[step]!.screen
+    const screen = step === null ? guideFrom.current : steps[step]!.screen
     if (screen !== undefined) setWorkspace(screen)
   }
 
@@ -94,7 +96,8 @@ export default function App() {
         }}
       />
 
-      {workspace === 'sandbox' && <SandboxView onOpenTactics={openTactics} />}
+      {/* For the guide's sample match a second Sandbox opens, so nothing changes in the person's own. */}
+      {workspace === 'sandbox' && <SandboxView key={lostTab === undefined ? 'own' : 'sample'} sample={lostTab} onOpenTactics={openTactics} />}
       {workspace === 'tactics' && (
         <TacticsView
           // A new key starts it again, so a shared plan and your own never mix.
@@ -114,7 +117,7 @@ export default function App() {
       <Toast toast={toast} />
 
       {/* Drawn outside this element, so it still works while the app is inert. */}
-      <Guide step={guideStep} onStep={goToStep} />
+      <Guide steps={steps} step={guideStep} onStep={goToStep} />
     </div>
   )
 }

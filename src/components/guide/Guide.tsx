@@ -6,28 +6,31 @@ import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
 import { isCalm, useLeaving } from '../common/useLeaving.ts'
 import { boxOnScreen, placeCard } from './place.ts'
 import type { Box } from './place.ts'
-import { GUIDE_STEPS } from './steps.ts'
+import type { GuideStep } from './steps.ts'
 
 interface GuideProps {
+  readonly steps: readonly GuideStep[]
   /** The step that is open, or null when the guide is closed. */
   readonly step: number | null
   readonly onStep: (step: number | null) => void
 }
 
-const LAST = GUIDE_STEPS.length - 1
 /** How fast the light and the card glide to the next part. Smaller is faster. */
 const GLIDE_MS = 95
 /** A new screen may still be loading. After this long the card goes on without the part. */
 const WAIT_MS = 4000
 
+/** Things above the part can still open and push it away, so it is scrolled to once more after this long. */
+const SETTLE_MS = 600
+
 /** Walks a new user through the app, one lit-up part at a time. */
-export function Guide({ step, onStep }: GuideProps) {
+export function Guide({ steps, step, onStep }: GuideProps) {
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (step === null) return
     // The screen below listens to keys too, such as Delete for the picked mark.
     event.stopImmediatePropagation()
     if (event.key === 'Escape') onStep(null)
-    if (event.key === 'ArrowRight' && step < LAST) onStep(step + 1)
+    if (event.key === 'ArrowRight' && step < steps.length - 1) onStep(step + 1)
     if (event.key === 'ArrowLeft' && step > 0) onStep(step - 1)
   })
   // A layout effect runs before the effects of the screens, so this listener is always first in line.
@@ -38,7 +41,7 @@ export function Guide({ step, onStep }: GuideProps) {
   }, [])
 
   return createPortal(
-    <Leave open={step !== null}>{step !== null && <Player step={step} onStep={onStep} />}</Leave>,
+    <Leave open={step !== null}>{step !== null && <Player steps={steps} step={step} onStep={onStep} />}</Leave>,
     document.body,
   )
 }
@@ -48,14 +51,15 @@ function Leave({ open, children }: { readonly open: boolean; readonly children: 
   return shown !== null && <div className="guide" data-leaving={leaving} inert={leaving}>{shown}</div>
 }
 
-function Player({ step, onStep }: { readonly step: number; readonly onStep: (step: number | null) => void }) {
+function Player({ steps, step, onStep }: GuideProps & { readonly step: number }) {
+  const isLast = step === steps.length - 1
   const card = useRef<HTMLDivElement>(null)
   const light = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   /** Where the light and the card are now: x, y, width, height, card x, card y. */
   const now = useRef<number[] | null>(null)
   const lit = useRef<Box | null>(null)
-  const { at, title, text } = GUIDE_STEPS[step]!
+  const { at, around, title, text } = steps[step]!
 
   useEffect(() => {
     const before = document.activeElement
@@ -75,6 +79,8 @@ function Player({ step, onStep }: { readonly step: number; readonly onStep: (ste
   useLayoutEffect(() => {
     let part: Element | null = null
     let began: number | null = null
+    /** When to scroll to the part again. */
+    let again = Infinity
     let last = 0
     let frame = requestAnimationFrame(function draw(time) {
       frame = requestAnimationFrame(draw)
@@ -82,8 +88,11 @@ function Player({ step, onStep }: { readonly step: number; readonly onStep: (ste
       const screen = { w: window.innerWidth, h: window.innerHeight }
       if (at === undefined) lit.current = null
       else {
-        if (part?.isConnected !== true) {
-          part = document.querySelector(`[data-guide="${at}"]`)
+        const found = part?.isConnected === true && part.getAttribute('data-guide') === at ? part
+          : (document.querySelector(`[data-guide="${at}"]`) ?? document.querySelector(`[data-guide="${around}"]`))
+        if (found !== part || time > again) {
+          again = found === part ? Infinity : time + SETTLE_MS
+          part = found
           part?.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'auto' : 'smooth' })
         }
         if (part !== null) lit.current = boxOnScreen(part.getBoundingClientRect(), screen)
@@ -108,14 +117,14 @@ function Player({ step, onStep }: { readonly step: number; readonly onStep: (ste
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [at])
+  }, [at, around])
 
   return (
     <>
       <div className="guide__light" ref={light}><i /></div>
       <div className="guide__card" ref={card} role="dialog" aria-modal="true" aria-label="How to use TIMEOUT">
         <div className="guide__box">
-          <div className="guide__bar"><i style={{ transform: `scaleX(${(step + 1) / GUIDE_STEPS.length})` }} /></div>
+          <div className="guide__bar"><i style={{ transform: `scaleX(${(step + 1) / steps.length})` }} /></div>
           <button className="guide__close" onClick={() => onStep(null)} aria-label="Close the guide" title="Close the guide"><X size={15} /></button>
           <div aria-live="polite">
             <div className="guide__words" key={step}>
@@ -124,12 +133,12 @@ function Player({ step, onStep }: { readonly step: number; readonly onStep: (ste
             </div>
           </div>
           <div className="guide__foot">
-            <span>{step + 1} of {GUIDE_STEPS.length}</span>
+            <span>{step + 1} of {steps.length}</span>
             {step === 0
               ? <button onClick={() => onStep(null)}>Skip</button>
               : <button onClick={() => onStep(step - 1)}><ArrowLeft size={15} aria-hidden /> Back</button>}
-            <button className="guide__next" ref={next} onClick={() => onStep(step === LAST ? null : step + 1)}>
-              {step === 0 ? 'Start' : step === LAST ? 'Done' : 'Next'} {step === LAST ? <Check size={15} aria-hidden /> : <ArrowRight size={15} aria-hidden />}
+            <button className="guide__next" ref={next} onClick={() => onStep(isLast ? null : step + 1)}>
+              {step === 0 ? 'Start' : isLast ? 'Done' : 'Next'} {isLast ? <Check size={15} aria-hidden /> : <ArrowRight size={15} aria-hidden />}
             </button>
           </div>
         </div>

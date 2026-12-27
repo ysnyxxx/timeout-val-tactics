@@ -40,6 +40,8 @@ import { loadSandbox, storeSandbox } from './savedBoards.ts'
 import { useLosses } from './useLosses.ts'
 
 interface SandboxViewProps {
+  /** Shows a sample lost match on this tab, for the guide. Nothing of it is saved. */
+  readonly sample?: LossTab
   readonly onOpenTactics: (start: TacticsStart, side: Side) => void
 }
 
@@ -52,13 +54,17 @@ const newId = () => `box-${Date.now()}-${made++}`
 /** Lost matches start off on every visit. Going to another screen and back keeps the choice. */
 let lossesOn = false
 
+/** The guide's board: a map Cloud9 lost on, with nothing drawn. */
+const SAMPLE: ReturnType<typeof loadSandbox> = { mapId: 'ascent', side: 'attack', boards: {} }
+
 /** A playground: any map, any agents and skills, free drawing, and Cloud9's lost matches as a layer. */
-export function SandboxView({ onOpenTactics }: SandboxViewProps) {
-  const [saved] = useState(loadSandbox)
+export function SandboxView({ sample, onOpenTactics }: SandboxViewProps) {
+  const [saved] = useState(() => (sample === undefined ? loadSandbox() : SAMPLE))
   const [mapId, setMapId] = useState(saved.mapId)
   const [side, setSide] = useState<Side>(saved.side)
-  const [layers, setLayers] = useState<Layers>({ losses: lossesOn, names: true, board: true })
-  const [tab, setTab] = useState<LossTab>('rounds')
+  const [layers, setLayers] = useState<Layers>({ losses: lossesOn || sample !== undefined, names: true, board: true })
+  const [ownTab, setTab] = useState<LossTab>('rounds')
+  const tab = sample ?? ownTab
   const [ai, setAi] = useState(false)
   /** The AI looks at the whole match, not only at the open round. */
   const [whole, setWhole] = useState(false)
@@ -104,7 +110,9 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
   const losses = useLosses(layers.losses, map, mapId, setSide)
   const { loss, file } = losses
 
-  const latest = useEffectEvent(() => storeSandbox({ mapId, side, boards }))
+  const latest = useEffectEvent(() => {
+    if (sample === undefined) storeSandbox({ mapId, side, boards })
+  })
   useEffect(() => {
     // A drag changes the board many times a second, so wait for a pause.
     const timer = setTimeout(latest, 300)
@@ -465,7 +473,7 @@ export function SandboxView({ onOpenTactics }: SandboxViewProps) {
           </SandboxMap>
         </section>
       )}
-      <aside className="panel">
+      <aside className="panel" data-guide="report">
         <div className="panel__body" key={planItem?.id ?? agentMark?.id ?? losses.match?.id ?? 'board'}><div className="rise">{detail()}</div></div>
       </aside>
     </div>
