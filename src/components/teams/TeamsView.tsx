@@ -55,7 +55,7 @@ export function TeamsView({ onOpenTactics }: TeamsViewProps) {
 
   return (
     <div className="sandbox teams">
-      <aside className="panel">
+      <aside className="panel" data-guide="teams">
         <div className="panel__body">
           <TeamFilters file={file} filter={filter} onFilter={change} />
           <p className="tac-dim teams__count" role="status">{found.length} {found.length === 1 ? 'team' : 'teams'}</p>

@@ -95,7 +95,7 @@ export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onAr
   const full = roster.length >= ROSTER_SIZE
   return (
     <>
-      <section className="panel__section">
+      <section className="panel__section" data-guide="team">
         <h3 className="panel__title">Your team {roster.length}/{ROSTER_SIZE}</h3>
         <div className="tac-roster">
           <button aria-pressed={focus === null} disabled={roster.length === 0} onClick={() => onFocus(null)}>

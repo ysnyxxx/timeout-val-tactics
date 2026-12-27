@@ -40,7 +40,7 @@ export function RoundBar({ side, phase, near, onPhase, tactics, hoveredId }: Rou
   const dots = tactics.map((t) => ({ id: t.id, stage: markerPhase(t, phase), seconds: markerSeconds(t, phase) }))
 
   return (
-    <div className="round-bar" role="group" aria-label="Round timeline" data-picked={(phase ?? near) !== null}>
+    <div className="round-bar" data-guide="round" role="group" aria-label="Round timeline" data-picked={(phase ?? near) !== null}>
       <div className="round-bar__line">
         {STAGES.map(button)}
         {STAGES.map((stage) => {

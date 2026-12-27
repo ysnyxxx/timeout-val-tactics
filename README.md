@@ -21,6 +21,9 @@ to you — at the exact moment you have no time to think.
 
 TIMEOUT is a pre-match sandbox and a tactics screen built on real pro match data.
 
+The first visit opens a short guide that lights up each part of the app, one step at a time. It can be skipped, and the **?** button at the
+top plays it again. The steps are in `src/components/guide/steps.ts`; each one points at a part with a `data-guide` name.
+
 ### 1. Sandbox: a playground for your own plans
 
 An open map to try things on. Nothing on it is a recommendation.

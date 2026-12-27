@@ -1,0 +1,28 @@
+/* The step-by-step guide. Guide.tsx moves the light and the card. */
+.guide { position: fixed; inset: 0; z-index: 90; overflow: hidden; animation: fade 260ms ease; }
+.guide[data-leaving='true'] { opacity: 0; pointer-events: none; animation: guide-out 260ms ease; }
+@keyframes guide-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* The shadow darkens everything around the lit part. */
+.guide__light { position: absolute; left: 0; top: 0; border-radius: 10px; box-shadow: 0 0 0 200vmax rgb(4 7 12 / 74%); pointer-events: none; will-change: transform, width, height; }
+.guide__light i { position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; opacity: 0; transition: opacity 200ms ease; }
+.guide__light[data-on='true'] i { opacity: 1; animation: guide-pulse 1.8s ease-out infinite; }
+@keyframes guide-pulse { from { box-shadow: 0 0 0 0 rgb(56 189 248 / 55%); } 70%, to { box-shadow: 0 0 0 14px rgb(56 189 248 / 0%); } }
+
+/* Hidden until its place is known. */
+.guide__card { position: absolute; left: 0; top: 0; width: min(330px, calc(100vw - 24px)); visibility: hidden; will-change: transform; }
+.guide__box { position: relative; padding: 18px 16px 14px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg-1); box-shadow: 0 14px 40px rgb(0 0 0 / 60%); animation: rise 300ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.guide__bar { position: absolute; inset: 0 0 auto; height: 3px; background: var(--bg-3); }
+.guide__bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 360ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.guide__close { position: absolute; z-index: 1; top: 10px; right: 8px; padding: 5px 7px; border-color: transparent; background: transparent; line-height: 0; }
+.guide__words { animation: rise 280ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.guide__words h2 { margin: 0 32px 6px 0; font-size: 17px; }
+.guide__words p { margin: 0; color: var(--fg-1); font-size: 14px; line-height: 1.5; }
+.guide__foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.guide__foot span { margin-right: auto; color: var(--fg-1); font-size: 12px; }
+.guide__foot button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; font-weight: 600; }
+.guide__foot .guide__next, .guide__foot .guide__next:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .guide, .guide *, .guide[data-leaving='true'] { animation: none !important; transition: none !important; }
+}

@@ -24,6 +24,9 @@ function useKept(key: string, start = true): readonly [boolean, (on: boolean) =>
   }]
 }
 
+/** True until the guide was seen or skipped once in this browser. */
+export const useFirstVisit = () => useKept('timeout-first-visit')
+
 /** Whether hints show on hover. */
 export const useHints = () => useKept('timeout-hints')
 

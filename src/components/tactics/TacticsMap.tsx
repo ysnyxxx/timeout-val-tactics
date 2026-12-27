@@ -308,7 +308,7 @@ export function TacticsMap(props: TacticsMapProps) {
   const order = tactics.map((_, i) => i).sort((a, b) => Number(a === selectedIndex) - Number(b === selectedIndex))
 
   return (
-    <div className="canvas-wrap">
+    <div className="canvas-wrap" data-guide="spots">
       <svg
         ref={svgRef}
         className={`canvas-svg tac-svg${props.placing || props.carrying || props.drawing !== null ? ' tac-svg--placing' : ''}`}

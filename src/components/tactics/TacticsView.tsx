@@ -148,7 +148,7 @@ export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared 
   }, [mapId])
 
   const picker = (
-    <section className="panel__section">
+    <section className="panel__section" data-guide="map">
       <h3 className="panel__title">Map</h3>
       <div className="tac-chips">
         {TACTIC_MAPS.map((m) => (
@@ -773,7 +773,7 @@ function LoadedTactics({ map, side, picker, roster, onRoster, board, onBoard, sh
         </TacticsMap>
       </section>
 
-      <aside className="panel">
+      <aside className="panel" data-guide="lists">
         {listed && (
           <div className="tabs" role="tablist" aria-label="Pro data">
             {TABS.map(([id, label]) => (

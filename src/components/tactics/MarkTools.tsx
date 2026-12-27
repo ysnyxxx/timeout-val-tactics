@@ -53,7 +53,7 @@ export function MarkTools({ tool, onTool, color, onColor, canUndo, onUndo, canCl
 
   if (!open) {
     return (
-      <div className="tac-tools">
+      <div className="tac-tools" data-guide="draw">
         <button className="tac-tools__open" onClick={() => setOpen(true)} aria-expanded={false} title="Open drawing tools">
           <Pencil size={16} /> Draw
         </button>
@@ -73,7 +73,7 @@ export function MarkTools({ tool, onTool, color, onColor, canUndo, onUndo, canCl
     : tool === 'move' ? null : 'Click the map to add it.'
 
   return (
-    <div className="tac-tools">
+    <div className="tac-tools" data-guide="draw">
       <div className="tac-tools__grid" role="toolbar" aria-label="Drawing tools">
         {TOOLS.map(({ id, label, icon }) => (
           <button key={id} aria-pressed={tool === id && picker === null} aria-label={label} title={label} onClick={() => pick(id)}>{icon}</button>

@@ -88,7 +88,7 @@ export function SandboxPanel(props: SandboxPanelProps) {
           <div className="sbx-side"><SideSwitch title="Our side" side={props.side} onSide={props.onSide} /></div>
         </section>
 
-        <section className="panel__section sbx-agents" data-owner={owner}>
+        <section className="panel__section sbx-agents" data-guide="agents" data-owner={owner}>
           <h3 className="panel__title">Agents</h3>
           <div className="segmented sbx-wide" role="group" aria-label="Whose agents">
             <button aria-pressed={owner === 'ally'} onClick={() => props.onOwner('ally')}><GameIcon name="combo" size={15} /> Our team</button>
@@ -148,7 +148,7 @@ export function SandboxPanel(props: SandboxPanelProps) {
             <LayerSwitch icon={<SquareDashed size={20} />} name="Borders" about={BORDERS_ABOUT} on={props.borders} onChange={props.onBorders} />
             <LayerSwitch icon={<MessageCircleQuestion size={20} />} name="Hints" on={props.hints} onChange={props.onHints} />
             <LayerSwitch
-              icon={<GameIcon name="kill" size={20} />} name="Lost matches" on={layers.losses}
+              icon={<GameIcon name="kill" size={20} />} name="Lost matches" guide="lost" on={layers.losses}
               onChange={(losses) => {
                 onLayers({ losses })
                 // The list opens at the end of the sidebar, often out of sight.
@@ -163,16 +163,18 @@ export function SandboxPanel(props: SandboxPanelProps) {
   )
 }
 
-function LayerSwitch({ icon, name, about, on, onChange }: {
+function LayerSwitch({ icon, name, about, guide, on, onChange }: {
   readonly icon: ReactNode
   readonly name: string
   /** What it shows, for the hint. */
   readonly about?: string
+  /** Its name for the step-by-step guide. */
+  readonly guide?: string
   readonly on: boolean
   readonly onChange: (on: boolean) => void
 }) {
   return (
-    <button role="switch" aria-checked={on} data-hint={about && hint(name, about)} onClick={() => onChange(!on)}>
+    <button role="switch" aria-checked={on} data-guide={guide} data-hint={about && hint(name, about)} onClick={() => onChange(!on)}>
       {icon} <span>{name}</span> <em><i aria-hidden /> {on ? 'On' : 'Off'}</em>
     </button>
   )

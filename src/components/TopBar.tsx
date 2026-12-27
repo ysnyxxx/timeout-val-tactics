@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CircleHelp, Crosshair, Map as MapIcon, Trophy } from 'lucide-react'
+import { CircleHelp, Crosshair, Info, Map as MapIcon, Trophy } from 'lucide-react'
 
 import type { Workspace } from '../types/tactics.ts'
 import { GameIcon } from './common/GameIcons.tsx'
@@ -7,7 +7,8 @@ import { GameIcon } from './common/GameIcons.tsx'
 interface TopBarProps {
   readonly workspace: Workspace
   readonly onWorkspaceChange: (workspace: Workspace) => void
-  readonly onOpenHelp: () => void
+  readonly onOpenInfo: () => void
+  readonly onPlayGuide: () => void
 }
 
 const SCREENS: readonly { readonly id: Workspace; readonly label: string; readonly icon: ReactNode }[] = [
@@ -17,7 +18,7 @@ const SCREENS: readonly { readonly id: Workspace; readonly label: string; readon
 ]
 
 /** The same on every screen, so nothing moves on a switch. Choices of one screen belong in its sidebar. */
-export function TopBar({ workspace, onWorkspaceChange, onOpenHelp }: TopBarProps) {
+export function TopBar({ workspace, onWorkspaceChange, onOpenInfo, onPlayGuide }: TopBarProps) {
   return (
     <header className="topbar">
       <span className="topbar__logo">
@@ -37,7 +38,10 @@ export function TopBar({ workspace, onWorkspaceChange, onOpenHelp }: TopBarProps
 
       <span className="topbar__spacer" />
 
-      <button onClick={onOpenHelp} aria-label="Help" title="Help">
+      <button onClick={onOpenInfo} aria-label="Shortcuts and credits" title="Shortcuts and credits">
+        <Info size={15} />
+      </button>
+      <button data-guide="replay" onClick={onPlayGuide} aria-label="Play the guide" title="Play the guide">
         <CircleHelp size={15} />
       </button>
     </header>

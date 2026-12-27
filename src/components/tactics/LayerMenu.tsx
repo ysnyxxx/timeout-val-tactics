@@ -17,7 +17,7 @@ export function LayerMenu({ layers }: { readonly layers: readonly Layer[] }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="tac-layers__open" aria-expanded={open} title={open ? 'Close' : 'Choose what the map shows'} onClick={() => setOpen(!open)}>
+      <button className="tac-layers__open" data-guide="show" aria-expanded={open} title={open ? 'Close' : 'Choose what the map shows'} onClick={() => setOpen(!open)}>
         <Layers size={15} /> Show {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
       </button>
       {open && (

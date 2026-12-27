@@ -8,6 +8,7 @@ import './styles/tactics.css'
 import './styles/teams.css'
 import './styles/scout.css'
 import './styles/sandbox.css'
+import './styles/guide.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

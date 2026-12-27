@@ -100,6 +100,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | Real agent pictures. | ✅ Built |
 | More icons, also for attack and defense, in a clean style like tracker.gg. | ✅ Built |
 | Simple, short words everywhere. | ✅ Built |
+| A step-by-step guide for new users, with smooth movement and a "?" button to play it again. | ✅ Built |
 
 ## AI, videos and cloud
 
