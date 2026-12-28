@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readRound } from '../../../server/round.ts'
 import { deathCounts, endText, playersOf, pointsOf, storyOf, usesIn } from '../deaths.ts'
 import type { Hit, Kill, PlaceFinder, Round } from '../lossFeed.ts'
-import { roundFacts } from '../roundFacts.ts'
+import { roundFacts, roundIn } from '../roundFacts.ts'
 
 // Everything here is made up. Real match data must never be copied into this repository.
 const FINDER: PlaceFinder = {
@@ -109,6 +109,13 @@ it('gives the AI a round that the server takes, without names', () => {
   expect(facts.skills.theirs).toEqual([{ agent: 'breach', skill: 'flashpoint', times: 1 }])
   expect(JSON.stringify(facts)).not.toContain('Sample')
   expect(readRound(JSON.parse(JSON.stringify(facts)), 'ascent')).toEqual(facts)
+})
+
+it('finds the round that a message names', () => {
+  const rounds = [read({}), { ...read({}), number: 3 }]
+  expect(roundIn('Why did we lose Round 3?', rounds)?.number).toBe(3)
+  expect(roundIn('What about round 30?', rounds)).toBeNull()
+  expect(roundIn('4 go B in this round', rounds)).toBeNull()
 })
 
 it('counts habits over a map', () => {
