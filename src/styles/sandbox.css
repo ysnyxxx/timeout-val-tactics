@@ -182,6 +182,15 @@
 .coach-card .coach-spot svg { flex: none; margin-left: auto; }
 .coach-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-1); }
 .coach-rounds button { min-width: 28px; padding: 3px 6px; font-size: 12px; font-weight: 700; }
+.coach-parts { display: grid; gap: 4px; margin: 0; }
+.coach-parts dt { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); }
+.coach-parts dt[data-risk] { color: var(--sev-urgent); }
+.coach-parts dd { margin: 0; }
+.coach-parts .coach-say { font-size: 16px; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
+.coach-card .coach-parts ul { list-style: none; display: grid; gap: 8px; padding: 0; }
+.coach-parts li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: start; }
+.coach-parts li > span { display: grid; gap: 2px; }
+.coach-parts em { display: flex; align-items: center; gap: 5px; font-style: normal; font-size: 12px; color: var(--fg-1); }
 .coach-moments { display: grid; gap: 5px; }
 .coach-moments button { display: flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 12px; text-align: left; }
 .coach-moments button > :not(span) { flex: none; }

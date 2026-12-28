@@ -65,7 +65,20 @@ export interface CoachAsk {
   readonly killer: { readonly agent: string; readonly kills: number; readonly of: number } | null
 }
 
-export interface CoachStep { readonly title: string; readonly todo: string; readonly facts: readonly CoachKey[] }
+/** What one of our agents does. `skill` is null for a move without one. */
+export interface Task { readonly agent: string; readonly skill: string | null; readonly todo: string }
+/** One piece of advice, ready to say. The app shows the four parts under the same names each time. */
+export interface NextStep {
+  readonly title: string
+  /** Say this. */
+  readonly say: string
+  /** Who does what. */
+  readonly who: readonly Task[]
+  readonly planB: string
+  /** Watch out. */
+  readonly watch: string
+}
+export interface CoachStep extends NextStep { readonly facts: readonly CoachKey[] }
 export interface CoachPlan { readonly summary: string; readonly steps: readonly CoachStep[]; readonly practice: readonly string[] }
 
 const pct = (share: number) => `${Math.round(100 * share)}%`
@@ -88,6 +101,17 @@ export const spotText = ({ place, side }: ProSpot, agent: string, skill: string)
 
 /** "15 of 77 deaths traded within 5 seconds. Usual: 28%." */
 export const factText = ({ key, count: [n, of], usual }: CoachFact) => `${n} of ${of} ${COUNTS[key]}. Usual: ${pct(usual)}.`
+
+const FEW = 8
+/** How often it was not like that, so nobody takes a habit for a rule. "In this match, this was not the problem in 57 of 77 deaths." */
+export function exceptionText(fact: CoachFact): string {
+  const { key, count: [n, of] } = fact
+  const [, what] = /^((?:\w+ )?(?:deaths|rounds|plants))/.exec(COUNTS[key])!
+  const well = LESS_IS_BETTER.has(key) ? of - n : n
+  const text = !isBad(fact) ? `In this match, this still went wrong in ${of - well} of ${of} ${what}.`
+    : well === 0 ? `In this match, this was the problem in all ${of} ${what}.` : `In this match, this was not the problem in ${well} of ${of} ${what}.`
+  return of < FEW ? `${text} Low sample.` : text
+}
 
 /** What pro rounds show about it, or null. */
 export function proText({ key, after }: CoachFact): string | null {

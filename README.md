@@ -126,7 +126,8 @@ Pick one to see the score, both line-ups, and three tabs: **Rounds**, **Why we l
   7 habits, such as deaths traded, counted over 1,983 pro maps with `scripts/extract_fights.py` (local only) and
   `scripts/build_coach.py`. Pro numbers show what came together, not what caused it.
 - **AI coach** is optional and off by default. It looks at the open round or at the whole match, and a switch above it shows which.
-  Nothing is sent to the AI until someone presses a button.
+  Nothing is sent to the AI until someone presses a button. Every piece of advice has four parts: **Say this**, **Who does what** (player, agent and skill),
+  **Plan B** and **Watch out**, with how often the problem did not show up in the match. That count comes from the data, not from the AI. The player names are added in the browser and never sent.
 - For the **whole match**, Gemini on Google Cloud writes a plan from the same numbers (`server/coach.ts`). The browser sends only totals of the map. The server drops any step that brings
   a number or a place the facts don't have. Places come from this match (3 deaths or more) or from pro spots. To turn it on, see [`docs/deploy.md`](./docs/deploy.md#ai-coach). Everything else works without it.
 - For **one round**, Gemini reads who died where, how and when, says what decided the round and what to do next time (`server/round.ts`).

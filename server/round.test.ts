@@ -44,10 +44,11 @@ it('tells the round without claiming that a skill hit', () => {
 
 describe('the plan for a round', () => {
   const plan = (answer: object) => modelRound(vi.fn(async () => JSON.stringify(answer)))(ASK)
-  const step = { title: 'Smoke B Site first', todo: 'Omen puts Dark Cover on B Site at 1:12.', moments: [1, 1, 9] }
+  const parts = { title: 'Smoke B Site first', say: 'Smoke B Site, then go.', who: [{ agent: 'omen', skill: 'dark-cover', todo: 'Smokes B Site at 1:12.' }], planB: 'Go through Mid Top.', watch: 'The smoke ends.' }
+  const step = { ...parts, moments: [1, 1, 9], fact: 'plant' }
   it('keeps steps about real deaths, and drops made-up numbers and places', async () => {
-    expect(await plan({ summary: 'Jett died at 1:12. It was 77 m.', steps: [step, { ...step, moments: [3] }, { ...step, todo: 'Go through Side Cave.' }] }))
-      .toEqual({ summary: 'Jett died at 1:12.', steps: [{ title: step.title, todo: step.todo, moments: [0] }] })
+    expect(await plan({ summary: 'Jett died at 1:12. It was 77 m.', steps: [step, { ...step, moments: [3] }, { ...step, say: 'Go through Side Cave.' }] }))
+      .toEqual({ summary: 'Jett died at 1:12.', steps: [{ ...parts, moments: [0], fact: 'plant' }] })
   })
   it('fails when nothing is left', async () => expect(plan({ summary: 'Good.', steps: [] })).rejects.toThrow())
 })

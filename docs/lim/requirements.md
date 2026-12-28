@@ -86,6 +86,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | Talk with the AI, and get a summary of the chat only when I ask for it. | ✅ Built. The button **Sum up this chat** makes it. |
 | Draw a tactic, explain it, and let the AI see it. | ✅ Built. The AI gets the agents, skills and arrows by the names of the places. |
 | An AI coach for one round, that shows which round it looks at, or for the whole match. | ✅ Built. Press the button to start it. |
+| The AI coach's advice in 4 parts: Say this, Who does what, Plan B, Watch out. | ✅ Built, for one round and for the whole match. |
 | Draw on the map of a lost match. | ✅ Built, with the same tools as Agent tactics. |
 
 ## Pro teams

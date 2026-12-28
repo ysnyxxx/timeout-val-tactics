@@ -14,9 +14,9 @@ import { checkText, LANES, laneName, QUESTION_MAX, share, TURNS_SUMMED, verdict 
 import { PLACES } from '../src/coach/places.ts'
 import { AGENT_SKILLS } from '../src/data/agentSkills.ts'
 import type { Model } from './coach.ts'
-import { isAgent, isInt, isObject, isSide, promptOf, readAll, readAsk, titled } from './coach.ts'
+import { isAgent, isInt, isObject, isSide, promptOf, readAll, readAsk, skillList, titled } from './coach.ts'
 import { drawingText, readDrawing } from './drawing.ts'
-import { backed, readRound, roundText, skillList } from './round.ts'
+import { backed, readRound, roundText } from './round.ts'
 
 /** Enough for a match, a round, a drawing and a long chat in any language. */
 export const CHAT_MAX_BYTES = 160 * 1024

@@ -252,6 +252,12 @@ export interface Point { readonly kind: PointKind; readonly text: string; readon
 /** "Jett (kaya)" */
 export const nameOf = ({ agent, name }: Fighter) => (name === '' ? agentName(agent) : `${agentName(agent)} (${name})`)
 
+/** Our players by agent, such as jett: "Sample One". The data names a player only when something happens to them. */
+export function playersOf(rounds: readonly RoundStory[]): ReadonlyMap<string, string> {
+  const seen = rounds.flatMap((r) => r.deaths).flatMap((d) => [d.who, ...(d.killer === null ? [] : [d.killer]), ...[...d.hurt, ...d.helped, ...d.used].map((h) => h.by)])
+  return new Map(seen.filter((f) => f.ours && f.name !== '').map((f) => [f.agent, f.name]))
+}
+
 /** Why a player died: first what the data proves, then what only happened near it. */
 export function pointsOf(death: Death): readonly Point[] {
   const { who, killer, alive } = death

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { CoachAsk } from '../src/coach/facts.ts'
+import { exceptionText } from '../src/coach/facts.ts'
 import { createApp } from './app.ts'
 import { modelCoach, placesFrom, promptOf, readAsk, readPlan } from './coach.ts'
 
@@ -21,7 +22,10 @@ const ASK: CoachAsk = {
 }
 const PLAN = {
   summary: 'We lost 6 to 13. We died alone too often.',
-  steps: [{ title: 'Move in twos', todo: 'Jett goes in and Omen follows. Only 12 of 70 deaths were traded.', facts: ['traded'] }],
+  steps: [{
+    title: 'Move in twos', say: 'Nobody goes into A Main alone.', who: [{ agent: 'jett', skill: null, todo: 'Goes in first.' }, { agent: 'omen', skill: 'dark-cover', todo: 'Smokes A Main.' }],
+    planB: 'Go to B Site together.', watch: 'Two players can fall to one grenade.', facts: ['traded'],
+  }],
   practice: ['Trade drills on A Main'],
 }
 const read = (change: object) => readPlan(JSON.stringify({ ...PLAN, ...change }), ASK)
@@ -58,33 +62,50 @@ it('tells the model each fact with its pro numbers', () => {
 describe('what the AI answers', () => {
   it('keeps a plan that rests on the facts', () => expect(read({})).toEqual(PLAN))
   it('drops a step with a made-up number', () => {
-    expect(step({ todo: 'This wins 80% of rounds.' })).toBeNull()
-    expect(step({ todo: 'Go in after 45 seconds.' })).toBeNull()
+    expect(step({ say: 'This wins 80% of rounds.' })).toBeNull()
+    expect(step({ say: 'Go in after 45 seconds.' })).toBeNull()
   })
   it('drops a step on a fact it was not given, or on none', () => {
     expect(step({ facts: ['traded', 'clutch'] })).toBeNull()
     expect(step({ facts: [] })).toBeNull()
   })
-  it('drops a number of another fact', () => expect(step({ facts: ['postplant'] })).toBeNull())
+  it('drops a number of another fact', () => expect(step({ say: 'Only 12 of 70 were traded.', facts: ['postplant'] })).toBeNull())
   it('drops a step with a place that its facts do not have', () => {
-    expect(step({ todo: 'Smoke B Main.' })).toBeNull()
-    expect(step({ todo: 'Take Tree first.' })).toBeNull()
-    expect(step({ todo: 'Enter A Main in twos.' })).not.toBeNull()
+    expect(step({ say: 'Smoke B Main.' })).toBeNull()
+    expect(step({ say: 'Take Tree first.' })).toBeNull()
+    expect(step({ say: 'Enter A Main in twos.' })).not.toBeNull()
   })
   it('shows a number under one step only, and the Operator only where it fits', () => {
     const ask: CoachAsk = { ...ASK, facts: [...ASK.facts, { key: 'operator', count: [9, 80], usual: 0.03, after: null, places: [], spots: [] }] }
     const plan = readPlan(JSON.stringify({ ...PLAN, steps: [
-      { title: 'Move in twos', todo: 'Jett goes in and Omen follows.', facts: ['traded', 'operator'] },
-      { title: 'Block the Operator', todo: 'Omen smokes the long line.', facts: ['operator', 'traded'] },
-      { title: 'Trade', todo: 'Stay close.', facts: ['traded'] },
+      { ...PLAN.steps[0], facts: ['traded', 'operator'] },
+      { ...PLAN.steps[0], title: 'Block the Operator', say: 'Smoke the long line.', facts: ['operator', 'traded'] },
+      { ...PLAN.steps[0], title: 'Trade', facts: ['traded'] },
     ] }), ask)
     expect(plan!.steps.map((s) => s.facts)).toEqual([['traded'], ['operator']])
   })
+  it('reads agents and skills by their names, and drops tasks nobody can do', () => {
+    const who = [
+      { agent: 'KAY/O', skill: 'ZERO/point', todo: 'Finds them.' }, { agent: 'Sova', skill: 'Recon Bolt', todo: 'Scans A Main.' }, { agent: 'sova', skill: 'none', todo: 'Holds.' },
+      { agent: 'Jett', skill: 'Dark Cover', todo: 'Smokes.' }, { agent: 'Cypher', skill: 'none', todo: 'Holds.' }, { agent: 'Omen', skill: 'none', todo: 'Waits. Goes in after 45 seconds.' },
+    ]
+    expect(step({ who })!.steps[0]!.who).toEqual([{ agent: 'sova', skill: 'recon-bolt', todo: 'Scans A Main.' }, { agent: 'omen', skill: null, todo: 'Waits.' }])
+    expect(step({ who: who.slice(3, 5) })).toBeNull()
+  })
+  it('drops what a plan B or a warning made up, and keeps the step', () =>
+    expect(step({ planB: 'It works 90% of the time.', watch: 'They hold Heaven.' })!.steps[0]).toMatchObject({ planB: '', watch: '' }))
   it('keeps the good steps', () => expect(read({ steps: [{ title: 'x' }, ...PLAN.steps] })!.steps).toEqual(PLAN.steps))
   it('gives nothing for a broken answer', () => {
     expect(readPlan('Sorry', ASK)).toBeNull()
     expect(read({ summary: 'We lose 99% of the time.' })).toBeNull()
   })
+})
+
+it('says how often a habit did not show', () => {
+  expect(exceptionText(ASK.facts[0]!)).toBe('In this match, this was not the problem in 12 of 70 deaths.')
+  expect(exceptionText({ ...ASK.facts[0]!, key: 'operator', count: [9, 80], usual: 0.03 })).toBe('In this match, this was not the problem in 71 of 80 deaths.')
+  expect(exceptionText({ ...ASK.facts[1]!, count: [5, 6] })).toBe('In this match, this still went wrong in 1 of 6 rounds. Low sample.')
+  expect(exceptionText({ ...ASK.facts[0]!, key: 'clutch', count: [0, 11] })).toBe('In this match, this was the problem in all 11 rounds.')
 })
 
 it.each([

@@ -5,7 +5,7 @@
  * Only types are imported, so the server can run it as it is.
  */
 import type { Side } from './chat.ts'
-import type { CoachAsk } from './facts.ts'
+import type { CoachAsk, CoachKey, NextStep } from './facts.ts'
 
 export const ENDINGS = ['bombDefused', 'bombExploded', 'timeExpired', 'opponentEliminated'] as const
 export const SKILL_PARTS = ['damage', 'assist', 'near'] as const
@@ -50,5 +50,9 @@ export interface Use { readonly agent: string; readonly skill: string; readonly 
 
 export interface RoundAsk { readonly match: CoachAsk; readonly round: RoundFacts }
 /** `moments` are positions in `RoundFacts.moments`, so the app can show what a step is about. */
-export interface RoundStep { readonly title: string; readonly todo: string; readonly moments: readonly number[] }
+export interface RoundStep extends NextStep {
+  readonly moments: readonly number[]
+  /** The part of the whole match it belongs to, for how often it happened. */
+  readonly fact: CoachKey | null
+}
 export interface RoundPlan { readonly summary: string; readonly steps: readonly RoundStep[] }

@@ -4,12 +4,13 @@
  * about, and the app shows them under it.
  */
 import { GUNS, OTHER_SKILLS } from '../src/coach/arms.ts'
+import { COUNTS } from '../src/coach/facts.ts'
 import { PLACES } from '../src/coach/places.ts'
 import type { Moment, Part, RoundAsk, RoundFacts, RoundPlan, RoundStep, Use } from '../src/coach/round.ts'
 import { ENDINGS, SKILL_PARTS } from '../src/coach/round.ts'
 import { AGENT_SKILLS } from '../src/data/agentSkills.ts'
 import type { Model } from './coach.ts'
-import { ASK_MAX_BYTES, isAgent, isInt, isLine, isObject, isSide, numbersFrom, placesFrom, readAll, readAsk, titled } from './coach.ts'
+import { ASK_MAX_BYTES, backedBy, factLine, isAgent, isInt, isObject, isSide, PARTS, PARTS_RULES, readAll, readAsk, readParts, skillList, titled } from './coach.ts'
 
 export const ROUND_MAX_BYTES = ASK_MAX_BYTES + 16 * 1024
 
@@ -103,34 +104,33 @@ export function roundText(round: RoundFacts): string {
   ].join('\n')
 }
 
-export const skillList = (agents: readonly string[]) => `Skills: ${[...new Set(agents)].map((a) => `${titled(a)}: ${AGENT_SKILLS[a]!.map(titled).join(', ')}`).join('; ')}.`
-
 export const ROUND_SYSTEM = `You are a VALORANT coach. You look at one round of your team with them, and say what decided it and what to do in the same situation next time.
 Rules:
 - Use very simple English and short sentences. No jargon beyond names of agents, skills and map places.
 - "summary" is 2 or 3 sentences: how the round went, and the moment that decided it.
-- Give 1 to 3 steps, the most important first. In a lost round they say what to do instead. In a won round they say what to keep doing and what was risky.
+- Give 1 or 2 steps, the most important first. In a lost round they say what to do instead. In a won round they say what to keep doing and what was risky.
 - Every step is about 1 to 3 deaths of the list. Put their numbers in "moments". Do not write [1] or "death 1" in the text. Say who died and where instead.
-- Each title has at most 8 words. Each todo says who of our agents does what, where and when, in at most 3 sentences.
+${PARTS_RULES}
+- "fact" is the id of the one fact of the whole match that this step is about, or "none". Use it to see if the problem came back in other rounds.
 - Use a skill only when it is in the list of that agent. Look at which skills we did not use.
 - Copy numbers and times exactly. Do not write a number that is not given, and do not guess what players saw, heard or thought.
 - "It may not have hit" means nobody knows. Do not say that skill caused a death.
-- This is one round. Do not say it always happens, and never promise a result.`
+- This is one round. Say that something happens often only when a fact of the whole match shows it. Never promise a result.`
 
 export const ROUND_SCHEMA = {
   type: 'object',
   properties: {
     summary: { type: 'string', description: '2 or 3 short sentences' },
     steps: {
-      type: 'array', minItems: 1, maxItems: 3,
+      type: 'array', minItems: 1, maxItems: 2,
       items: {
         type: 'object',
         properties: {
-          title: { type: 'string', description: 'At most 8 words' },
-          todo: { type: 'string', description: 'Who does what, where and when, at most 3 sentences' },
+          ...PARTS,
+          fact: { type: 'string', enum: [...Object.keys(COUNTS), 'none'] },
           moments: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'integer', minimum: 1 } },
         },
-        required: ['title', 'todo', 'moments'],
+        required: [...Object.keys(PARTS), 'fact', 'moments'],
       },
     },
   },
@@ -138,15 +138,13 @@ export const ROUND_SCHEMA = {
 }
 
 /** The sentences of a text that bring no number and no place of their own. */
-export function backed(text: unknown, given: string, map: string, most = 1200): string {
-  if (typeof text !== 'string') return ''
-  const fits = (line: string) => numbersFrom(given, line) && placesFrom([...PLACES[map]!, 'Mid'], line)
-  return text.split(/(?<=[.!?])\s+/).filter(fits).join(' ').slice(0, most).trim()
-}
+export const backed = (text: unknown, given: string, map: string, most = 1200) => backedBy(given, [...PLACES[map]!, 'Mid'], text, most)
 
 export const roundPrompt = ({ match, round }: RoundAsk) => [
   `Map: ${match.map}. Our agents: ${match.ours.map(titled).join(', ')}. Enemy agents: ${match.theirs.map(titled).join(', ')}.`,
-  skillList(match.ours), roundText(round),
+  skillList(match.ours),
+  'Facts of the whole match. "Usual" is the average of the league:', ...match.facts.map(factLine),
+  'The round:', roundText(round),
 ].join('\n')
 
 export function readRoundPlan(answer: string, ask: RoundAsk): RoundPlan | null {
@@ -155,11 +153,12 @@ export function readRoundPlan(answer: string, ask: RoundAsk): RoundPlan | null {
   const given = roundPrompt(ask)
   const check = (text: unknown) => backed(text, given, ask.match.map)
   const steps = plan.steps.flatMap((step: unknown): RoundStep[] => {
-    if (!isObject(step) || !isLine(step.title, 120) || !Array.isArray(step.moments)) return []
-    const [title, todo] = [check(step.title), check(step.todo)]
+    if (!isObject(step) || !Array.isArray(step.moments)) return []
+    const parts = readParts(step, ask.match.ours, check)
     const moments = [...new Set(step.moments)].filter((n): n is number => isInt(n, ask.round.moments.length) && n > 0).map((n) => n - 1)
-    return title === '' || todo === '' || moments.length === 0 ? [] : [{ title, todo, moments: moments.slice(0, 3) }]
-  }).slice(0, 3)
+    const fact = ask.match.facts.find((f) => f.key === step.fact)?.key ?? null
+    return parts === null || moments.length === 0 ? [] : [{ ...parts, moments: moments.slice(0, 3), fact }]
+  }).slice(0, 2)
   const summary = check(plan.summary)
   return steps.length === 0 || summary === '' ? null : { summary, steps }
 }

@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight, Megaphone, ShieldAlert, Shuffle, Sparkles, Users } from 'lucide-react'
 
-import type { CoachFact, CoachKey, CoachPlan, CoachStep } from '../../coach/facts.ts'
-import { factText, placeText, proText, spotText } from '../../coach/facts.ts'
+import type { CoachFact, CoachKey, CoachPlan, CoachStep, NextStep } from '../../coach/facts.ts'
+import { exceptionText, factText, placeText, proText, spotText } from '../../coach/facts.ts'
 import type { RoundPlan } from '../../coach/round.ts'
 import type { Advice, CoachFile, Coaching } from '../../data/coach.ts'
 import { askCoach, askOf, askRound } from '../../data/coach.ts'
 import type { RoundStory } from '../../data/deaths.ts'
-import { deathTime } from '../../data/deaths.ts'
+import { deathTime, playersOf } from '../../data/deaths.ts'
 import type { Loss, LossesFile } from '../../data/losses.ts'
 import { proHelp, reasons } from '../../data/losses.ts'
 import { roundFacts } from '../../data/roundFacts.ts'
 import type { MapTactics, Tactic } from '../../data/tactics.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
 import type { Side } from '../../types/tactics.ts'
+import { AbilityIcon } from '../tactics/AbilityIcon.tsx'
 import { AgentPortrait } from '../tactics/AgentPortrait.tsx'
 import { makeKept } from './kept.ts'
 
@@ -94,9 +95,42 @@ export function CoachPanel({ file, loss, map, pros, coaching, ai, onRound, onOpe
 }
 
 /** The pro spots of a fact that a step makes use of. */
-const proSpots = (fact: CoachFact, { todo }: CoachStep) => fact.spots
-  .filter((s) => todo.toLowerCase().includes(s.place.toLowerCase()) && todo.includes(agentName(s.agent)))
+const proSpots = (fact: CoachFact, { who }: CoachStep) => fact.spots
+  .filter((s) => who.some((task) => task.agent === s.agent && task.todo.toLowerCase().includes(s.place.toLowerCase())))
   .map((s) => spotText(s, agentName(s.agent), abilityName(s.skill)))
+
+/** The four parts of a step. The counts under "Watch out" come from the match, not from the AI. */
+function Parts({ step, loss, facts }: { readonly step: NextStep; readonly loss: Loss; readonly facts: readonly CoachFact[] }) {
+  const players = playersOf(loss.rounds)
+  return (
+    <dl className="coach-parts">
+      <dt><Megaphone size={14} aria-hidden /> Say this</dt>
+      <dd className="coach-say">{step.say}</dd>
+      <dt><Users size={14} aria-hidden /> Who does what</dt>
+      <dd>
+        <ul>
+          {step.who.map(({ agent, skill, todo }) => (
+            <li key={agent}>
+              <AgentPortrait agent={agent} size={34} />
+              <span>
+                <strong>{players.has(agent) ? `${players.get(agent)} (${agentName(agent)})` : agentName(agent)}</strong>
+                {skill !== null && <em><AbilityIcon ability={skill} size={18} /> {abilityName(skill)}</em>}
+                <span>{todo}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </dd>
+      {step.planB !== '' && <><dt><Shuffle size={14} aria-hidden /> Plan B</dt><dd>{step.planB}</dd></>}
+      {(step.watch !== '' || facts.length > 0) && (
+        <>
+          <dt data-risk><ShieldAlert size={14} aria-hidden /> Watch out</dt>
+          <dd>{step.watch} {facts.map((f) => <span key={f.key} className="tac-dim">{exceptionText(f)} </span>)}</dd>
+        </>
+      )}
+    </dl>
+  )
+}
 
 function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: readonly Advice[]; readonly ask: () => Promise<CoachPlan> }) {
   const plan = matchPlans.use(loss.id)
@@ -114,7 +148,7 @@ function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: 
             {plan.steps.map((step, i) => (
               <li key={step.title} className="coach-card">
                 <h4><b>{i + 1}</b> {step.title}</h4>
-                <p>{step.todo}</p>
+                <Parts step={step} loss={loss} facts={advice.map((a) => a.fact).filter((f) => step.facts.includes(f.key))} />
                 {step.facts.map((key) => {
                   const fact = advice.find((a) => a.fact.key === key)?.fact
                   return fact !== undefined && <p key={key} className="coach-pro">{[factText(fact), placeText(fact), ...proSpots(fact, step)].filter(Boolean).join(' ')}</p>
@@ -128,7 +162,7 @@ function AiCoach({ loss, advice, ask }: { readonly loss: Loss; readonly advice: 
               <ul className="coach-practice">{plan.practice.map((p) => <li key={p}>{p}</li>)}</ul>
             </>
           )}
-          <p className="tac-dim">Written by AI from the numbers shown under each step. Check it with your coach.</p>
+          <p className="tac-dim">Written by AI. The numbers come from the match data. Check it with your coach.</p>
         </>
       )}
     </section>
@@ -158,7 +192,8 @@ export function RoundCoach({ loss, coaching, round, onDeath }: {
             {plan.steps.map((step, i) => (
               <li key={step.title} className="coach-card">
                 <h4><b>{i + 1}</b> {step.title}</h4>
-                <p>{step.todo}</p>
+                <Parts step={step} loss={loss} facts={[...coaching.fix, ...coaching.keep].map((a) => a.fact).filter((f) => f.key === step.fact)} />
+                {step.fact !== null && [...coaching.fix, ...coaching.keep].filter((a) => a.fact.key === step.fact).map(({ fact }) => <p key={fact.key} className="coach-pro">Whole match: {factText(fact)}</p>)}
                 <div className="coach-moments">
                   {step.moments.map((at) => {
                     const { id: death, time, who, killer } = round.deaths[at]!
@@ -175,7 +210,7 @@ export function RoundCoach({ loss, coaching, round, onDeath }: {
               </li>
             ))}
           </ol>
-          <p className="tac-dim">Written by AI from the deaths shown under each step. Click one to see it on the map. Check the advice with your coach.</p>
+          <p className="tac-dim">Written by AI. The numbers and the deaths come from the match data. Click a death to see it on the map. Check the advice with your coach.</p>
         </>
       )}
     </section>

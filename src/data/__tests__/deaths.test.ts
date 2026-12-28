@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { readRound } from '../../../server/round.ts'
-import { deathCounts, endText, pointsOf, storyOf, usesIn } from '../deaths.ts'
+import { deathCounts, endText, playersOf, pointsOf, storyOf, usesIn } from '../deaths.ts'
 import type { Hit, Kill, PlaceFinder, Round } from '../lossFeed.ts'
 import { roundFacts } from '../roundFacts.ts'
 
@@ -91,6 +91,10 @@ describe('a round', () => {
   it('names no site when the data has no place for the plant', () => {
     expect(read({ plant: { at: null, time: s(30) } })).toMatchObject({ planted: 30, site: null })
   })
+})
+
+it('knows our players by agent', () => {
+  expect([...playersOf([read({ kills: [kill(10, 'c1', 'a1'), kill(12, 'c2', 'a1')] })])]).toEqual([['jett', 'Sample One']])
 })
 
 it('gives the AI a round that the server takes, without names', () => {
