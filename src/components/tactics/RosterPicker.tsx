@@ -1,11 +1,15 @@
+import { useState } from 'react'
+
 import { agentName } from '../../data/tactics.ts'
 import { WINS_HIDDEN } from '../common/sampleText.ts'
+import { MoreButton } from '../common/MoreButton.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import type { Rival } from './useRival.ts'
 
 /** Every roster the team used on this map, most used first. The first one is picked at the start. */
 export function RosterPicker({ rival, mapName }: { readonly rival: Rival; readonly mapName: string }) {
   const { data, slice, side, roster, matches, setMatches, isOnce } = rival
+  const [open, setOpen] = useState(false)
   if (data === null) return null
   const rosters = [
     ...data.comps.map(({ agents, data: { maps, won } }, i) => ({ id: `comp-${i}`, agents, record: `${maps} maps${won === null ? '' : `, won ${won}`}` })),
@@ -19,7 +23,7 @@ export function RosterPicker({ rival, mapName }: { readonly rival: Rival; readon
   return (
     <>
       <div className="tac-rival__rosters" role="group" aria-label="Roster">
-        {rosters.map(({ id, agents, record }, i) => (
+        {rosters.map(({ id, agents, record }, i) => (open || id === matches) && (
           <button
             key={id} aria-pressed={matches === id} onClick={() => setMatches(id)}
             aria-label={`${agents.map(agentName).join(', ')}, ${record}${i === 0 && tag !== null ? `, ${tag.toLowerCase()}` : ''}`}
@@ -29,7 +33,8 @@ export function RosterPicker({ rival, mapName }: { readonly rival: Rival; readon
           </button>
         ))}
       </div>
-      {rosters.some((r) => !r.record.includes('won')) && <p className="tac-dim">{WINS_HIDDEN}</p>}
+      {rosters.length > 1 && <MoreButton open={open} onClick={() => setOpen(!open)}>{open ? 'Show one roster' : `Other rosters (${rosters.some((r) => r.id === matches) ? rosters.length - 1 : rosters.length})`}</MoreButton>}
+      {open && rosters.some((r) => !r.record.includes('won')) && <p className="tac-dim">{WINS_HIDDEN}</p>}
       {isOnce && <p className="tac-dim">One map is too little to judge. So this shows what these five agents do on all {data.all.maps} of the team&apos;s {mapName} maps.{unseen.length > 0 && ` Too few rounds to show skills for ${unseen.map(agentName).join(', ')}.`}{unplaced.length > 0 && ` Not placed on the map, because the team used them there only once: ${unplaced.map(agentName).join(', ')}.`}</p>}
     </>
   )

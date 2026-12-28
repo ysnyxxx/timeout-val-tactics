@@ -152,6 +152,8 @@ interface TacticsMapProps {
   readonly onPlace: (point: Vec2) => void
   /** Gives the map position under the pointer, or null outside the map. */
   readonly pointRef: Ref<PointOnMap>
+  /** Drawn on top of the map, with the size of its marks. */
+  readonly layer?: (size: number) => ReactNode
   readonly children?: ReactNode
 }
 
@@ -484,6 +486,8 @@ export function TacticsMap(props: TacticsMapProps) {
               <text y="-28" textAnchor="middle" fontSize="13" fontWeight="800" fill="#0b0f18">{text}</text>
             </g>
           ))}
+
+          {props.layer?.(size)}
 
           {/* Times go on top, so a neighbouring marker never hides one. */}
           {order.map((i) => {

@@ -1,0 +1,141 @@
+/* The next step for a habit: its card, its marks on the map, the 60-second call and the match plan. */
+
+/* ---------- Habits, at the top of the panel ---------- */
+.tac-habits__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.tac-habits__acts button, .next__acts button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; font-weight: 600; }
+
+/* ---------- The card ---------- */
+.next { display: grid; gap: 11px; margin: 6px 0 8px; padding: 13px; border: 1px solid var(--tac-plan); border-radius: var(--radius); background: var(--bg-2); }
+.next p { margin: 0; }
+.next__title { margin: 0; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tac-plan); }
+.next__say { font-size: 17px; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
+.next__steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
+.next__steps li::marker { color: var(--tac-plan); font-weight: 800; }
+.next__routes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.next__routes button { display: grid; gap: 1px; padding: 7px 9px; text-align: left; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.next__routes em { font-style: normal; font-size: 11px; font-weight: 500; color: var(--fg-1); }
+.next__routes button[aria-pressed='true'] { border-color: var(--tac-plan); background: var(--bg-3); }
+.next__routes p { grid-column: 1 / -1; }
+.next__note { display: flex; gap: 7px; font-size: 12.5px; line-height: 1.45; color: var(--fg-1); }
+.next__note svg { flex: none; margin-top: 1px; color: var(--accent); }
+.next__note b { color: var(--fg-0); }
+.next__note--risk svg { color: var(--sev-urgent); }
+.next__sight { display: grid; gap: 7px; font-size: 13px; }
+.next__sight b { font-size: 26px; line-height: 1; }
+.next__sight label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; }
+.next__sight input { width: 100%; accent-color: var(--tac-enemy); }
+.next__bar { height: 7px; border-radius: 4px; background: var(--bg-0); overflow: hidden; }
+.next__bar i { display: block; height: 100%; background: var(--tac-plan); }
+.next__swap { display: flex; gap: 10px; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-3); }
+.next__swap > span { display: grid; gap: 5px; justify-items: start; }
+.next__swap strong { font-size: 13px; }
+.next__acts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.next__go { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.next__go:hover:not(:disabled) { border-color: #fff; background: #6fd0fb; color: var(--accent-ink); }
+.next-more { margin-bottom: 8px; }
+
+/* ---------- On the map ---------- */
+.next-close { position: absolute; top: 11px; left: 92px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-color: var(--tac-plan); border-radius: 999px; background: var(--bg-1); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.next-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; font-size: 12.5px; }
+.next-key i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; border: 3px solid var(--tac-plan); border-radius: 50%; vertical-align: -1px; }
+.next-key .next-key__them { border-color: var(--tac-enemy); }
+.next-key .next-key__view { border: 0; border-radius: 3px; background: var(--map-sightline); opacity: 0.6; }
+.plan-sight { fill: var(--map-sightline); fill-opacity: 0.32; stroke: var(--map-sightline); stroke-width: 2; pointer-events: none; }
+.plan-lost { fill: transparent; stroke: var(--map-sightline); stroke-opacity: 0.45; stroke-width: 1.5; stroke-dasharray: 7 6; pointer-events: none; }
+.plan-lost[data-on='true'] { fill: var(--map-sightline); fill-opacity: 0.5; stroke-opacity: 1; stroke-width: 3; }
+.plan-smoke { fill: #dfe7f1; fill-opacity: 0.9; stroke: #fff; }
+.plan-grab { cursor: grab; touch-action: none; }
+.plan-grab:active { cursor: grabbing; }
+.plan-throw { stroke: var(--tac-plan); stroke-linecap: round; animation: plan-flow 1.2s linear infinite; }
+.plan-target { transform-box: fill-box; transform-origin: center; animation: plan-ping 1.8s ease-out infinite; }
+@keyframes plan-flow { to { stroke-dashoffset: -42; } }
+@keyframes plan-ping { from { transform: scale(0.75); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .plan-throw, .plan-target { animation: none; } }
+
+/* ---------- Sniper on all maps ---------- */
+.sniper-player { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 9px; margin: 0 0 8px; font-size: 13px; }
+.tac-rival .sniper-player { margin-bottom: 8px; }
+.sniper-player .tac-dim, .sniper-player .scout-meter { display: block; }
+.sniper-player .scout-meter { margin-top: 4px; }
+.sniper-maps { width: 100%; margin-bottom: 14px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sniper-maps th { text-align: left; font-weight: 500; color: var(--fg-1); }
+.sniper-maps :is(th, td) { padding: 4px 6px 4px 0; border-top: 1px solid var(--line); }
+.sniper-maps tr[data-on='true'] td { color: var(--accent); font-weight: 650; }
+
+/* ---------- 60-second call and match plan are drawn outside the app ---------- */
+.call, .plan-page { --tac-plan: #2dd4bf; --tac-enemy: #ff5c69; position: fixed; inset: 0; z-index: 60; background: var(--bg-0); }
+.call { display: flex; flex-direction: column; gap: 14px; padding: 14px 18px; overflow-y: auto; }
+.call__top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.call__top button, .call__say > button { display: inline-flex; align-items: center; gap: 6px; }
+.call__clock { display: inline-flex; align-items: center; gap: 8px; min-width: 108px; font-size: 26px; font-weight: 800; }
+.call__clock[data-phase='urgent'] { color: var(--sev-urgent); }
+.call__clock:is([data-phase='critical'], [data-phase='ended']) { color: var(--sev-critical); }
+.call__who { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--fg-1); }
+.call__bar { flex-basis: 100%; height: 5px; border-radius: 3px; background: var(--bg-2); overflow: hidden; }
+.call__bar i { display: block; height: 100%; background: var(--accent); transition: width 0.2s linear; }
+.call__bar i[data-phase='urgent'] { background: var(--sev-urgent); }
+.call__bar i[data-phase='critical'] { background: var(--sev-critical); }
+.call__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
+.call__pick { display: grid; gap: 7px; align-content: start; }
+.call__pick .panel__title { margin: 10px 0 0; }
+.call__pick > button { display: grid; gap: 2px; padding: 11px 12px; text-align: left; }
+.call__pick > button strong { font-size: 14.5px; line-height: 1.3; }
+.call__pick > button[aria-pressed='true'] { border-color: var(--tac-enemy); background: var(--bg-3); }
+.call__say { display: grid; gap: 16px; align-content: start; }
+.call__say p { margin: 0; }
+.call__say > button { justify-self: start; }
+.call__line { font-size: clamp(23px, 2.7vw, 42px); font-weight: 750; line-height: 1.28; text-wrap: pretty; }
+.call__say ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; font-size: clamp(16px, 1.55vw, 23px); line-height: 1.35; }
+.call__say li::marker { color: var(--tac-plan); font-weight: 800; }
+.call__say .next__note { font-size: 15px; }
+.call__say .next__routes button { padding: 11px 13px; font-size: 16px; }
+.call__none { grid-column: 2 / -1; font-size: 18px; }
+.call .plan-picture { width: 100%; height: 100%; min-height: 260px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bp-bg); }
+
+/* The match plan is a white page, on screen and on paper. */
+.plan-page { overflow-y: auto; padding-bottom: 30px; }
+.plan-bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--bg-1); }
+.plan-bar button { display: inline-flex; align-items: center; gap: 6px; }
+.plan-paper {
+  --bp-bg: #ffffff; --bp-floor: #d9dce1; --bp-wall-top: #6b7280; --bp-plant: #f2d94e; --tac-plan: #0f766e; --tac-enemy: #be123c; --map-sightline: #be123c;
+  width: min(1090px, calc(100% - 24px)); margin: 18px auto 0; padding: 26px 30px; border-radius: 4px; background: #fff; color: #14181f; font-size: 13px; line-height: 1.45;
+}
+.plan-paper h1 { margin: 0; font-size: 26px; line-height: 1.15; }
+.plan-paper h1 span { font-weight: 500; color: #4b5563; }
+.plan-paper header p { margin: 4px 0 0; }
+.plan-paper h2 { margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #14181f; font-size: 16px; }
+.plan-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.plan-card svg { display: block; width: 100%; aspect-ratio: 1.45; border: 1px solid #c9ced6; border-radius: 4px; }
+.plan-card .plan-smoke { fill: #fff; stroke: #374151; }
+.plan-paper .plan-say { margin: 7px 0 5px; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.plan-card ol { margin: 0; padding-left: 18px; }
+.plan-paper .plan-small, .plan-paper footer { margin: 5px 0 0; font-size: 12px; color: #4b5563; }
+.plan-paper footer { margin-top: 14px; }
+
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  html, body { height: auto; background: #fff; }
+  body:has(.plan-page) > :not(.plan-page), .plan-bar { display: none !important; }
+  .plan-page { position: static; overflow: visible; padding: 0; background: #fff; }
+  .plan-paper { width: 100%; margin: 0; padding: 0; font-size: 9pt; line-height: 1.27; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .plan-paper h1 { font-size: 18pt; }
+  .plan-paper header p { margin-top: 2pt; }
+  .plan-paper h2 { margin: 6pt 0 5pt; font-size: 11.5pt; }
+  .plan-paper .plan-say { margin: 4pt 0 2pt; font-size: 10pt; }
+  .plan-paper .plan-small, .plan-paper footer { font-size: 8.5pt; margin-top: 3pt; }
+  .plan-paper .plan-cards { gap: 9pt; }
+  .plan-card { break-inside: avoid; }
+  .plan-card svg { aspect-ratio: 2.6; }
+}
+
+@media screen and (max-width: 1000px) {
+  .call__body { grid-template-columns: minmax(0, 1fr); }
+  .call__pick { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .call__pick > :is(section, .panel__section, .side-switch, .panel__title) { grid-column: 1 / -1; }
+  .call__none { grid-column: auto; }
+  .call .plan-picture { height: 70vw; }
+  .plan-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) { .plan-cards { grid-template-columns: minmax(0, 1fr); } .plan-paper { padding: 16px; } }
+.scout-insights > li { scroll-margin-top: 10px; }
+@media screen and (max-width: 1100px) { .next-close { top: 58px; left: 11px; } }

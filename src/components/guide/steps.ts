@@ -9,64 +9,30 @@ export interface GuideStep {
   readonly text: string
 }
 
+/** Short on purpose: the way from a map to a plan, and where the rest is. Hints explain the details. */
 export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     title: 'Welcome to TIMEOUT',
-    text: 'See how pro teams play each map, then plan your own round. This short guide shows you where everything is.',
+    text: 'Find what the enemy always does, and get a plan to beat it. This takes 30 seconds.',
   },
   {
     screen: 'tactics', at: 'map',
-    title: 'Pick a map and a side',
-    text: 'Start here. Choose the map, then choose if your team attacks or defends.',
-  },
-  {
-    screen: 'tactics', at: 'team',
-    title: 'Build your team',
-    text: 'These are your five agents. Click an agent or one of their skills, then click the map to put it there.',
-  },
-  {
-    screen: 'tactics', at: 'spots',
-    title: 'See what the pros do',
-    text: 'Each face on the map is a spot where pros use a skill. Red ones are the enemy team. Click a face to learn more.',
-  },
-  {
-    screen: 'tactics', at: 'round',
-    title: 'Follow the round',
-    text: 'Each color is one part of the round. Click one to see only what happens then.',
+    title: '1. Pick a map and a side',
+    text: 'Start here. Your five agents are below. The plans use them.',
   },
   {
     screen: 'tactics', at: 'lists',
-    title: 'Study the enemy',
-    text: 'Pick an enemy team here to see where they stand, which skills they use, and how to beat them.',
+    title: '2. Open an enemy habit',
+    text: 'Pick a team and click a habit. You get the next step: what to say, who does what, and a plan B.',
   },
   {
-    screen: 'tactics', at: 'show',
-    title: 'Too much on the map?',
-    text: 'Open Show to turn things on or off, like the pro spots, the enemies and the heatmap.',
-  },
-  {
-    screen: 'tactics', at: 'draw',
-    title: 'Draw your plan',
-    text: 'Open Draw to add arrows, lines and enemy skills. Press Ctrl+Z to undo.',
-  },
-  {
-    screen: 'sandbox', at: 'agents',
-    title: 'Sandbox is your playground',
-    text: 'Try any idea on any map. Put your team and the enemy anywhere, then add their skills.',
+    screen: 'tactics', at: 'call',
+    title: '3. Take it to the match',
+    text: 'The 60-second call is for a timeout. The match plan is one page to print.',
   },
   {
     screen: 'sandbox', at: 'lost',
-    title: 'Learn from lost matches',
-    text: 'Turn this on to see how each player died, why Cloud9 lost, and what to change.',
-  },
-  {
-    screen: 'teams', at: 'teams',
-    title: 'Look up any team',
-    text: 'Find a pro team and click it to see its players, its maps and how often it wins.',
-  },
-  {
-    at: 'replay',
-    title: 'That’s it!',
-    text: 'Click this ? button any time to play the guide again.',
+    title: 'After the match',
+    text: 'Sandbox shows why Cloud9 lost, and lets you try ideas on any map. Click ? to see this guide again.',
   },
 ]
