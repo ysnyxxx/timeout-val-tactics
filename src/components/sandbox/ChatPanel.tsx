@@ -13,7 +13,7 @@ import { askChat } from '../../data/coach.ts'
 import type { RoundStory } from '../../data/deaths.ts'
 import type { Loss } from '../../data/losses.ts'
 import { OWN_TEAMS } from '../../data/losses.ts'
-import { roundFacts } from '../../data/roundFacts.ts'
+import { roundFacts, roundIn } from '../../data/roundFacts.ts'
 import { abilityName, agentName } from '../../data/tactics.ts'
 import { LOW_SAMPLE_THRESHOLD } from '../../types/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
@@ -74,8 +74,11 @@ export function ChatPanel({ loss, coaching, match, round, drawing }: {
     show('waiting')
     askChat(ask).then(show, (error: Error) => show(error.message === 'busy' ? 'busy' : 'failed'))
   }
-  const say = (question: string | null) =>
-    send({ match, question, before: turnsOf(messages, question === null ? TURNS_SUMMED : TURNS_SENT), round: round === null ? null : roundFacts(round), drawing: seen }, messages)
+  const say = (question: string | null) => {
+    // Someone can ask about round 3 while another one is open.
+    const about = (question === null ? null : roundIn(question, loss.rounds)) ?? round
+    send({ match, question, before: turnsOf(messages, question === null ? TURNS_SUMMED : TURNS_SENT), round: about === null ? null : roundFacts(about), drawing: seen }, messages)
+  }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (text.trim() === '' || waiting) return

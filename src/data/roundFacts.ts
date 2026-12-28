@@ -29,6 +29,12 @@ function momentOf(round: RoundStory, death: Death): Moment {
 /** Only skills that go on the map. The data counts Neon's run again and again, up to 72 times a round. */
 const usesOf = (uses: readonly SkillUse[]): readonly Use[] => uses.filter((u) => MAP_SKILLS.has(u.skill)).map(({ agent, skill, times }) => ({ agent, skill, times }))
 
+/** The round a message names, such as "why did we lose round 3?", or null. */
+export function roundIn(text: string, rounds: readonly RoundStory[]): RoundStory | null {
+  const named = /\brounds?\s*#?(\d{1,2})\b/i.exec(text)
+  return named === null ? null : (rounds.find((r) => r.number === Number(named[1])) ?? null)
+}
+
 export function roundFacts(round: RoundStory): RoundFacts {
   return {
     number: round.number, side: round.side, won: round.won, how: ENDINGS.find((e) => e === round.how) ?? null, seconds: Math.round(round.length),
