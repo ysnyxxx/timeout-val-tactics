@@ -74,6 +74,18 @@ How it is counted (`scripts/build_scout.py`):
 - A spot needs 2 or more rounds, a patch or line-up 3 or more maps, a team 4 or more maps on that map.
 - VCT data ends in August 2025. Game Changers data runs into 2026. It is the hackathon's GRID data for 7 maps and 53 teams.
 
+### From a habit to a call, on real match data
+
+1. **Scout**: pick a team and a map. Each habit shows its rounds, and **see why** splits them per patch, line-up and part of the round.
+2. **Counter**: press **Counter this**. The app picks a skill that Cloud9's own line-up plays, names the player, and shows it on the map. Against an Operator it finds the best smoke and shows the view being cut. Drag the smoke, turn the sniper, change an agent, or play away from it.
+3. **Call Timeout**: saved plans come first, then the team's clearest habits. Three picks give one sentence to say, the steps, and what can go wrong.
+
+**Match plan** puts the top habits, answers and calls for both sides on one page to print.
+
+**Do habits last?** We looked for habits in a team's older patches only, then checked its newer ones. 225 of 336 were still the player's favourite place for that skill (67%, 31 teams). Players on other teams share the same favourite 50% of the time. `src/data/proof.ts` counts this and a test keeps the number right.
+
+What the data can't say, the screens say too: there are no single rounds or matches (GRID data is published as totals only), no result of a shot, and no aim for a gun holder, so the sniper's direction is a guess the coach can turn.
+
 ---
 
 ## Engineering honesty notes

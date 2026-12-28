@@ -1,0 +1,95 @@
+import type { ReactNode } from 'react'
+
+import type { CounterPlan } from '../../data/counter.ts'
+import type { MapTactics } from '../../data/tactics.ts'
+import { computePlanarSightline } from '../../engine/raycast.ts'
+import { makeSmoke, sightWalls } from '../../engine/mapSight.ts'
+import type { Vec2 } from '../../types/tactics.ts'
+import { AgentDisc } from '../tactics/AgentPortrait.tsx'
+import { AbilityBadge } from '../tactics/TacticsMap.tsx'
+import { goalOf } from './planBox.ts'
+
+const RED = 'var(--sev-critical)'
+const BLUE = 'var(--accent)'
+const points = (polygon: readonly Vec2[]) => polygon.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
+
+interface PlanMarksProps {
+  readonly plan: CounterPlan
+  readonly map: MapTactics
+  /** Size of the marks. 1 fits a whole map, smaller fits a close-up. */
+  readonly k?: number
+  /** 0 = no smoke yet, 1 = the smoke is full. */
+  readonly grown?: number
+  /** Show what the smoke took away. */
+  readonly compare?: boolean
+  readonly smokeHandle?: (smoke: ReactNode) => ReactNode
+}
+
+/** The enemy habit in red, our answer in blue and white. Numbers match the steps of the call. */
+export function PlanMarks({ plan, map, k = 1, grown = 1, compare = false, smokeHandle = (smoke) => smoke }: PlanMarksProps) {
+  const through = plan.route === 'through'
+  const goal = goalOf(plan, map)
+  const smoke = through ? plan.smoke : null
+  const sight = plan.op === null ? null : computePlanarSightline({
+    operator: plan.op, walls: sightWalls(map.geometry),
+    smokes: smoke === null || grown <= 0 ? [] : [makeSmoke(plan.op, smoke.center, smoke.radius * grown)],
+  })
+  const tools = through ? (plan.smoke === null ? plan.tools : plan.tools.slice(0, 1)) : []
+  const number = (at: Vec2, n: number) => (
+    <g transform={`translate(${at.x} ${at.y}) scale(${k})`}>
+      <circle r="11" fill="#fff" stroke="#0b0f18" strokeWidth="2" />
+      <text y="5" textAnchor="middle" fontSize="14" fontWeight="800" fill="#0b0f18">{n}</text>
+    </g>
+  )
+  return (
+    <g className="plan-marks">
+      {goal !== null && (
+        <g transform={`translate(${goal.at.x} ${goal.at.y}) scale(${k})`}>
+          <circle className="plan-goal" r="46" fill="none" stroke={BLUE} strokeWidth="5" strokeDasharray="14 9" />
+          <text y={plan.at.y > goal.at.y - 10 ? -56 : 70} textAnchor="middle" fontSize="20" fontWeight="850" fill={BLUE} stroke="var(--bp-bg)" strokeWidth="5" paintOrder="stroke">
+            {plan.side === 'defense' ? `GO ${goal.site}` : `HOLD ${goal.site}`}
+          </text>
+        </g>
+      )}
+      {sight !== null && (
+        <>
+          <polygon className="plan-lost" data-on={compare} points={points(sight.unblockedPolygon)} />
+          <polygon className="plan-sight" points={points(sight.polygon)} />
+        </>
+      )}
+      {tools.map((tool, i) => (
+        <g key={tool.tacticId}>
+          <line className="plan-throw" x1={tool.from.x} y1={tool.from.y} x2={plan.at.x} y2={plan.at.y} strokeWidth={4 * k} strokeDasharray={`${12 * k} ${9 * k}`} />
+          <g transform={`translate(${tool.from.x} ${tool.from.y}) scale(${k})`}>
+            <AgentDisc agent={tool.agent} x={0} y={0} r={19} ring={BLUE} />
+            <AbilityBadge ability={tool.ability} x={17} y={-13} color="#38bdf8" />
+          </g>
+          {number({ x: tool.from.x - 19 * k, y: tool.from.y + 16 * k }, i + (plan.smoke === null ? 1 : 2))}
+        </g>
+      ))}
+      {smoke !== null && grown > 0 && smokeHandle(
+        <g>
+          <circle
+            className="plan-smoke" cx={smoke.center.x} cy={smoke.center.y} r={smoke.radius * grown}
+            strokeWidth={3 * k} opacity={0.35 + 0.65 * grown}
+          />
+          {grown < 1 && (
+            <circle cx={smoke.center.x} cy={smoke.center.y} r={smoke.radius * (3.2 - 2.2 * grown)} fill="none" stroke="#fff" strokeWidth={2 * k} opacity={grown} />
+          )}
+          {number(smoke.center, 1)}
+        </g>,
+      )}
+      <g transform={`translate(${plan.at.x} ${plan.at.y}) scale(${k})`}>
+        <circle className="plan-target" r="30" fill="none" stroke={RED} strokeWidth="4" />
+        {plan.agent === '' ? <circle r="10" fill={RED} /> : <AgentDisc agent={plan.agent} x={0} y={0} r={20} ring="#fb4d7d" thick />}
+        {plan.ability !== null && <AbilityBadge ability={plan.ability} x={18} y={-14} color="#fb4d7d" />}
+        {plan.kind !== 'site' && (
+          <text y="50" textAnchor="middle" fontSize="17" fontWeight="800" fill={RED} stroke="var(--bp-bg)" strokeWidth="5" paintOrder="stroke">
+            {plan.player}
+          </text>
+        )}
+        {!through && <path d="M-26 -26L26 26M26 -26L-26 26" stroke={RED} strokeWidth="7" strokeLinecap="round" />}
+      </g>
+    </g>
+  )
+}

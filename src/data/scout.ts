@@ -68,6 +68,9 @@ export async function loadScout(teamId: string): Promise<TeamScout> {
   return (await FILES[`./scout/${teamId}.json`]!()).default
 }
 
+/** Leviatán Esports, a VCT Americas rival with a lot of data on Haven. */
+export const FIRST_TEAM = SCOUT_TEAMS.find((t) => t.id === '1611') ?? SCOUT_TEAMS[0]!
+
 /** The coach's own teams, so the same screen shows what others can read in them. */
 export const isOwnTeam = (team: Pick<ScoutTeam, 'name'>) => /^Cloud9\b/.test(team.name)
 
@@ -421,9 +424,12 @@ interface IdeaInput {
   /** The habit being looked at. */
   readonly insight: Insight
   readonly own: boolean
+  /** Only suggest these agents. Every agent when left out. */
+  readonly agents?: ReadonlySet<string>
 }
 
-export function ideas({ data, slice, map, side, insight, own }: IdeaInput): readonly Idea[] {
+export function ideas({ data, slice, map, side, insight, own, agents }: IdeaInput): readonly Idea[] {
+  const playable = (tactics: readonly Tactic[]) => (agents === undefined ? tactics : tactics.filter((t) => agents.has(t.agent)))
   const ours: Side = side === 'attack' ? 'defense' : 'attack'
   const out: Idea[] = []
   const spot = insight.spot
@@ -443,7 +449,7 @@ export function ideas({ data, slice, map, side, insight, own }: IdeaInput): read
     } else {
       const trap = groupOf(spot.ability!) === 'trap'
       const point = spotPoint(map, slice, side, spot)
-      const tools = perAgent(spotsAimedAt(map, ours, point, trap ? ['recon', 'damage'] : ['recon', 'damage', 'flash']), 2)
+      const tools = perAgent(playable(spotsAimedAt(map, ours, point, trap ? ['recon', 'damage'] : ['recon', 'damage', 'flash'])), 2)
       for (const t of tools) {
         out.push({
           id: t.id, tactic: t,
@@ -470,7 +476,7 @@ export function ideas({ data, slice, map, side, insight, own }: IdeaInput): read
           key: '', player: top.player, agent: top.agent, ability: null, gun, place: early.place,
           rounds: 0, of: 0, won: 0, wonOf: 0, windows: [],
         })
-        for (const t of perAgent(spotsAimedAt(map, ours, at, ['flash', 'recon']), 2)) {
+        for (const t of perAgent(playable(spotsAimedAt(map, ours, at, ['flash', 'recon'])), 2)) {
           out.push({
             id: t.id, tactic: t,
             text: `${abilityFamily(t.ability) === 'flash' ? 'Flash' : 'Scan'} ${early.place} with ${agentName(t.agent)}'s ${abilityName(t.ability)} from ${t.place}`,

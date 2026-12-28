@@ -1,57 +1,51 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { ChevronDown, FileSearch, Target as TargetIcon } from 'lucide-react'
 
 import type { Insight, ScoutFilter, ScoutTeam, Slice, TeamMapScout, TeamScout } from '../../data/scout.ts'
 import {
-  gunName, gunReport, GROUPS, heatCells, ideas, insights, isGun, isOwnTeam, loadScout, SCOUT_TEAMS, spotCounts, spotPoint, WINDOWS,
+  gunName, gunReport, GROUPS, heatCells, ideas, insights, isGun, isOwnTeam, SCOUT_TEAMS, spotCounts, spotPoint, WINDOWS,
 } from '../../data/scout.ts'
+import { ourAgents } from '../../data/counter.ts'
 import type { MapTactics } from '../../data/tactics.ts'
-import { abilityName, agentName, TACTIC_MAPS } from '../../data/tactics.ts'
+import { abilityName, agentName } from '../../data/tactics.ts'
 import { mapName, monthText } from '../../data/teams.ts'
 import type { Side } from '../../types/tactics.ts'
+import type { Match, Target } from '../../hooks/useMatch.ts'
+import type { CounterStart } from '../counter/CounterView.tsx'
 import type { TacticsStart } from '../tactics/TacticsView.tsx'
 import { ScoutFilters, TeamPicker } from './ScoutFilters.tsx'
 import { ScoutMap } from './ScoutMap.tsx'
+import { EvidenceModal } from './EvidenceModal.tsx'
+import { ProofPanel } from './ProofPanel.tsx'
+import { SniperPanel } from './SniperPanel.tsx'
 import { GunPanel, IdeaList, InsightList, SpotTable } from './ScoutReport.tsx'
 
 interface ScoutViewProps {
+  readonly target: Target
+  /** Null while it loads. */
+  readonly match: Match | null
+  readonly failed: boolean
+  readonly onTarget: (target: Target) => void
   /** Show a pro spot on the tactics map, for our side. */
   readonly onOpenTactics: (start: TacticsStart, side: Side) => void
+  /** Work out an answer to one habit. */
+  readonly onCounter: (start: CounterStart) => void
 }
 
 const MAP_BADGES = 5
 const LISTED = 12
-
-/** Leviatán Esports, a VCT Americas rival with a lot of data on Haven. */
-const FIRST_TEAM = SCOUT_TEAMS.find((t) => t.id === '1611') ?? SCOUT_TEAMS[0]!
+/** Enough to read at a glance. The rest opens with a click. */
+const FIRST_INSIGHTS = 4
 
 /** One opponent: what they do, how sure that is, and what to do about it. */
-export function ScoutView({ onOpenTactics }: ScoutViewProps) {
-  const [team, setTeam] = useState<ScoutTeam>(FIRST_TEAM)
-  const [mapId, setMapId] = useState(FIRST_TEAM.maps[0]![0])
-  const [loaded, setLoaded] = useState<{ scout: TeamScout; map: MapTactics } | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    let current = true
-    Promise.all([loadScout(team.id), TACTIC_MAPS.find((m) => m.id === mapId)!.load!()]).then(
-      ([scout, map]) => current && setLoaded({ scout, map }),
-      () => current && setFailed(true),
-    )
-    return () => {
-      current = false
-    }
-  }, [team, mapId])
-
+export function ScoutView({ target, match, failed, onTarget, onOpenTactics, onCounter }: ScoutViewProps) {
+  const team = SCOUT_TEAMS.find((t) => t.id === target.teamId)!
   const pickTeam = (id: string) => {
     const next = SCOUT_TEAMS.find((t) => t.id === id)!
-    setFailed(false)
-    setTeam(next)
     // Stay on the map when they play it too.
-    if (!next.maps.some(([m]) => m === mapId)) setMapId(next.maps[0]![0])
+    onTarget({ teamId: id, mapId: next.maps.some(([m]) => m === target.mapId) ? target.mapId : next.maps[0]![0] })
   }
-  const data = loaded?.scout.id === team.id && loaded.map.id === mapId ? loaded.scout.maps[mapId] : undefined
-
-  if (loaded === null || data === undefined || failed) {
+  if (match === null) {
     return (
       <div className="sandbox scout">
         <aside className="panel"><div className="panel__body"><TeamPicker team={team} onTeam={pickTeam} /></div></aside>
@@ -62,8 +56,9 @@ export function ScoutView({ onOpenTactics }: ScoutViewProps) {
   }
   return (
     <LoadedScout
-      key={`${team.id}-${mapId}`} team={team} onTeam={pickTeam} mapId={mapId} onMap={setMapId}
-      data={data} map={loaded.map} onOpenTactics={onOpenTactics}
+      key={`${team.id}-${target.mapId}`} team={team} onTeam={pickTeam} mapId={target.mapId}
+      onMap={(mapId) => onTarget({ teamId: team.id, mapId })}
+      scout={match.scout} ours={match.ours} data={match.data} map={match.map} onOpenTactics={onOpenTactics} onCounter={onCounter}
     />
   )
 }
@@ -73,20 +68,24 @@ function sliceOf(data: TeamMapScout, matches: string): Slice {
   return kind === 'patch' ? data.patches[Number(i)]!.data : kind === 'comp' ? data.comps[Number(i)]!.data : data.all
 }
 
-interface LoadedScoutProps extends ScoutViewProps {
+interface LoadedScoutProps extends Pick<ScoutViewProps, 'onOpenTactics' | 'onCounter'> {
   readonly team: ScoutTeam
   readonly onTeam: (id: string) => void
   readonly mapId: string
   readonly onMap: (id: string) => void
+  readonly scout: TeamScout
+  readonly ours: TeamScout
   readonly data: TeamMapScout
   readonly map: MapTactics
 }
 
-function LoadedScout({ team, onTeam, mapId, onMap, data, map, onOpenTactics }: LoadedScoutProps) {
+function LoadedScout({ team, onTeam, mapId, onMap, scout, ours, data, map, onOpenTactics, onCounter }: LoadedScoutProps) {
   const [matches, setMatches] = useState('all')
   const [filter, setFilter] = useState<ScoutFilter>({ side: 'defense', show: 'trap', ability: null, player: null, agent: null, window: null })
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
+  const [allShown, setAllShown] = useState(false)
+  const [evidenceOpen, setEvidenceOpen] = useState(false)
   const slice = sliceOf(data, matches)
   const own = isOwnTeam(team)
 
@@ -104,9 +103,10 @@ function LoadedScout({ team, onTeam, mapId, onMap, data, map, onOpenTactics }: L
     })),
     [spots, map, slice, filter.side, data],
   )
+  const pool = useMemo(() => ourAgents(ours), [ours])
   const plan = useMemo(
-    () => (picked === null ? [] : ideas({ data, slice, map, side: filter.side, insight: picked, own })),
-    [data, slice, map, filter.side, picked, own],
+    () => (picked === null ? [] : ideas({ data, slice, map, side: filter.side, insight: picked, own, agents: new Set(pool.map((p) => p.agent)) })),
+    [data, slice, map, filter.side, picked, own, pool],
   )
   const change = (next: Partial<ScoutFilter>) => {
     const other = next.side !== undefined && next.side !== filter.side
@@ -154,25 +154,42 @@ function LoadedScout({ team, onTeam, mapId, onMap, data, map, onOpenTactics }: L
             <h3 className="panel__title">{own ? 'What others can read in us' : 'What stands out'}</h3>
             {found.length === 0 ? <p className="tac-dim">No clear habit in these rounds.</p>
               : (
-                <InsightList insights={found} picked={picked} onPick={pick}>
+                <InsightList insights={allShown ? found : found.slice(0, FIRST_INSIGHTS)} picked={picked} onPick={pick}>
+                  {picked !== null && (
+                    <div className="scout-acts">
+                      {!own && (picked.kind !== 'site' || filter.side === 'attack') && (
+                        <button className="cta-auto" onClick={() => onCounter({ side: filter.side, insightId: picked.id, slice })}>
+                          <TargetIcon size={15} /> Counter this
+                        </button>
+                      )}
+                      {picked.spot !== null && (
+                        <button onClick={() => setEvidenceOpen(true)}><FileSearch size={14} /> {picked.spot.rounds} of {picked.spot.of}: see why</button>
+                      )}
+                    </div>
+                  )}
                   {plan.length > 0 && (
                     <div className="scout-plan">
                       <h4 className="panel__title">{own ? 'What we can change' : 'What Cloud9 can do'}</h4>
                       <IdeaList
-                        ideas={plan}
+                        ideas={plan} players={pool}
                         onOpen={(t) => onOpenTactics({ mapId, roster: [t.agent], tacticId: t.id }, t.side)}
                       />
                     </div>
                   )}
                 </InsightList>
               )}
+            {found.length > FIRST_INSIGHTS && !allShown && (
+              <button className="scout-more" onClick={() => setAllShown(true)}><ChevronDown size={14} /> Show {found.length - FIRST_INSIGHTS} more</button>
+            )}
           </section>
+          {isGun(filter.show) && <SniperPanel scout={scout} gun={filter.show} side={filter.side} mapId={mapId} onMap={onMap} />}
           {isGun(filter.show) && <GunPanel report={gunReport(data, slice, filter.show, filter)} data={data} />}
           <section>
             <h3 className="panel__title">{what}: where they stand</h3>
             {spots.length === 0 ? <p className="tac-dim">No place used in 2 or more rounds.</p>
               : <SpotTable spots={spots.slice(0, LISTED)} data={data} filter={filter} hovered={hovered} onHover={setHovered} />}
           </section>
+          <ProofPanel scout={scout} />
           <p className="tac-source">
             Data: GRID. A place is where the player stood, not where the skill landed. % = rounds there out of all rounds
             that player had that agent{isGun(filter.show) ? ' and gun' : ''} on this side. Few rounds = under 20.
@@ -180,6 +197,9 @@ function LoadedScout({ team, onTeam, mapId, onMap, data, map, onOpenTactics }: L
           </p>
         </div>
       </aside>
+      {evidenceOpen && picked !== null && picked.spot !== null && (
+        <EvidenceModal data={data} slice={slice} side={filter.side} insight={picked} onClose={() => setEvidenceOpen(false)} />
+      )}
     </div>
   )
 }

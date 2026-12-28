@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, ArrowRight, Info } from 'lucide-react'
 
+import type { OurPlayer } from '../../data/counter.ts'
 import type { GunReport, Idea, Insight, ScoutFilter, SpotCount, TeamMapScout } from '../../data/scout.ts'
 import { evidence, EVIDENCE_TEXT, gunName, GUNS, pctText, WINDOW_SHORT, WINDOWS } from '../../data/scout.ts'
 import type { Tactic } from '../../data/tactics.ts'
@@ -47,7 +48,13 @@ export function InsightList({ insights, picked, onPick, children }: {
   )
 }
 
-export function IdeaList({ ideas, onOpen }: { readonly ideas: readonly Idea[]; readonly onOpen: (tactic: Tactic) => void }) {
+export function IdeaList({ ideas, players, onOpen }: {
+  readonly ideas: readonly Idea[]
+  /** Who plays what for us, most rounds first. */
+  readonly players: readonly OurPlayer[]
+  readonly onOpen: (tactic: Tactic) => void
+}) {
+  const who = (agent: string) => players.find((p) => p.agent === agent)
   return (
     <ul className="scout-ideas">
       {ideas.map((idea) => (
@@ -55,7 +62,10 @@ export function IdeaList({ ideas, onOpen }: { readonly ideas: readonly Idea[]; r
           {idea.tactic !== null && <AgentPortrait agent={idea.tactic.agent} size={34} />}
           <span>
             <strong>{idea.text}</strong>
-            <span className="tac-dim">{idea.proof}</span>
+            <span className="tac-dim">
+              {idea.tactic !== null && who(idea.tactic.agent) !== undefined && <b>{who(idea.tactic.agent)!.name} plays {agentName(idea.tactic.agent)}, {who(idea.tactic.agent)!.rounds} rounds. </b>}
+              {idea.proof}
+            </span>
             {idea.tactic !== null && (
               <button className="tac-back" onClick={() => onOpen(idea.tactic!)}>See it on the map <ArrowRight size={12} /></button>
             )}
@@ -83,7 +93,7 @@ export function GunPanel({ report, data }: { readonly report: GunReport; readonl
   ]
   return (
     <section>
-      <h3 className="panel__title">{name} in numbers</h3>
+      <h3 className="panel__title">{name} on this map</h3>
       <dl className="scout-stats">
         {stats.map(([label, value, note]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd><dd className="tac-dim">{note}</dd></div>

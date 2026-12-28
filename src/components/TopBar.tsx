@@ -1,4 +1,4 @@
-import { CircleHelp, Crosshair, Database, Radar, Map as MapIcon, Share2, Timer, Trophy } from 'lucide-react'
+import { CircleHelp, Crosshair, Database, Printer, Radar, Map as MapIcon, Share2, Target, Timer, Trophy } from 'lucide-react'
 
 import type { Side, SiteFilter, Workspace } from '../types/tactics.ts'
 import type { SampleTeam } from '../types/tactics.ts'
@@ -20,6 +20,9 @@ interface TopBarProps {
   readonly onOpenHelp: () => void
   readonly onOpenExport: () => void
   readonly onCallTimeout: () => void
+  readonly onOpenPlan: () => void
+  /** Plans saved for the timeout. */
+  readonly savedCount: number
 }
 
 const SIDES: readonly { id: Side; label: string }[] = [
@@ -58,14 +61,17 @@ export function TopBar(props: TopBarProps) {
         <button aria-pressed={props.workspace === 'scout'} onClick={() => props.onWorkspaceChange('scout')}>
           <Radar size={15} /> Scout
         </button>
-        <button aria-pressed={props.workspace === 'sandbox'} onClick={() => props.onWorkspaceChange('sandbox')}>
-          <MapIcon size={15} /> Sandbox
+        <button aria-pressed={props.workspace === 'counter'} onClick={() => props.onWorkspaceChange('counter')}>
+          <Target size={15} /> Counter
         </button>
         <button aria-pressed={props.workspace === 'tactics'} onClick={() => props.onWorkspaceChange('tactics')}>
           <GameIcon name="combo" size={15} /> Agent tactics
         </button>
         <button aria-pressed={props.workspace === 'teams'} onClick={() => props.onWorkspaceChange('teams')}>
           <Trophy size={15} /> Teams
+        </button>
+        <button aria-pressed={props.workspace === 'sandbox'} onClick={() => props.onWorkspaceChange('sandbox')}>
+          <MapIcon size={15} /> Sandbox
         </button>
       </div>
 
@@ -87,7 +93,7 @@ export function TopBar(props: TopBarProps) {
         </label>
       )}
 
-      {props.workspace !== 'teams' && props.workspace !== 'scout' && (
+      {(props.workspace === 'sandbox' || props.workspace === 'tactics') && (
         <div className="segmented" role="group" aria-label="Side">
           {SIDES.map((s) => (
             <button
@@ -133,8 +139,15 @@ export function TopBar(props: TopBarProps) {
         </button>
       )}
 
+      {(props.workspace === 'scout' || props.workspace === 'counter') && (
+        <button onClick={props.onOpenPlan} title="One page to print">
+          <Printer size={14} /> Match plan
+        </button>
+      )}
+
       <button className="cta-timeout" onClick={props.onCallTimeout}>
-        <Timer size={16} /> CALL TIMEOUT [60s]
+        <Timer size={16} /> CALL TIMEOUT <span className="cta-timeout__long">[60s]</span>
+        {props.savedCount > 0 && <span className="cta-count" title={`${props.savedCount} saved plans`}>{props.savedCount}</span>}
       </button>
     </header>
   )

@@ -11,19 +11,20 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ['Escape', 'Close or cancel'],
 ]
 
-export function HelpModal({ onClose }: { readonly onClose: () => void }) {
+export function HelpModal({ onClose, onGuide }: { readonly onClose: () => void; readonly onGuide: () => void }) {
   return (
     <Modal title="Help" icon={<CircleHelp size={17} />} onClose={onClose}>
       <section>
         <h3 className="panel__title">How to use</h3>
         <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
           <li><strong>Scout</strong>: pick a team and a map. The cards say what they do most and what to do about it.</li>
-          <li><strong>Sandbox</strong>: pick the enemy team, side and site at the top.</li>
-          <li>Load a setup, or pick a skill and click the map.</li>
-          <li>Drag the smoke to block the red OP view.</li>
-          <li>Hold <strong>Hold to compare</strong> to see it without your smoke.</li>
-          <li>Press <strong>CALL TIMEOUT [60s]</strong> during a match.</li>
+          <li>Press <strong>Counter this</strong> on a habit. Drag the smoke, change our agents, or play away from it.</li>
+          <li>Press <strong>Send to Call Timeout</strong> to keep the plan.</li>
+          <li>Press <strong>CALL TIMEOUT [60s]</strong> during a match, and pick what hurts.</li>
+          <li><strong>Match plan</strong> puts it all on one page to print.</li>
+          <li><strong>Sandbox</strong> is for practice. It uses example data on Ascent.</li>
         </ol>
+        <button className="tac-back" style={{ marginTop: 9 }} onClick={onGuide}>Show the 3 steps again</button>
       </section>
 
       <section>
