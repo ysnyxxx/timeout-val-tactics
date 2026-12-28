@@ -428,6 +428,7 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-pro-rosters__more > * { min-width: 0; padding: 6px; font-size: 12px; }
 .tac-pro-rosters__more > button { display: flex; align-items: center; justify-content: center; gap: 5px; }
 .tac-pro-rosters__more .team-select { grid-column: 1 / -1; padding: 0; }
+.tac-pro-rosters__more select { grid-column: 1 / -1; }
 .tac-pro-rosters ol { display: grid; gap: 6px; margin: 10px 0 6px; padding: 0; list-style: none; }
 .tac-pro-rosters li button { display: grid; gap: 6px; width: 100%; padding: 8px; text-align: left; font-size: 12px; }
 .tac-pro-rosters li button[aria-pressed='true'] { border-color: var(--tac-plan); background: var(--bg-3); }
@@ -441,3 +442,5 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-steps__n { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--tac-combo); color: #231b02; font-size: 12px; }
 .tac-says { gap: 3px; margin-bottom: 6px; font-size: 13px; }
 .tac-says li { display: flex; gap: 7px; align-items: flex-start; line-height: 1.5; }
+.sandbox.tac-view[data-wide] { grid-template-columns: minmax(0, 1fr); }
+.tac-view[data-wide] > aside { display: none; }

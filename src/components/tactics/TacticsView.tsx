@@ -284,6 +284,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   const [ability, setAbility] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase | null>(null)
   const [tab, setTab] = useState<Tab>('timeline')
+  const [wide, setWide] = useState(false)
   /** The phase scrolled to on the right. It lights up spots, but hides none. */
   const [near, setNear] = useState<Phase | null>(null)
   const [hoveredEnemy, setHoveredEnemy] = useState<string | null>(null)
@@ -559,7 +560,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   )
 
   return (
-    <div className="sandbox tac-view">
+    <div className="sandbox tac-view" data-wide={wide || undefined}>
       {hints && <Hints />}
       <aside className="panel">
         <div className="panel__body">
@@ -628,6 +629,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
       </aside>
 
       <section className="panel">
+        <button aria-pressed={wide} onClick={() => setWide(!wide)}>{wide ? 'Show panels' : 'Hide panels'}</button>
         <RoundBar side={side} phase={phase} near={tab === 'enemies' ? enemyPhase : near} onPhase={pickPhase} tactics={shown} hoveredId={hoveredId ?? selected?.id ?? null} />
         <TacticsMap
           map={map}
