@@ -22,7 +22,7 @@ export function PlanPicture({ plan, map, id, zoom }: {
       </defs>
       <MapBase idPrefix={id} geometry={map.geometry} />
       <BlueprintWalls geometry={map.geometry} />
-      <PlanMarks plan={plan} map={map} k={(zoom * box.size) / 1000} />
+      <PlanMarks plan={plan} map={map} k={(zoom * box.size) / 1000} box={box} />
     </svg>
   )
 }

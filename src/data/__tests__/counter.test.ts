@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { goalLabel, goalObstacles, goalOf, planBox } from '../../components/next/planBox.ts'
 import { blockedPct, makeSmoke } from '../../engine/mapSight.ts'
 import { onFloor, reachMap } from '../../engine/reach.ts'
 import type { CounterPlan } from '../counter.ts'
@@ -145,5 +146,35 @@ describe('moving the smoke', () => {
     const away = withSight(plan, map, { center: map.places.find((p) => /spawn/i.test(p.name))!.position })
     expect(away.smoke!.pct).toBeLessThan(plan.smoke!.pct)
     expect(withSight(away, map, { best: true }).smoke!.pct).toBeCloseTo(plan.smoke!.pct, 6)
+  })
+})
+
+describe('the words on the goal ring', () => {
+  // The sizes of the marks in the 60-second call and on the match plan.
+  const pictures = plans.flatMap((plan) => (['through', 'around'] as const).flatMap((route) => [1.25, 1.7].flatMap((zoom) => {
+    const p = { ...plan, route: routeNames(plan) === null ? 'through' as const : route }
+    const map = maps.get(p.mapId)!
+    const goal = goalOf(p, map)
+    if (goal === null) return []
+    const box = planBox(p, map)
+    const k = (zoom * box.size) / 1000
+    return [{ p, goal, box, k, label: goalLabel(p, goal, k, box), name: `${p.mapId} ${p.id} ${route} ${zoom}` }]
+  })))
+
+  it('are never cut off by the edge of the picture', () => {
+    expect(pictures.length).toBeGreaterThan(100)
+    const cut = pictures.filter(({ goal, box, k, label: { box: r } }) => goal.at.x + r.left * k < box.x || goal.at.x + r.right * k > box.x + box.size
+      || goal.at.y + r.top * k < box.y || goal.at.y + r.bottom * k > box.y + box.size)
+    expect(cut.map((c) => c.name)).toEqual([])
+  })
+
+  it('stay clear of the enemy, our skills and the smoke', () => {
+    const hit = pictures.filter(({ p, goal, k, label: { box: r } }) => goalObstacles(p, goal.at, k)
+      .some((m) => r.right > m.left && r.left < m.right && r.bottom > m.top && r.top < m.bottom))
+    expect(hit.map((h) => h.name)).toEqual([])
+  })
+
+  it('stay on the side away from the habit on a map that can move', () => {
+    for (const { p, goal, k } of pictures) expect(goalLabel(p, goal, k).anchor).toBe(p.at.x > goal.at.x ? 'end' : 'start')
   })
 })

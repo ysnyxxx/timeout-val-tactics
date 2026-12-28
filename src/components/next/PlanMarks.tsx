@@ -7,7 +7,8 @@ import { makeSmoke, sightWalls } from '../../engine/mapSight.ts'
 import type { Vec2 } from '../../types/tactics.ts'
 import { AgentDisc } from '../tactics/AgentPortrait.tsx'
 import { AbilityBadge } from '../tactics/AbilityIcon.tsx'
-import { goalOf } from './planBox.ts'
+import type { PlanBox } from './planBox.ts'
+import { GOAL_FONT, goalLabel, goalOf } from './planBox.ts'
 
 const RED = 'var(--tac-enemy)'
 const OURS = 'var(--tac-plan)'
@@ -18,6 +19,8 @@ interface PlanMarksProps {
   readonly map: MapTactics
   /** Size of the marks. 1 fits a whole map, smaller fits a close-up. */
   readonly k?: number
+  /** What a still picture shows, so no words are cut off. Leave it out on a map that can move. */
+  readonly box?: PlanBox
   /** 0 = no smoke yet, 1 = the smoke is full. */
   readonly grown?: number
   /** Show what the smoke took away. */
@@ -26,9 +29,10 @@ interface PlanMarksProps {
 }
 
 /** The enemy habit in red, our answer in green and white. Numbers match the steps of the call. */
-export function PlanMarks({ plan, map, k = 1, grown = 1, compare = false, smokeHandle = (smoke) => smoke }: PlanMarksProps) {
+export function PlanMarks({ plan, map, k = 1, box, grown = 1, compare = false, smokeHandle = (smoke) => smoke }: PlanMarksProps) {
   const through = plan.route === 'through'
   const goal = goalOf(plan, map)
+  const label = goal === null ? null : goalLabel(plan, goal, k, box)
   const smoke = through ? plan.smoke : null
   const sight = plan.op === null ? null : computePlanarSightline({
     operator: plan.op, walls: sightWalls(map.geometry),
@@ -43,11 +47,11 @@ export function PlanMarks({ plan, map, k = 1, grown = 1, compare = false, smokeH
   )
   return (
     <g className="plan-marks">
-      {goal !== null && (
+      {goal !== null && label !== null && (
         <g transform={`translate(${goal.at.x} ${goal.at.y}) scale(${k})`}>
           <circle className="plan-goal" r="46" fill="none" stroke={OURS} strokeWidth="5" strokeDasharray="14 9" />
-          <text x={plan.at.x > goal.at.x ? -56 : 56} y="7" textAnchor={plan.at.x > goal.at.x ? 'end' : 'start'} fontSize="20" fontWeight="850" fill={OURS} stroke="var(--bp-bg)" strokeWidth="5" paintOrder="stroke">
-            {plan.side === 'defense' ? `GO ${goal.site}` : `HOLD ${goal.site}`}
+          <text x={label.x} y={label.y} textAnchor={label.anchor} fontSize={GOAL_FONT} fontWeight="850" fill={OURS} stroke="var(--bp-bg)" strokeWidth="5" paintOrder="stroke">
+            {label.text}
           </text>
         </g>
       )}
