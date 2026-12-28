@@ -55,6 +55,17 @@ does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 | Anti-strats | "What Cloud9 can do": a pro spot that aims at the trap or Operator, opened on the tactics map, and the sites where they win fewest rounds after a plant |
 | Self-scouting | Pick **Cloud9** or **Cloud9 GC** to see what others can read in us |
 
+**Open a habit and get the next step.** The map keeps only what matters for that habit, and the card says:
+
+- **What to say**, in one or two sentences, and **who does what**, with our players' names on the agents picked on the left.
+- **Plan A** goes at the habit. **Plan B** plays away from it.
+- **Watch out**: in how many rounds the habit did not happen.
+- **How far to trust it.** We found each team's habits in its older matches, then looked for them in its newer ones (`src/data/proof.ts`).
+  **227 of 336 (68%)** were still that player's top place. For strong habits, seen in half the rounds or more, it was **121 of 150 (81%)**.
+- For an Operator, a smoke you can drag, with the share of the sniper's view it blocks. This is an estimate on a flat map.
+- **60-second call**: the same answer on a full screen with a clock, for a timeout.
+- **Match plan**: the top three habits for each side on one page to print.
+
 Two examples from the data:
 
 - **Leviatán, Haven defense, most used roster:** tex places Cypher's Trapwire from C Garage in **44 of 60 rounds (73%)**.
@@ -180,8 +191,9 @@ in our types, and `validateMatchFile` **rejects any uploaded row** carrying
 
 ### 2. The LOS solver is a 2D planar approximation — and says so
 
-*The app had a smoke practice screen on this solver and a 60-second timeout screen, both with example data. They were taken out. The solver and
-its tests are still in `src/engine/`.*
+*The app first had a smoke practice screen on this solver and a 60-second timeout screen, both with example data. They were taken out. The smoke on
+the Next step card and the 60-second call are new, and use the real team data. The smoke estimate reads the walls of the map picture
+(`src/engine/mapSight.ts`), not this solver. GRID has no aim for a held gun, so the first direction is our guess and you can turn it.*
 
 VALORANT is 3D. Ascent has Heaven, Catwalk and a raised Tree platform. Our engine
 is planar, so we model elevation as two discrete planes (`ground` | `elevated`)
