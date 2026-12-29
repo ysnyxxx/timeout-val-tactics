@@ -24,7 +24,7 @@ export interface RivalChoice {
   /** Lines to where a picked skill goes. */
   readonly ends: boolean
 }
-export const FIRST_CHOICE: RivalChoice = { mine: false, ownId: null, heat: true, numbers: true, ends: true }
+export const FIRST_CHOICE: RivalChoice = { mine: false, ownId: null, heat: false, numbers: true, ends: true }
 
 export type SkillFilterState = Omit<ScoutFilter, 'side' | 'window'>
 const NO_FILTER: SkillFilterState = { show: 'all', ability: null, player: null, agent: null }
@@ -46,7 +46,13 @@ const playedOn = (team: ScoutTeam, mapId: string) => team.maps.find(([id]) => id
 const MAP_SPOTS = 5
 const MAP_GOALS = 6
 const PHASE_SPOTS = 3
+const HABIT_PINS = 3
 const NONE: readonly never[] = []
+
+/** Where the habits listed first happen. One without a place on the map gets no pin, so the map never shows a habit the list doesn't. */
+export function habitSpots(found: readonly Insight[]): readonly SpotCount[] {
+  return found.slice(0, HABIT_PINS).flatMap((habit) => (habit.spot === null ? [] : [habit.spot]))
+}
 
 /** The enemy team, or Cloud9 itself: where they stand and where they use skills, for the phase shown. */
 const NO_AGENTS: Readonly<Record<string, AgentPlaces>> = {}
@@ -129,6 +135,10 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
     () => (data === null || slice === null ? NONE : insights(data, slice, { ...listed, side, window: null })),
     [data, slice, side, listed],
   )
+  const habitPins = useMemo(
+    () => (data === null || slice === null ? NONE : mapSpots(map, data, slice, side, habitSpots(found))),
+    [map, data, slice, side, found],
+  )
   const insight = found.find((i) => i.id === insightId) ?? null
   const plan = useMemo(
     () => (data === null || slice === null || insight === null ? NONE : ideas({ data, slice, map, side, insight, own: mine })),
@@ -146,7 +156,7 @@ export function useRival(map: MapTactics, ourSide: Side, phase: Phase | null, ch
 
   return {
     rivals, ours, mine, team, swapped, side, data, slice, failed, matches, filter, full, window, mid, setMid,
-    spotsIn, allSpots, clearSpots, pins, cells, goals, everyGoal, goalWindow, goalKinds, isPicked, found, insight, plan, placesIn, pinsIn,
+    spotsIn, allSpots, clearSpots, pins, habitPins, cells, goals, everyGoal, goalWindow, goalKinds, isPicked, found, insight, plan, placesIn, pinsIn,
     /** The five agents shown, or null when a patch is picked. */
     roster, isOnce,
     /** Where each of their agents usually is. */

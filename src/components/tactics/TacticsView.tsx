@@ -117,8 +117,8 @@ export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared 
   const [failed, setFailed] = useState(false)
   // Kept here so they survive a map change. Null until the first map suggests a team.
   const [roster, setRoster] = useState<readonly string[] | null>(start?.roster ?? saved?.roster ?? null)
-  const [showPros, setShowPros] = useState(saved?.showPros ?? true)
-  const [showEnemies, setShowEnemies] = useState(saved?.showEnemies ?? true)
+  const [showPros, setShowPros] = useState(saved?.showPros ?? false)
+  const [showEnemies, setShowEnemies] = useState(saved?.showEnemies ?? false)
   const [choice, setChoice] = useState(FIRST_CHOICE)
   const [boards, setBoards] = useState<Readonly<Record<string, BoardState>>>(() =>
     Object.fromEntries(Object.entries(saved?.boards ?? {}).map(([key, board]) => [key, { ...EMPTY_BOARD, ...board }])),
@@ -283,7 +283,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   const [site, setSite] = useState<TacticSite | 'all'>('all')
   const [ability, setAbility] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase | null>(null)
-  const [tab, setTab] = useState<Tab>('timeline')
+  const [tab, setTab] = useState<Tab>(firstId === null ? 'enemies' : 'timeline')
   const [wide, setWide] = useState(false)
   /** The phase scrolled to on the right. It lights up spots, but hides none. */
   const [near, setNear] = useState<Phase | null>(null)
@@ -352,6 +352,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   // The enemy list always starts on a phase. The timeline starts on the whole round.
   const enemyPhase = now ?? 'setup'
   const rival = useRival(map, side, tab === 'enemies' ? enemyPhase : now, choice, reach)
+  const calm = tab === 'enemies' && near === null && rival.insight === null && !rival.filtered
   const next = useNextStep(rival, map, roster)
   const [compare, setCompare] = useState(false)
   const [screen, setScreen] = useState<'call' | 'plan' | null>(null)
@@ -372,7 +373,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   const drawn = mark !== null && mark.kind !== 'ally' ? mark : null
   const marked = mark !== null && isAgentMark(mark) ? mark : null
   const listed = selected === null && planItem === null && marked === null
-  const { ref: listRef, onScroll, scrollTo } = usePhaseScroll<Phase>(listed ? (tab === 'timeline' ? `timeline ${agent} ${phase}` : tab) : null, setNear)
+  const { ref: listRef, onScroll, scrollTo } = usePhaseScroll<Phase>(listed ? (tab === 'timeline' ? `timeline ${agent} ${phase}` : tab) : null, setNear, tab === 'enemies')
   const newId = () => `mine-${Date.now()}-${nextId.current++}`
 
   const addItem = (id: string, name: string, from: Vec2, angle: number, by?: AgentMark) => {
@@ -652,7 +653,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
           hints={hints}
           enemyColor={rivalColor}
           heat={skillsShown && choice.heat ? rival.cells : NO_ENEMIES}
-          skillSpots={skillsShown && step === null && choice.numbers ? rival.pins : NO_ENEMIES}
+          skillSpots={skillsShown && step === null && choice.numbers ? (calm ? rival.habitPins : rival.pins) : NO_ENEMIES}
           goals={skillsShown && step === null && choice.ends ? (rival.isPicked ? rival.goals : spotGoals) : NO_ENEMIES}
           goalPlayers={rival.data?.players ?? NO_ENEMIES}
           goalNumbers={choice.numbers}
@@ -756,7 +757,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
                 <span className="tac-heat-key">
                   <TeamBadge name={rival.team!.name} size={20} />
                   <GameIcon name={rival.mine ? 'combo' : 'clutch'} size={14} />
-                  Where {rival.mine ? 'your team' : 'enemies'} {isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'} ({rival.team!.name}, {rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}):
+                  Where {rival.mine ? 'your team' : 'enemies'} {isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'} ({rival.team!.name}, {calm && choice.numbers ? `whole round${choice.heat ? `; heatmap: ${phaseLabel(enemyPhase, side).toLowerCase()}` : ''}` : rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}):
                   {choice.heat && <HeatLegend color={rival.mine ? 'own' : 'enemy'} />}
                   {choice.numbers && <span>5/9 = there in 5 of 9 rounds</span>}
                 </span>
@@ -782,6 +783,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
                   about: 'Where pros use each skill of your team, and when.',
                   onChange: (on) => {
                     onShowPros(on)
+                    if (on && tab === 'enemies') pickTab('timeline')
                     if (selected !== null) select(null)
                   },
                 },
