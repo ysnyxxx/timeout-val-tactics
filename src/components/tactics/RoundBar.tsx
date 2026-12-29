@@ -27,7 +27,7 @@ interface RoundBarProps {
   readonly hoveredId: string | null
 }
 
-/** The round as one coloured line. Click a part to see only the skills used then. */
+/** The round as one line. Only the picked phase is in full colour. Click a part to see only the skills used then. */
 export function RoundBar({ side, phase, near, onPhase, tactics, hoveredId }: RoundBarProps) {
   const button = (p: Phase) => (
     <button
@@ -40,7 +40,7 @@ export function RoundBar({ side, phase, near, onPhase, tactics, hoveredId }: Rou
   const dots = tactics.map((t) => ({ id: t.id, stage: markerPhase(t, phase), seconds: markerSeconds(t, phase) }))
 
   return (
-    <div className="round-bar" data-guide="round" role="group" aria-label="Round timeline" data-picked={(phase ?? near) !== null}>
+    <div className="round-bar" data-guide="round" role="group" aria-label="Round timeline">
       <div className="round-bar__line">
         {STAGES.map(button)}
         {STAGES.map((stage) => {

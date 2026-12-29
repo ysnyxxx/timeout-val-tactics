@@ -21,7 +21,10 @@
 
 .round-bar { flex: none; padding: 9px 12px 8px; border-bottom: 1px solid var(--line); }
 .round-bar__line { display: grid; grid-template-columns: 1.1fr 1.15fr 1.9fr 1.1fr 1.5fr; gap: 2px; }
-.round-bar button, .round-bar button:hover { border: 0; background: var(--phase); }
+/* Calm until a phase is picked or scrolled to: only that one gets its full colour. */
+.round-bar button { border: 0; background: var(--bg-3); color: var(--fg-1); }
+.round-bar button:hover { background: var(--bg-3); color: var(--fg-0); }
+.round-bar button .game-icon { color: var(--phase); }
 .round-bar__line button {
   position: relative;
   display: flex;
@@ -31,17 +34,16 @@
   min-width: 0;
   padding: 6px 4px;
   border-radius: 0;
-  background: var(--phase);
-  color: #0b0f18;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.1;
 }
 .round-bar__line button:first-child { border-radius: 6px 0 0 6px; }
 .round-bar__line button:last-child { border-radius: 0 6px 6px 0; }
-.round-bar[data-picked='true'] button[aria-pressed='false'][data-near='false'] { opacity: 0.45; }
 .round-bar button[aria-pressed='true'],
-.round-bar button[data-near='true'] { outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-bar button[data-near='true'] { background: var(--phase); color: #0b0f18; outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-bar button[aria-pressed='true'] .game-icon,
+.round-bar button[data-near='true'] .game-icon { color: inherit; }
 .round-bar__dots { position: relative; display: block; height: 9px; }
 .round-bar__dots i {
   position: absolute;
@@ -61,8 +63,6 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--phase);
-  color: #0b0f18;
   font-size: 12px;
   font-weight: 700;
 }
@@ -413,6 +413,7 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-view .canvas-toolbar { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 110px); }
 @media (max-width: 600px) {
   /* The map gets the full width, with its buttons above and its key below. */
+  .tac-view:not([data-wide]) .tac-wide { display: none; }
   .tac-view .canvas-wrap { padding-top: 54px; }
   .tac-view > section.panel { height: auto; }
   .tac-view .canvas-wrap { flex-direction: column; }

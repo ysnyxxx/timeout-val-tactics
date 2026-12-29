@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Crosshair, ArrowLeft, Flame, Hash, MessageCircleQuestion, Minus, Plus, RotateCcw, Shield, SquareDashed, Trash2, X } from 'lucide-react'
+import { Crosshair, ArrowLeft, Flame, Hash, Maximize2, MessageCircleQuestion, Minimize2, Minus, Plus, RotateCcw, Shield, SquareDashed, Trash2, X } from 'lucide-react'
 
 import type { MapTactics, Phase, Tactic, TacticSite } from '../../data/tactics.ts'
 import {
@@ -92,6 +92,8 @@ interface TacticsViewProps {
   readonly onSide: (side: Side) => void
   readonly start: TacticsStart | null
   readonly cloud: Cloud
+  /** The guide is open. It points at the side panels, so they show even when hidden. */
+  readonly guiding: boolean
   /** A plan opened from a link. It is shown without touching the one saved here. */
   readonly shared: SharedPlan | null
   readonly onCloseShared: () => void
@@ -110,7 +112,7 @@ const SITE_LABELS: Readonly<Record<TacticSite, string>> = { a: 'A', mid: 'Mid', 
 const usedIn = (t: Tactic, phase: Phase) => (t.when[phase] ?? 0) >= MIN_PHASE_USES
 
 /** Map picker and loading; the panels below only ever see a loaded map. */
-export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared }: TacticsViewProps) {
+export function TacticsView({ side, onSide, start, cloud, guiding, shared, onCloseShared }: TacticsViewProps) {
   const [saved] = useState(() => shared?.saved ?? loadSaved())
   const [mapId, setMapId] = useState(start?.mapId ?? saved?.mapId ?? 'haven')
   const [map, setMap] = useState<MapTactics | null>(null)
@@ -200,6 +202,7 @@ export function TacticsView({ side, onSide, start, cloud, shared, onCloseShared 
       choice={choice} onChoice={(change) => setChoice((c) => ({ ...c, ...change }))}
       onBoard={(change) => setBoards((all) => ({ ...all, [key]: change(all[key] ?? EMPTY_BOARD) }))}
       cloud={cloud}
+      guiding={guiding}
       firstId={start !== null && start.mapId === map.id ? (start.tacticId ?? null) : null}
       shareText={writeShared({ side, saved: { mapId: map.id, roster: team, showPros, showEnemies, boards: { [key]: board } } })}
       notice={shared !== null && (
@@ -257,6 +260,7 @@ interface LoadedTacticsProps {
   readonly choice: RivalChoice
   readonly onChoice: (change: Partial<RivalChoice>) => void
   readonly cloud: Cloud
+  readonly guiding: boolean
   /** This map and side as text, for a share link. */
   readonly shareText: string
   /** Shown first when this is a shared plan, which is not saved here. */
@@ -265,7 +269,7 @@ interface LoadedTacticsProps {
   readonly firstId: string | null
 }
 
-function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onBoard, showPros, onShowPros, showEnemies, onShowEnemies, choice, onChoice, cloud, shareText, notice, firstId }: LoadedTacticsProps) {
+function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onBoard, showPros, onShowPros, showEnemies, onShowEnemies, choice, onChoice, cloud, guiding, shareText, notice, firstId }: LoadedTacticsProps) {
   const view = useViewport(MAP_SIZE)
   const [hints, onHints] = useHints()
   const [borders, onBorders] = useBorders()
@@ -561,7 +565,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   )
 
   return (
-    <div className="sandbox tac-view" data-wide={wide || undefined}>
+    <div className="sandbox tac-view" data-wide={(wide && !guiding) || undefined}>
       {hints && <Hints />}
       <aside className="panel">
         <div className="panel__body">
@@ -630,8 +634,8 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
       </aside>
 
       <section className="panel">
-        <button aria-pressed={wide} onClick={() => setWide(!wide)}>{wide ? 'Show panels' : 'Hide panels'}</button>
-        <RoundBar side={side} phase={phase} near={tab === 'enemies' ? enemyPhase : near} onPhase={pickPhase} tactics={shown} hoveredId={hoveredId ?? selected?.id ?? null} />
+        {/* The calm view counts the whole round, so no phase is lit, unless a layer that shows one phase is on. */}
+        <RoundBar side={side} phase={phase} near={tab !== 'enemies' ? near : calm && !showEnemies && !choice.heat ? null : enemyPhase} onPhase={pickPhase} tactics={shown} hoveredId={hoveredId ?? selected?.id ?? null} />
         <TacticsMap
           map={map}
           side={side}
@@ -799,7 +803,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
                 },
                 {
                   name: 'Numbers', icon: <Hash size={16} />, on: choice.numbers, onChange: (numbers) => onChoice({ numbers }), disabled: rival.team === null,
-                  about: rival.team === null ? 'Pick a team on the right first.' : `The spots ${rival.mine ? 'your team uses' : 'enemies use'} most for skills. 42/69 = in 42 of 69 rounds.`,
+                  about: rival.team === null ? 'Pick a team on the right first.' : `${calm ? 'Where the first habits in the list happen.' : `The spots ${rival.mine ? 'your team uses' : 'enemies use'} most for skills.`} 42/69 = in 42 of 69 rounds.`,
                 },
                 {
                   name: 'Skill ends', icon: <Crosshair size={16} />, on: choice.ends, onChange: (ends) => onChoice({ ends }), disabled: rival.team === null,
@@ -822,6 +826,9 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
             <button onClick={view.zoomIn} aria-label="Zoom in" title="Zoom in"><Plus size={14} /></button>
             <button onClick={view.zoomOut} aria-label="Zoom out" title="Zoom out"><Minus size={14} /></button>
             <button onClick={view.reset} aria-label="Reset view" title="Reset zoom and pan"><RotateCcw size={14} /></button>
+            <button className="tac-wide" onClick={() => setWide(!wide)} aria-label={wide ? 'Show panels' : 'Hide panels'} title={wide ? 'Show panels' : 'Hide panels'}>
+              {wide ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
           </div>
         </TacticsMap>
       </section>
