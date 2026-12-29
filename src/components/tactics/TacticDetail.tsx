@@ -94,9 +94,9 @@ export function TacticDetail({ map, tactic: t, comboIndex, steps, clips, onCombo
       <section className="panel__section">
         <h3 className="panel__title"><Crosshair size={12} /> Aim</h3>
         <p>
-          {t.aim === null ? 'No set aim. Stand at the marker.' : `${aimText(t.aim)}, follow the arrow.`}
+          {t.aim === null ? 'No set aim. Stand at the marker.' : `${aimText(t.aim)}, follow the ${steps.some((s) => s.own && s.example !== null) ? 'line' : 'arrow'}.`}
         </p>
-        {steps.every((s) => !s.own || s.ends.length === 0) && sizeOnly(ABILITY_REACH[t.ability]!, t.aim === null ? null : 0) && (
+        {steps.every((s) => !s.own || s.ends.length === 0 && s.example === null) && sizeOnly(ABILITY_REACH[t.ability]!, t.aim === null ? null : 0) && (
           <p className="tac-note">The area on the map shows its real size. The match data does not say where it lands.</p>
         )}
         <ReachNote ability={t.ability} />

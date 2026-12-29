@@ -67,6 +67,7 @@ import { SharePlan } from './SharePlan.tsx'
 import { Clips } from './Clips.tsx'
 import type { Cloud } from '../../data/cloud.ts'
 import { matchClips, skillClips } from '../../data/cloud.ts'
+import type { PlanItem } from './plan.ts'
 import { choosePlanItem, makePlanItem, movePlanItem, ownerOf, proSpotNear } from './plan.ts'
 import type { Armed } from './RosterPanel.tsx'
 import { RosterPanel } from './RosterPanel.tsx'
@@ -378,7 +379,10 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   const addItem = (id: string, name: string, from: Vec2, angle: number, by?: AgentMark) => {
     const made = makePlanItem(reach, newId(), id, name, from, angle)
     if (made === null) return
-    const item = by === undefined ? made : { ...made, [by.kind]: by.id }
+    keepItem(by === undefined ? made : { ...made, [by.kind]: by.id })
+  }
+
+  const keepItem = (item: PlanItem) => {
     update((b) => ({ ...b, plan: [...b.plan, item] }))
     setSelectedId(null)
     setMarkId(null)
@@ -662,6 +666,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
           pointRef={pointRef}
           selectedId={selected?.id ?? null}
           steps={steps}
+          onKeep={(item) => keepItem({ ...item, id: newId() })}
           onSelect={select}
           hoveredId={hoveredId}
           view={view}

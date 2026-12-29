@@ -28,6 +28,42 @@ const run = (ability: string, to: Vec2, choice = 0, bend = 0, places: readonly S
   cast(map, ability, ABILITY_REACH[ability]!, { from: at, to, choice, bend }, places)
 const xs = (c: Cast) => c.zones.flatMap((z) => z.pieces.flat()).map((p) => p.x)
 
+describe('Cypher camera', () => {
+  const put = (to: Vec2) => clampTarget(map, ABILITY_REACH.spycam!, from, to)
+
+  it('goes on the floor where the user puts it, and sees all around', () => {
+    const at = put({ x: 300, y: 250 })
+    expect(at).toEqual({ x: 300, y: 250 })
+    const c = run('spycam', at)
+    expect([c.problem, c.end]).toEqual([null, at])
+    expect(c.warning).toContain('custom game')
+    expect(Math.min(...xs(c))).toBeLessThan(200)
+    expect(Math.max(...xs(c))).toBeGreaterThan(400)
+  })
+
+  it('sticks to a wall close by, and never goes further than 20 m', () => {
+    const wall = put({ x: 495, y: 250 })
+    expect(wall.x).toBeGreaterThan(499)
+    expect(run('spycam', wall).warning).toBeNull()
+    expect(distance(from, put({ x: 20, y: 250 }))).toBeCloseTo(200)
+  })
+})
+
+describe('Phoenix flash', () => {
+  it('bounces back off a wall and still pops', () => {
+    const c = run('curveball', next, 0, 0, [], { x: 470, y: 250 })
+    expect([c.flash, c.problem, c.bounces.length]).toEqual([true, null, 1])
+    expect(c.end!.x).toBeLessThan(470)
+    expect(c.line.every((q) => q.x <= 500)).toBe(true)
+  })
+
+  it('curves without a bounce when there is room', () => {
+    const c = run('curveball', { x: 350, y: 250 }, 1, 0, [], { x: 200, y: 250 })
+    expect(c.bounces).toEqual([])
+    expect(c.end!.y).toBeGreaterThan(270)
+  })
+})
+
 describe('walls', () => {
   it('throws bounce off a wall and land on the same side', () => {
     const c = run('snake-bite', next)

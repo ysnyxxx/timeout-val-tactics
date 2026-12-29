@@ -44,6 +44,19 @@ describe.each(maps.map((m) => [m.name, m] as const))('%s', (_, map) => {
     }
   })
 
+  it('shows an example only when the aim is all there is, close to that aim', () => {
+    for (const t of map.spots) {
+      for (const s of tacticSteps(map, ground, t, t.combos[0] ?? null)) {
+        if (s.example === null) continue
+        expect([s.ends, s.pathEnd, s.path], t.id).toEqual([[], null, null])
+        expect(noEndText(s), t.id).toContain('an example')
+        const { from, to } = s.example
+        const off = Math.atan2(to.y - from.y, to.x - from.x) - (s.aim!.deg * Math.PI) / 180
+        expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))), t.id).toBeLessThanOrEqual(Math.PI / 12 + 0.01)
+      }
+    }
+  })
+
   it('puts most smokes on the floor', () => {
     const ends = map.spots.flatMap((t) => t.combos.flatMap((c) => c.goals)).map((g) => toMap(map.geometry, g.at))
     if (ends.length > 0) expect(ends.filter((p) => onFloor(ground, p)).length / ends.length).toBeGreaterThan(0.8)
@@ -72,6 +85,12 @@ describe('steps', () => {
   it('say how often the teammate stands there, when it is not every time', () => {
     expect(run({ offset: 0, n: 20, stands: 9 }).map((s) => s.stands)).toEqual([null, 9])
     expect(run({ offset: 0, n: 20, stands: 20 }).map((s) => s.stands)).toEqual([null, null])
+  })
+
+  it('give a Cyber Cage an example to drag, and none without an aim', () => {
+    const cage = haven.spots.find((t) => t.ability === 'cyber-cage' && t.aim !== null)!
+    expect(tacticSteps(haven, reach, cage, null)[0]!.example).not.toBeNull()
+    expect(tacticSteps(haven, reach, { ...cage, aim: null }, null)[0]!.example).toBeNull()
   })
 
   it('have only the agent when no combo is open', () => {

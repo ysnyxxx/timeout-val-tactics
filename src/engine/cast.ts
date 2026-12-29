@@ -11,7 +11,7 @@ import type { ReachMap } from './reach.ts'
 import type { SkyPlace } from './sky.ts'
 import { popHeight, seenFromSky, skyAt } from './sky.ts'
 import {
-  angleTo, BOUNCES, bouncePath, distance, firstWall, onFloor, step, straightPath, throughWallPath, viewFrom,
+  angleTo, BOUNCES, bouncePath, distance, firstWall, onFloor, onOpenFloor, step, straightPath, throughWallPath, viewFrom,
   walkCached, walkPath,
 } from './reach.ts'
 
@@ -97,6 +97,29 @@ function cut(points: readonly Vec2[], length: number, map: ReachMap | null): Vec
   return kept
 }
 
+/**
+ * Along a curve, bouncing off the walls it meets. It pops on a timer, so a bounce
+ * only turns it. Guides agree on the bounce; that it goes straight on after it is
+ * our estimate.
+ */
+function curvePath(map: ReachMap, points: readonly Vec2[], length: number): { line: readonly Vec2[]; hit: readonly Vec2[] } {
+  const free = cut(points, length, null)
+  const line = [free[0]!]
+  let left = length
+  for (const next of free.slice(1)) {
+    const at = line.at(-1)!
+    const angle = angleTo(at, next)
+    const far = distance(at, next)
+    if ((firstWall(map, at, angle)?.d ?? Infinity) <= far) {
+      const after = straightPath(map, at, angle, left, Infinity)
+      return { line: [...line, ...after.points.slice(1)], hit: after.hits }
+    }
+    line.push(next)
+    left -= far
+  }
+  return { line, hit: [] }
+}
+
 /** Runs on, sliding along slanted walls, until a wall stops it. */
 function slidePath(map: ReachMap, from: Vec2, angle: number, length: number): Vec2[] {
   const points = [from]
@@ -137,6 +160,7 @@ export function proUse(spec: AbilityReach, from: Vec2, angle: number | null, met
 export const sizeOnly = (spec: AbilityReach, angle: number | null): boolean =>
   proUse(spec, { x: 0, y: 0 }, angle, 1) === null && spec.size >= 1 && spec.shape === undefined
 
+const ON_FLOOR = 'On the floor here. The VALORANT wiki says it needs a wall, so test this spot in a custom game.'
 const NO_FLOOR = 'There is no floor to land on there.'
 
 /** Four walls from the middle, each stopped by the first real wall. */
@@ -287,8 +311,8 @@ export function cast(
       const turn = use.choice === 0 ? -1 : 1
       const path = [from, step(from, angle, 4 * m)]
       for (let i = 1; i <= 8; i++) path.push(step(path.at(-1)!, angle + (turn * i * Math.PI) / 16, 0.62 * m))
-      const line = cut(path, spec.range * m, map)
-      return done(line, seen(line.at(-1)!), { flash: true })
+      const { line, hit } = curvePath(map, path, spec.range * m)
+      return done(line, seen(line.at(-1)!), { flash: true, bounces: hit })
     }
 
     case 'through': {
@@ -312,6 +336,9 @@ function onWall(
 ): Cast {
   const m = map.metre
   const angle = angleTo(from, to)
+  if (spec.floor && onOpenFloor(map, from, to)) {
+    return done([from, to], [{ look: 'area', pieces: [viewFrom(map, to, spec.size)] }], { warning: ON_FLOOR })
+  }
   const hit = firstWall(map, from, angle)
   if (hit === null || hit.d > spec.range * m) return done([from, to], [], { end: null, problem: 'No wall in reach.' })
   if (spec.choice === 'far-side') {

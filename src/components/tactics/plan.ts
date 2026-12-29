@@ -36,7 +36,8 @@ export function makePlanItem(map: ReachMap, id: string, agent: string, ability: 
   if (spec === undefined || !onFloor(map, from)) return null
   // Land a new throw in front of the wall; dragging it further makes it bounce.
   const wall = spec.mode === 'throw' ? (firstWall(map, from, angle)?.d ?? Infinity) - map.metre : Infinity
-  const far = Math.min((spec.flat ?? FIRST_THROW_M) * map.metre, wall)
+  // A camera starts on the wall. Dragging it closer puts it on the floor.
+  const far = spec.floor ? spec.range * map.metre : Math.min((spec.flat ?? FIRST_THROW_M) * map.metre, wall)
   const to = clampTarget(map, spec, from, { x: from.x + Math.cos(angle) * far, y: from.y + Math.sin(angle) * far })
   return { id, agent, ability, from, to, choice: 0, bend: 0 }
 }

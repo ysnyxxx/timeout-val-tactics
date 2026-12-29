@@ -125,6 +125,8 @@ interface TacticsMapProps {
   readonly onSkillHover: (key: string | null) => void
   /** What each player of the selected tactic does. */
   readonly steps: readonly TacticStep[]
+  /** An example of the selected tactic was dragged to the user's own spot. */
+  readonly onKeep: (item: PlanItem) => void
   readonly onSelect: (id: string | null) => void
   /** Spot being pointed at in the list. */
   readonly hoveredId: string | null
@@ -187,7 +189,7 @@ export function TacticsMap(props: TacticsMapProps) {
   const partner = props.steps.find((s) => !s.own)?.from ?? null
   // Once picked, a marker sits on its exact position instead of its nudged one.
   const origin = selected === null ? null : toMap(map.geometry, selected.pos)
-  const hasEnd = own !== undefined && own.ends.length > 0
+  const hasEnd = own !== undefined && (own.ends.length > 0 || own.example !== null)
   // With no usual end, only show how big the skill is, in front of the agent.
   const sample = useMemo(() => {
     if (selected === null || hasEnd || !sizeOnly(ABILITY_REACH[selected.ability]!, aimAngle(selected))) return null
@@ -461,7 +463,7 @@ export function TacticsMap(props: TacticsMapProps) {
             size={size} color={props.enemyColor} hovered={props.hoveredSkill} numbers={props.goalNumbers} team={props.goalTeam}
           />
 
-          <StepLayer steps={props.steps} matePoint={partnerPoint} reach={props.reach} places={props.places} size={size} />
+          <StepLayer steps={props.steps} matePoint={partnerPoint} reach={props.reach} places={props.places} size={size} toMapPoint={toMapPoint} onKeep={props.onKeep} />
           {sample !== null && <CastLayer map={props.reach} ability={sample.ability} use={sample} size={size} places={props.places} sample />}
           {active !== null && isSky(ABILITY_REACH[active.ability]!, active.choice) && <SkyLayer places={props.places} size={size} />}
           {props.marks.filter((mark) => mark.kind === 'line' || mark.kind === 'effect').map(markView)}

@@ -182,7 +182,7 @@ So TIMEOUT keeps three layers visually and conceptually separate:
 | Layer | What it is |
 | --- | --- |
 | **Where pros used a skill, and their aim** | Real recorded data. Where they threw from, and which way they faced. |
-| **Where it goes** | *Our estimate* from where they stood and looked. Always labelled so, and left out or drawn with a **?** when there is no fair basis. |
+| **Where it goes** | *Our estimate* from where they stood and looked. Always labelled so. With only the aim, a pro spot shows an example line marked **Exact spot not known**, which you can drag to your own spot. |
 | **Skills you place** | *Your* own plan, put on the map by hand. Never shown as match data. |
 
 This is enforced in code, not just documented: no `landingPosition` field exists

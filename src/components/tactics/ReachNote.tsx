@@ -17,12 +17,13 @@ const TRAVEL: Readonly<Record<ReachMode, string>> = {
   self: 'Goes off around the agent.',
   fixed: 'Always lands the same distance away, even through a wall.',
   bounce: 'Bounces off walls, then pops.',
-  curve: 'Curves left or right around a corner. Stops at a wall.',
+  curve: 'Curves left or right around a corner. Bounces off walls, then pops.',
   through: 'Goes through a wall and goes off on the other side.',
 }
 
 /** The travel line for skills that differ from the rest of their kind. */
 function travel(spec: AbilityReach): string {
+  if (spec.floor) return 'Goes on a wall or on the floor, in view. Close to a wall, it sticks to the wall.'
   if (spec.sticks) return 'Sticks to the first thing it hits.'
   if (spec.mode === 'fixed' && !spec.known) return 'Stays in the air in front of the agent.'
   if (spec.choice === 'far-side') return 'Sticks to a wall, or goes through it to the other side.'

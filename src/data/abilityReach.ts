@@ -94,6 +94,8 @@ export interface AbilityReach {
   readonly free?: boolean
   /** Pops as a flash, though it travels like another kind. */
   readonly flash?: boolean
+  /** A wall skill that can also go on the floor in view. */
+  readonly floor?: boolean
   /** A throw that sticks to the first thing it hits. */
   readonly sticks?: boolean
   /** What it does and for how many seconds. */
@@ -154,7 +156,8 @@ export const ABILITY_REACH: Readonly<Record<string, AbilityReach>> = {
   ruse: reach('map', 60, 4, true, { time: ['Lasts', 14] }),
   // Cypher
   'cyber-cage': thrown(1.3, 3.72, { time: ['Lasts', 7.25] }),
-  spycam: reach('wall', 20, 40, true, { shape: 'cone', rough: true }),
+  // The wiki says walls only. The floor was asked for by a player on the team, so the app warns about it.
+  spycam: reach('wall', 20, 40, true, { shape: 'cone', rough: true, floor: true }),
   trapwire: reach('wall', 20, 15, true, { shape: 'wire' }),
   'neural-theft': reach('sight', 18, 0, true),
   // Deadlock

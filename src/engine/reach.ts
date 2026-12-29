@@ -375,6 +375,7 @@ export function clampTarget(map: ReachMap, spec: AbilityReach, from: Vec2, to: V
     case 'beam':
       return least(spec.shortest === undefined ? 6 : (spec.start ?? 0) + spec.shortest)
     case 'wall':
+      if (spec.floor && onOpenFloor(map, from, step(from, angle, wanted))) return step(from, angle, wanted)
       return nearestWall(map, spec, from, angle) ?? least(Math.min(6, spec.range))
     case 'fixed': {
       for (let d = spec.range; d > 0; d -= 0.25) {
@@ -402,6 +403,15 @@ export function clampTarget(map: ReachMap, spec: AbilityReach, from: Vec2, to: V
       return best
     }
   }
+}
+
+/** This close to a wall, in metres, a skill snaps to the wall. */
+const SNAP_M = 1.5
+
+/** The place is in view and not at a wall, so a skill there is on the floor. */
+export function onOpenFloor(map: ReachMap, from: Vec2, to: Vec2): boolean {
+  const hit = firstWall(map, from, angleTo(from, to))
+  return (hit === null || hit.d - distance(from, to) > SNAP_M * map.metre) && onFloor(map, to)
 }
 
 /** The wall spot closest to the aimed direction, or null with no wall in range. */

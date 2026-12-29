@@ -1,12 +1,12 @@
 /**
  * Who does what in a pro spot: the agent, and the teammate of the combo that is
- * open. Ends are an ESTIMATE, as in `skillGoals.ts`. Skills whose end can't be
- * worked out say so in words and get no spot on the map.
+ * open. Ends are an ESTIMATE, as in `skillGoals.ts`. When only the aim is
+ * known, the step has an example to drag, marked as not known.
  */
 import { cast, proUse } from '../engine/cast.ts'
 import type { Use } from '../engine/cast.ts'
 import type { ReachMap } from '../engine/reach.ts'
-import { onFloor } from '../engine/reach.ts'
+import { angleTo, clampTarget, firstWall, nearestFloor, onFloor, step as move } from '../engine/reach.ts'
 import type { Vec2 } from '../types/tactics.ts'
 import { ABILITY_REACH } from './abilityReach.ts'
 import { placeAt } from './mapAreas.ts'
@@ -16,6 +16,8 @@ import { abilityFamily, abilityName, agentName, toMap } from './tactics.ts'
 
 /** A combo skill used less than this apart counts as the same moment, in seconds. */
 const TOGETHER_S = 0.5
+/** An example may turn this far from the aim to find its place. */
+const MOST_OFF = Math.PI / 12
 
 export interface TacticStep {
   /** The agent of the spot itself, not the teammate. */
@@ -35,6 +37,8 @@ export interface TacticStep {
   /** The path, for skills that fly straight on. */
   readonly path: Use | null
   readonly pathEnd: Vec2 | null
+  /** Only the aim is known. This is one way it could go, to look at and to drag. Never a landing spot from the data. */
+  readonly example: Use | null
   /** Seconds after the step before, 0 when both happen together or for the first. */
   readonly after: number
   /** What the agent does, in one sentence. */
@@ -53,10 +57,12 @@ export function tacticSteps(map: MapTactics, reach: ReachMap, t: Tactic, combo: 
     const use = from === null || goals.length > 0 ? null : proUse(spec, from, angle, reach.metre)
     const shown = use === null ? null : cast(reach, ability, spec, use)
     // A path that finds no place to go off here says nothing, so only the arrow is left.
-    const path = shown !== null && shown.end !== null ? use : null
+    const works = shown !== null && shown.end !== null ? use : null
+    const example = from === null || angle === null || goals.length > 0 || goalKind(ability) === 'path' ? null : exampleUse(reach, ability, from, angle)
+    const path = example === null ? works : null
     const pathEnd = goalKind(ability) === 'path' && shown !== null && shown.end !== null ? shown.line.at(-1)! : null
     const base = {
-      own, agent, ability, from, place, aim, of, path, pathEnd, after: 0,
+      own, agent, ability, from, place, aim, of, path, pathEnd, example, after: 0,
       stands: !own && from !== null && combo!.stands < of ? combo!.stands : null,
       ends: goals.map((g) => ({ at: toMap(map.geometry, g.at), place: g.place, n: g.n })),
     }
@@ -71,6 +77,24 @@ export function tacticSteps(map: MapTactics, reach: ReachMap, t: Tactic, combo: 
   return combo.offset < 0 && gap > 0 ? [mate, { ...mine, after: gap }] : [mine, { ...mate, after: gap }]
 }
 
+/** How far the example goes for skills that are not thrown, in metres. */
+const EXAMPLE_M = 14
+
+/** The skill used the way they aimed, at a flat throw's distance, or null when it can't work there. */
+function exampleUse(reach: ReachMap, ability: string, at: Vec2, angle: number): Use | null {
+  const spec = ABILITY_REACH[ability]!
+  const from = nearestFloor(reach, at, 3 * reach.metre)
+  if (from === null || spec.mode === 'self' || spec.mode === 'map') return null
+  const wall = spec.mode === 'throw' ? (firstWall(reach, from, angle)?.d ?? Infinity) - reach.metre : Infinity
+  const far = Math.max(reach.metre, Math.min((spec.flat ?? EXAMPLE_M) * reach.metre, wall))
+  const to = clampTarget(reach, spec, from, move(from, angle, spec.floor ? spec.range * reach.metre : far))
+  // The nearest wall can be to the side. Then it is not where they aimed.
+  const off = Math.abs(Math.atan2(Math.sin(angleTo(from, to) - angle), Math.cos(angleTo(from, to) - angle)))
+  if (off > MOST_OFF) return null
+  const use = { from, to, choice: 0, bend: 0 }
+  return cast(reach, ability, spec, use).end === null ? null : use
+}
+
 function sayStep(s: Omit<TacticStep, 'text'>, map: MapTactics, reach: ReachMap): string {
   const who = `${agentName(s.agent)}${s.place === null ? '' : ` stands at ${s.place} and`}`
   const skill = abilityName(s.ability)
@@ -83,13 +107,14 @@ function sayStep(s: Omit<TacticStep, 'text'>, map: MapTactics, reach: ReachMap):
     const to = placeAt(map.areas, map.geometry, s.pathEnd)
     return `${who} uses ${skill} ${to === s.place ? `inside ${to}` : `${onFloor(reach, s.pathEnd) ? 'to' : 'toward'} ${to}`}.`
   }
-  return `${who} uses ${skill}${s.aim !== null && s.from !== null && goalKind(s.ability) !== 'near' ? ' along the arrow' : ''}.`
+  return `${who} uses ${skill}${s.aim !== null && s.from !== null && goalKind(s.ability) !== 'near' ? s.example === null ? ' along the arrow' : ' along the line' : ''}.`
 }
 
 /** Why a step has no end on the map, or null when it has one. */
 export function noEndText(s: TacticStep): string | null {
   if (s.ends.length > 0 || s.pathEnd !== null) return null
   const kind = goalKind(s.ability)
+  if (s.example !== null) return 'The match data shows the aim, not where it lands. The line is an example. Drag the skill icon to your own spot.'
   if (kind === 'near') return null
   if (kind === 'screen') return 'It is placed on the map screen. The match data does not say where.'
   if (kind === 'spot') return 'No usual spot for it stands out in the match data.'
