@@ -99,7 +99,7 @@ Each phase of the round shows where that team stands (`scripts/build_proplay.py`
 roster, each of the five agents stands at the place where it is most, and its % is how often it is there while alive. Switch
 to **Cloud9 setup** to see our own. The map starts calm: it marks only the first habits in the list that have a place, counted over the whole round. **Show** opens a small panel that turns the pro spots, the places, the heatmap, the numbers, the borders and the hints
 on or off. **Legend** under the map explains the marks. Hints explain every number and marker you point at. Pointing at an enemy also shows the
-top 4 places where that agent is in that part of the round. The heatmap is red for the enemy and green for Cloud9. **Use a pro roster**
+top 4 places where that agent is in that part of the round. The heatmap is red for the enemy and green for Cloud9. **Load pro comp**
 lists what Cloud9 and other teams played on the map, by win rate, by date or by use. The drawing tools have seven
 colors for every tool, `Ctrl+Z`, and enemy smoke, fire, flash, stun, slow and wall marks. Those marks are the coach's own what-if, not
 match data.

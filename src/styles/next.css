@@ -30,8 +30,9 @@
 .next__swap > span { display: grid; gap: 5px; justify-items: start; }
 .next__swap strong { font-size: 13px; }
 .next__acts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-.next__go { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.next__go:hover:not(:disabled) { border-color: #fff; background: #6fd0fb; color: var(--accent-ink); }
+/* Bright under the habits too, until an open card brings its own. */
+.next__go, .tac-habits:not(:has(.next__go)) .tac-habits__acts > button:first-child { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.next__go:hover:not(:disabled), .tac-habits:not(:has(.next__go)) .tac-habits__acts > button:first-child:hover { border-color: #fff; background: #6fd0fb; color: var(--accent-ink); }
 .next-more { margin-bottom: 8px; }
 
 /* ---------- On the map ---------- */

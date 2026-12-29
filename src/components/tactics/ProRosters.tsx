@@ -27,8 +27,18 @@ interface ProRostersProps {
   readonly onRoster: (roster: readonly string[]) => void
 }
 
-/** Rosters that Cloud9 and other teams played on this map, to use as your own. */
-export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersProps) {
+/** Rosters that Cloud9 and other teams played on this map, to use as your own. Closed until asked for. */
+export function ProRosters(props: ProRostersProps) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="panel__section tac-pro-rosters">
+      <MoreButton open={open} onClick={() => setOpen(!open)}><GameIcon name="combo" size={13} /> {open ? 'Close pro comps' : `Load pro comp (${props.rosters.length})`}</MoreButton>
+      {open && <RosterList {...props} />}
+    </section>
+  )
+}
+
+function RosterList({ rosters, mapName, roster, onRoster }: ProRostersProps) {
   const [filter, setFilter] = useState<RosterFilter>(ALL_ROSTERS)
   const [all, setAll] = useState(false)
   const found = useMemo(() => filterRosters(rosters, filter), [rosters, filter])
@@ -43,8 +53,7 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
   const own = [...roster].sort().join()
 
   return (
-    <section className="panel__section tac-pro-rosters">
-      <h3 className="panel__title"><GameIcon name="combo" size={13} /> Use a pro roster</h3>
+    <>
       <div className="tac-chips" role="group" aria-label="Team type">
         {TAGS.map(([id, label]) => (
           <button key={id} aria-pressed={filter.tag === id} onClick={() => change({ tag: id, team: null })}><TeamTagIcon tag={id} /> {label}</button>
@@ -81,10 +90,10 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
             <li key={`${teamKey(r)}-${r.to}-${key}`}>
               <button
                 aria-pressed={key === own} onClick={() => onRoster(r.agents)}
-                aria-label={`Use ${r.name}: ${r.agents.map(agentName).join(', ')}`} title={r.agents.map(agentName).join(', ')}
+                aria-label={`Use ${r.name}: ${r.agents.map(agentName).join(', ')}`} title={`${r.name}: ${r.agents.map(agentName).join(', ')}`}
               >
                 <span className="tac-pro-rosters__team">
-                  <strong className="with-badge"><TeamBadge name={r.name} /> {r.name}</strong>
+                  <strong className="with-badge"><TeamBadge name={r.name} /> <span>{r.name}</span></strong>
                   <em className="team-tag" data-own={isCloud9(r) || undefined}>{isCloud9(r) ? 'Cloud9 team' : 'Other team'}</em>
                 </span>
                 <span className="tac-lineup__agents">{r.agents.map((id) => <AgentPortrait key={id} agent={id} size={32} />)}</span>
@@ -101,6 +110,6 @@ export function ProRosters({ rosters, mapName, roster, onRoster }: ProRostersPro
         <MoreButton open={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${found.length} rosters`}</MoreButton>
       )}
       <p className="tac-source">Rosters a team played 2 or more times on {mapName}. {WINS_HIDDEN} Data: GRID.</p>
-    </section>
+    </>
   )
 }

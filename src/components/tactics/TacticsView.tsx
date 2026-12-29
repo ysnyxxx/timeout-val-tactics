@@ -118,6 +118,8 @@ export function TacticsView({ side, onSide, start, cloud, guiding, shared, onClo
   const [mapId, setMapId] = useState(start?.mapId ?? saved?.mapId ?? 'haven')
   const [map, setMap] = useState<MapTactics | null>(null)
   const [failed, setFailed] = useState(false)
+  /** Goes up to load the same map again after it failed. */
+  const [tries, setTries] = useState(0)
   // Kept here so they survive a map change. Null until the first map suggests a team.
   const [roster, setRoster] = useState<readonly string[] | null>(start?.roster ?? saved?.roster ?? null)
   const [showPros, setShowPros] = useState(saved?.showPros ?? false)
@@ -153,27 +155,26 @@ export function TacticsView({ side, onSide, start, cloud, guiding, shared, onClo
     return () => {
       current = false
     }
-  }, [mapId])
+  }, [mapId, tries])
 
   const picker = (
     <section className="panel__section" data-guide="map">
-      <h3 className="panel__title">Map</h3>
-      <div className="tac-chips">
-        {TACTIC_MAPS.map((m) => (
-          <button
-            key={m.id}
-            aria-pressed={m.id === mapId}
-            disabled={m.load === null}
-            title={m.load === null ? 'Not enough matches yet' : m.current ? undefined : 'Not in ranked now'}
-            onClick={() => {
-              setFailed(false)
-              setMapId(m.id)
-            }}
-          >
-            {m.name}
-          </button>
-        ))}
-      </div>
+      <label className="tac-map">
+        <span className="panel__title">Map</span>
+        <select
+          value={mapId}
+          onChange={(event) => {
+            setFailed(false)
+            setMapId(event.target.value)
+          }}
+        >
+          {TACTIC_MAPS.map((m) => (
+            <option key={m.id} value={m.id} disabled={m.load === null}>
+              {m.name}{m.load === null ? ' (not enough matches yet)' : m.current ? '' : ' (not in ranked now)'}
+            </option>
+          ))}
+        </select>
+      </label>
       <SideSwitch title="Your side" side={side} onSide={onSide} />
     </section>
   )
@@ -183,7 +184,15 @@ export function TacticsView({ side, onSide, start, cloud, guiding, shared, onClo
       <div className="sandbox tac-view">
         <aside className="panel"><div className="panel__body">{picker}</div></aside>
         <section className="panel tac-wait">
-          {failed ? "Map didn't load. Click it again." : 'Loading map'}
+          {failed ? (
+            <span>
+              Map didn&apos;t load.{' '}
+              <button onClick={() => {
+                setFailed(false)
+                setTries((n) => n + 1)
+              }}>Try again</button>
+            </span>
+          ) : 'Loading map'}
         </section>
         <aside className="panel" />
       </div>

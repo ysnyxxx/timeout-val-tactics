@@ -7,6 +7,7 @@ import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import type { MapTactics, Phase } from '../../data/tactics.ts'
 import { abilitiesOf, abilityName, agentName, ROSTER_SIZE } from '../../data/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
+import { MoreButton } from '../common/MoreButton.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import { ProRosters } from './ProRosters.tsx'
@@ -93,6 +94,7 @@ function AgentHandle({ agent, pressed, onClick, onDrag, onDrop }: {
 export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onArm, phase, busy, onDrag, onDrop, carried, onCarry }: RosterPanelProps) {
   const agents = Object.keys(AGENT_SKILLS).sort()
   const full = roster.length >= ROSTER_SIZE
+  const [editing, setEditing] = useState(false)
   return (
     <>
       <section className="panel__section" data-guide="team">
@@ -136,11 +138,12 @@ export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onAr
         </p>
       </section>
 
-      <ProRosters rosters={map.proPlay.rosters} mapName={map.name} roster={roster} onRoster={onRoster} />
-
       <section className="panel__section">
-        <h3 className="panel__title">{full ? 'Agents (remove one to swap)' : 'Add an agent'}</h3>
-        <div className="tac-agents">
+        {full
+          ? <MoreButton open={editing} onClick={() => setEditing(!editing)}>{editing ? 'Close agents' : 'Edit agents'}</MoreButton>
+          : <h3 className="panel__title">Add an agent</h3>}
+        {full && editing && <p className="tac-dim">Click a picked agent to remove it, then add another.</p>}
+        {(!full || editing) && <div className="tac-agents">
           {agents.map((id) => {
             const picked = roster.includes(id)
             return (
@@ -156,8 +159,10 @@ export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onAr
               </button>
             )
           })}
-        </div>
+        </div>}
       </section>
+
+      <ProRosters rosters={map.proPlay.rosters} mapName={map.name} roster={roster} onRoster={onRoster} />
     </>
   )
 }

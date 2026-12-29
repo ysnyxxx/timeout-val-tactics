@@ -109,6 +109,17 @@
   color: var(--accent-ink);
   font-weight: 650;
 }
+/* The setup panel stays quiet, so the 60-second call is the one bright button. */
+.tac-view > aside:first-child :is(.tac-chips, .segmented, .tac-roster, .tac-agents) > button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--fg-0);
+}
+.tac-view > aside:first-child :is(.tac-chips, .tac-roster, .tac-agents) > button[aria-pressed='true'] { border-color: var(--accent); }
+.tac-view > aside:first-child .segmented > button[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--accent); }
+.tac-map { display: flex; align-items: center; gap: 10px; }
+.tac-map .panel__title { margin: 0; }
+.tac-map select { flex: 1; min-width: 0; font-weight: 650; }
+.tac-map + .side-switch { margin-top: 12px; }
 .tac-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
 .tac-toggle[aria-pressed='true'] {
   background: var(--tac-combo);
@@ -446,10 +457,15 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-pro-rosters__more > button { display: flex; align-items: center; justify-content: center; gap: 5px; }
 .tac-pro-rosters__more .team-select { grid-column: 1 / -1; padding: 0; }
 .tac-pro-rosters__more select { grid-column: 1 / -1; }
-.tac-pro-rosters ol { display: grid; gap: 6px; margin: 10px 0 6px; padding: 0; list-style: none; }
-.tac-pro-rosters li button { display: grid; gap: 6px; width: 100%; padding: 8px; text-align: left; font-size: 12px; }
+.tac-pro-rosters ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 10px 0 6px; padding: 0; list-style: none; }
+.tac-pro-rosters li button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; padding: 8px; text-align: left; font-size: 12px; }
 .tac-pro-rosters li button[aria-pressed='true'] { border-color: var(--tac-plan); background: var(--bg-3); }
 .tac-pro-rosters__team { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+/* The name gives way, so the tag stays whole on the same line. */
+.tac-pro-rosters__team:first-child { flex-wrap: nowrap; gap: 5px; }
+.tac-pro-rosters__team strong > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tac-pro-rosters__team .team-tag { flex: none; padding: 0 5px; font-size: 10px; }
+.tac-pro-rosters > .more + * { margin-top: 10px; }
 
 /* What each player does in a pro spot. The numbers match the map. */
 .tac-steps ol, .tac-says { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
