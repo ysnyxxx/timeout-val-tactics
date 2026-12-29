@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { Users, X } from 'lucide-react'
 
-import { AGENT_SKILLS } from '../../data/agentSkills.ts'
 import type { MapTactics, Phase } from '../../data/tactics.ts'
 import { abilitiesOf, abilityName, agentName, ROSTER_SIZE } from '../../data/tactics.ts'
 import { GameIcon } from '../common/GameIcons.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
+import { AgentPicker } from './AgentPicker.tsx'
 import { AgentPortrait } from './AgentPortrait.tsx'
 import { ProRosters } from './ProRosters.tsx'
 
@@ -91,8 +91,14 @@ function AgentHandle({ agent, pressed, onClick, onDrag, onDrop }: {
 }
 
 export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onArm, phase, busy, onDrag, onDrop, carried, onCarry }: RosterPanelProps) {
-  const agents = Object.keys(AGENT_SKILLS).sort()
-  const full = roster.length >= ROSTER_SIZE
+  const [picker, setPicker] = useState<'agents' | 'comps' | null>(null)
+  const agentsButton = useRef<HTMLButtonElement>(null)
+  const compsButton = useRef<HTMLButtonElement>(null)
+  /** The keyboard goes on from the button that opened it. */
+  const close = () => {
+    setPicker(null)
+    ;(picker === 'agents' ? agentsButton : compsButton).current?.focus({ preventScroll: true })
+  }
   return (
     <>
       <section className="panel__section" data-guide="team">
@@ -136,28 +142,16 @@ export function RosterPanel({ map, roster, onRoster, focus, onFocus, armed, onAr
         </p>
       </section>
 
-      <ProRosters rosters={map.proPlay.rosters} mapName={map.name} roster={roster} onRoster={onRoster} />
-
-      <section className="panel__section">
-        <h3 className="panel__title">{full ? 'Agents (remove one to swap)' : 'Add an agent'}</h3>
-        <div className="tac-agents">
-          {agents.map((id) => {
-            const picked = roster.includes(id)
-            return (
-              <button
-                key={id} aria-pressed={picked} disabled={full && !picked}
-                onClick={() => {
-                  onRoster(picked ? roster.filter((a) => a !== id) : [...roster, id])
-                  if (!picked) onCarry(id)
-                }}
-              >
-                <AgentPortrait agent={id} size={40} />
-                {agentName(id)}
-              </button>
-            )
-          })}
-        </div>
+      <section className="panel__section tac-pick-open">
+        <button ref={agentsButton} className="more" aria-haspopup="dialog" onClick={() => setPicker('agents')}>
+          <Users size={14} aria-hidden /> {roster.length >= ROSTER_SIZE ? 'Edit agents' : `Add agents (${roster.length}/${ROSTER_SIZE})`}
+        </button>
+        <button ref={compsButton} className="more" aria-haspopup="dialog" onClick={() => setPicker('comps')}>
+          <GameIcon name="combo" size={14} /> Load pro comp ({map.proPlay.rosters.length})
+        </button>
       </section>
+      {picker === 'agents' && <AgentPicker roster={roster} onRoster={onRoster} onAdd={onCarry} onClose={close} />}
+      {picker === 'comps' && <ProRosters rosters={map.proPlay.rosters} mapName={map.name} roster={roster} onRoster={onRoster} onClose={close} />}
     </>
   )
 }

@@ -21,7 +21,10 @@
 
 .round-bar { flex: none; padding: 9px 12px 8px; border-bottom: 1px solid var(--line); }
 .round-bar__line { display: grid; grid-template-columns: 1.1fr 1.15fr 1.9fr 1.1fr 1.5fr; gap: 2px; }
-.round-bar button, .round-bar button:hover { border: 0; background: var(--phase); }
+/* Calm until a phase is picked or scrolled to: only that one gets its full colour. */
+.round-bar button { border: 0; background: var(--bg-3); color: var(--fg-1); }
+.round-bar button:hover { background: var(--bg-3); color: var(--fg-0); }
+.round-bar button .game-icon { color: var(--phase); }
 .round-bar__line button {
   position: relative;
   display: flex;
@@ -31,17 +34,16 @@
   min-width: 0;
   padding: 6px 4px;
   border-radius: 0;
-  background: var(--phase);
-  color: #0b0f18;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.1;
 }
 .round-bar__line button:first-child { border-radius: 6px 0 0 6px; }
 .round-bar__line button:last-child { border-radius: 0 6px 6px 0; }
-.round-bar[data-picked='true'] button[aria-pressed='false'][data-near='false'] { opacity: 0.45; }
-.round-bar button[aria-pressed='true'],
-.round-bar button[data-near='true'] { outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-bar__line button[aria-pressed='true'],
+.round-bar__line button[data-near='true'] { background: var(--phase); color: #0b0f18; outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-bar__line button[aria-pressed='true'] .game-icon,
+.round-bar__line button[data-near='true'] .game-icon { color: inherit; }
 .round-bar__dots { position: relative; display: block; height: 9px; }
 .round-bar__dots i {
   position: absolute;
@@ -59,18 +61,20 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--phase);
-  color: #0b0f18;
   font-size: 12px;
   font-weight: 700;
 }
+.round-bar__any button[aria-pressed='true'],
+.round-bar__any button[data-near='true'] { border-color: var(--phase); background: color-mix(in srgb, var(--phase) 14%, transparent); color: var(--fg-0); }
+.round-bar__any button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .tac-svg { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* What the map shows: opens under its button, like the drawing tools. */
 .tac-layers__open { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-.tac-layers { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 4px; width: 196px; padding: 5px; background: rgb(10 14 20 / 94%); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.tac-layers { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 4px; width: 222px; padding: 5px; background: rgb(10 14 20 / 94%); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .tac-layers button { display: grid; grid-template-columns: 18px 1fr auto 22px; align-items: center; gap: 8px; padding: 7px 8px; font-size: 12px; text-align: left; color: var(--fg-1); }
 .tac-layers button[aria-checked='true'] { border-color: var(--accent); background: #10303f; color: var(--fg-0); }
 .tac-layers em { font-size: 11px; font-style: normal; font-weight: 600; }
@@ -105,13 +109,17 @@
   color: var(--accent-ink);
   font-weight: 650;
 }
-.tac-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
-.tac-toggle[aria-pressed='true'] {
-  background: var(--tac-combo);
-  border-color: var(--tac-combo);
-  color: #231b02;
-  font-weight: 650;
+/* The setup panel stays quiet, so the 60-second call is the one bright button. */
+:is(.tac-view > aside:first-of-type, .tac-pick) :is(.tac-chips, .segmented, .tac-roster, .tac-agents) > button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--fg-0);
 }
+:is(.tac-view > aside:first-of-type, .tac-pick) :is(.tac-chips, .tac-roster, .tac-agents) > button[aria-pressed='true'] { border-color: var(--accent); }
+.tac-view > aside:first-of-type .segmented > button[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--accent); }
+.tac-map { display: flex; align-items: center; gap: 10px; }
+.tac-map .panel__title { margin: 0; }
+.tac-map select { flex: 1; min-width: 0; font-weight: 650; }
+.tac-map + .side-switch { margin-top: 12px; }
 
 .tac-foot {
   position: absolute;
@@ -124,6 +132,18 @@
   font-size: 12px;
   pointer-events: none;
 }
+.tac-foot:empty { display: none; }
+.map-strip { flex: none; display: flex; align-items: center; gap: 12px; padding: 5px 10px; border-top: 1px solid var(--line); color: var(--fg-1); font-size: 12px; }
+.map-strip__chips { display: flex; flex: 1; flex-wrap: wrap; gap: 2px 14px; min-width: 0; }
+.map-strip__chips span { display: inline-flex; align-items: center; gap: 5px; }
+.map-strip > div:last-child { position: relative; flex: none; }
+.map-strip button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: 12px; }
+.map-strip__more { position: absolute; z-index: 3; right: 0; bottom: calc(100% + 9px); width: min(420px, calc(100vw - 48px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgb(10 14 20 / 96%); color: var(--fg-0); }
+.map-strip__more .tac-legend { flex-direction: column; gap: 7px; margin: 0; }
+.map-strip__more .tac-notice { padding-top: 7px; border-top: 1px solid var(--line); }
+.map-dot { width: 10px; height: 10px; border: 2px solid var(--tac-plan); border-radius: 50%; }
+.map-dot--them { border-color: var(--tac-enemy); }
+.map-dot--view { border: 0; border-radius: 3px; background: var(--map-sightline); opacity: 0.6; }
 .map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .map-key button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 12px; pointer-events: auto; }
 .tac-legend { display: flex; margin-top: 7px; flex-wrap: wrap; gap: 4px 14px; }
@@ -229,7 +249,7 @@
   .tac-view > .panel { min-height: auto; }
   .tac-view > section.panel { order: -1; height: min(calc(92vw + 90px), 72vh); overflow: hidden; }
   .tac-view > aside:last-child { order: 0; }
-  .tac-view > aside:first-child { order: -2; }
+  .tac-view > aside:first-of-type { order: -2; }
   .tac-agents { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
 
@@ -413,6 +433,7 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-view .canvas-toolbar { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 110px); }
 @media (max-width: 600px) {
   /* The map gets the full width, with its buttons above and its key below. */
+  .tac-view:not([data-wide]) .tac-wide { display: none; }
   .tac-view .canvas-wrap { padding-top: 54px; }
   .tac-view > section.panel { height: auto; }
   .tac-view .canvas-wrap { flex-direction: column; }
@@ -423,16 +444,31 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-rival .panel__section { margin: 0; padding: 0; border: 0; }
 .tac-rival details .panel__section { margin-top: 10px; }
 
-/* Pro rosters under the user's own team. */
-.tac-pro-rosters__more { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
-.tac-pro-rosters__more > * { min-width: 0; padding: 6px; font-size: 12px; }
-.tac-pro-rosters__more > button { display: flex; align-items: center; justify-content: center; gap: 5px; }
-.tac-pro-rosters__more .team-select { grid-column: 1 / -1; padding: 0; }
-.tac-pro-rosters__more select { grid-column: 1 / -1; }
-.tac-pro-rosters ol { display: grid; gap: 6px; margin: 10px 0 6px; padding: 0; list-style: none; }
-.tac-pro-rosters li button { display: grid; gap: 6px; width: 100%; padding: 8px; text-align: left; font-size: 12px; }
-.tac-pro-rosters li button[aria-pressed='true'] { border-color: var(--tac-plan); background: var(--bg-3); }
-.tac-pro-rosters__team { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+/* The team's two dialogs: pick agents, or load a pro comp. */
+.tac-pick-open { display: grid; gap: 6px; }
+.tac-pick-open .more { margin: 0; }
+.modal:has(.tac-pick--agents) { width: min(600px, 100%); }
+.modal:has(.tac-pick--comps) { width: min(780px, 100%); height: min(680px, 86vh); }
+.modal:has(.tac-pick) .modal__body { flex: 1; min-height: 0; }
+.modal:has(.tac-pick):focus-visible { outline: none; }
+.tac-pick { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.tac-pick--comps { flex: 1; }
+.tac-pick input[type='search'] { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-2); color: inherit; font: inherit; }
+.tac-pick__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tac-pick__bar .tac-chips { flex: 1 1 auto; }
+.tac-pick__bar select { padding: 5px 6px; font-size: 12px; }
+.tac-pick .tac-agents { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tac-pick__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tac-pick__list { flex: 1; min-height: 0; overflow-y: auto; }
+.tac-pick__list ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.tac-pick__list li button { display: grid; align-content: space-between; gap: 7px; width: 100%; height: 100%; padding: 9px 10px; text-align: left; font-size: 12px; }
+.tac-pick__list li button[aria-pressed='true'] { border-color: var(--tac-plan); background: color-mix(in srgb, var(--tac-plan) 14%, transparent); }
+.tac-pick__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tac-pick__row .team-tag { flex: none; }
+.tac-pick .tac-source { margin: 0; }
+@media (max-width: 600px) {
+  .tac-pick__list ul { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* What each player does in a pro spot. The numbers match the map. */
 .tac-steps ol, .tac-says { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

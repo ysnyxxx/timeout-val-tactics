@@ -32,9 +32,10 @@ export function InfoModal({ onClose }: { readonly onClose: () => void }) {
       <section>
         <h3 className="panel__title">Credits</h3>
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6 }}>
-          Map from{' '}
+          Maps drawn from{' '}
           <a href="https://github.com/SunkenInTime/icarus">Icarus</a>, Copyright 2026 Dara
-          Adedeji, Apache License 2.0. TIMEOUT isn&apos;t endorsed by Riot Games and
+          Adedeji, Apache License 2.0. Map designs and the agent, skill and gun
+          pictures belong to Riot Games. TIMEOUT isn&apos;t endorsed by Riot Games and
           doesn&apos;t reflect the views or opinions of Riot Games or anyone officially
           involved in producing or managing Riot Games properties. Riot Games and all
           associated properties are trademarks or registered trademarks of Riot Games, Inc.

@@ -106,6 +106,7 @@ export default function App() {
           onSide={setSide}
           start={shared === null ? tacticsStart : null}
           cloud={cloud}
+          guiding={guideStep !== null}
           shared={shared}
           onCloseShared={closeShared}
         />

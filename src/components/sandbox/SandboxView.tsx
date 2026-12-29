@@ -16,6 +16,7 @@ import { useViewport } from '../../hooks/useViewport.ts'
 import type { Side, Vec2 } from '../../types/tactics.ts'
 import { useBorders, useHints } from '../common/hint.ts'
 import { Fold } from '../common/Fold.tsx'
+import { MapCredit } from '../common/MapCredit.tsx'
 import { MapKey } from '../common/MapKey.tsx'
 import { Hints } from '../common/Hints.tsx'
 import { AgentMarkDetail } from '../tactics/AgentMarkDetail.tsx'
@@ -468,7 +469,7 @@ export function SandboxView({ sample, onOpenTactics }: SandboxViewProps) {
                   <span>Small cross: another death of this round. Click it</span>
                 </MapKey>
               )}
-              <p className="tac-notice">Art and maps belong to Riot Games. Riot Games does not endorse this app.</p>
+              <MapCredit />
             </div>
           </SandboxMap>
         </section>
