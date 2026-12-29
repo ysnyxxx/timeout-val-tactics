@@ -36,10 +36,6 @@
 
 /* ---------- On the map ---------- */
 .next-close { position: absolute; top: 11px; left: 92px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-color: var(--tac-plan); border-radius: 999px; background: var(--bg-1); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-.next-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; font-size: 12.5px; }
-.next-key i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; border: 3px solid var(--tac-plan); border-radius: 50%; vertical-align: -1px; }
-.next-key .next-key__them { border-color: var(--tac-enemy); }
-.next-key .next-key__view { border: 0; border-radius: 3px; background: var(--map-sightline); opacity: 0.6; }
 .plan-sight { fill: var(--map-sightline); fill-opacity: 0.32; stroke: var(--map-sightline); stroke-width: 2; pointer-events: none; }
 .plan-lost { fill: transparent; stroke: var(--map-sightline); stroke-opacity: 0.45; stroke-width: 1.5; stroke-dasharray: 7 6; pointer-events: none; }
 .plan-lost[data-on='true'] { fill: var(--map-sightline); fill-opacity: 0.5; stroke-opacity: 1; stroke-width: 3; }

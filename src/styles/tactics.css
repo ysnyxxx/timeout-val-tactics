@@ -40,10 +40,10 @@
 }
 .round-bar__line button:first-child { border-radius: 6px 0 0 6px; }
 .round-bar__line button:last-child { border-radius: 0 6px 6px 0; }
-.round-bar button[aria-pressed='true'],
-.round-bar button[data-near='true'] { background: var(--phase); color: #0b0f18; outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
-.round-bar button[aria-pressed='true'] .game-icon,
-.round-bar button[data-near='true'] .game-icon { color: inherit; }
+.round-bar__line button[aria-pressed='true'],
+.round-bar__line button[data-near='true'] { background: var(--phase); color: #0b0f18; outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.round-bar__line button[aria-pressed='true'] .game-icon,
+.round-bar__line button[data-near='true'] .game-icon { color: inherit; }
 .round-bar__dots { position: relative; display: block; height: 9px; }
 .round-bar__dots i {
   position: absolute;
@@ -61,11 +61,15 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
 }
+.round-bar__any button[aria-pressed='true'],
+.round-bar__any button[data-near='true'] { border-color: var(--phase); background: color-mix(in srgb, var(--phase) 14%, transparent); color: var(--fg-0); }
+.round-bar__any button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .tac-svg { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* What the map shows: opens under its button, like the drawing tools. */
@@ -124,6 +128,18 @@
   font-size: 12px;
   pointer-events: none;
 }
+.tac-foot:empty { display: none; }
+.map-strip { flex: none; display: flex; align-items: center; gap: 12px; padding: 5px 10px; border-top: 1px solid var(--line); color: var(--fg-1); font-size: 12px; }
+.map-strip__chips { display: flex; flex: 1; flex-wrap: wrap; gap: 2px 14px; min-width: 0; }
+.map-strip__chips span { display: inline-flex; align-items: center; gap: 5px; }
+.map-strip > div:last-child { position: relative; flex: none; }
+.map-strip button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; font-size: 12px; }
+.map-strip__more { position: absolute; z-index: 3; right: 0; bottom: calc(100% + 9px); width: min(420px, calc(100vw - 48px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgb(10 14 20 / 96%); color: var(--fg-0); }
+.map-strip__more .tac-legend { flex-direction: column; gap: 7px; margin: 0; }
+.map-strip__more .tac-notice { padding-top: 7px; border-top: 1px solid var(--line); }
+.map-dot { width: 10px; height: 10px; border: 2px solid var(--tac-plan); border-radius: 50%; }
+.map-dot--them { border-color: var(--tac-enemy); }
+.map-dot--view { border: 0; border-radius: 3px; background: var(--map-sightline); opacity: 0.6; }
 .map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .map-key button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 12px; pointer-events: auto; }
 .tac-legend { display: flex; margin-top: 7px; flex-wrap: wrap; gap: 4px 14px; }

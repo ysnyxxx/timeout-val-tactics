@@ -30,7 +30,8 @@ import { GoalCaption, GoalElsewhere, GoalKey } from '../scout/SkillGoals.tsx'
 import { TeamBadge } from '../common/TeamBadge.tsx'
 import { BORDERS_ABOUT, useBorders, useHints } from '../common/hint.ts'
 import { LOGOS_ABOUT, useLogos } from '../common/teamLogos.ts'
-import { MapKey } from '../common/MapKey.tsx'
+import { MapCredit } from '../common/MapCredit.tsx'
+import { MapStrip } from '../common/MapStrip.tsx'
 import { Hints } from '../common/Hints.tsx'
 import { SideSwitch } from '../common/SideSwitch.tsx'
 import { AbilityIcon } from './AbilityIcon.tsx'
@@ -370,6 +371,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   const spotGoals = useMemo(() => (hoveredSkill === null ? NO_ENEMIES : rival.everyGoal.filter((g) => g.spotKey === hoveredSkill).slice(0, 3)), [rival.everyGoal, hoveredSkill])
   const enemies = showEnemies && tab !== 'rosters' ? rival.pinsIn(enemyPhase) : NO_ENEMIES
   const skillsShown = rival.data !== null && tab !== 'rosters'
+  const spots = skillsShown && step === null && choice.numbers ? (calm ? rival.habitPins : rival.pins) : NO_ENEMIES
   const rivalColor = rival.mine ? 'var(--tac-plan)' : 'var(--tac-enemy)'
   const guide = phase === null || agent === null ? null : phaseGuide(map, agent, side, phase)
   const planItem = plan.find((item) => item.id === planId) ?? null
@@ -657,7 +659,7 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
           hints={hints}
           enemyColor={rivalColor}
           heat={skillsShown && choice.heat ? rival.cells : NO_ENEMIES}
-          skillSpots={skillsShown && step === null && choice.numbers ? (calm ? rival.habitPins : rival.pins) : NO_ENEMIES}
+          skillSpots={spots}
           goals={skillsShown && step === null && choice.ends ? (rival.isPicked ? rival.goals : spotGoals) : NO_ENEMIES}
           goalPlayers={rival.data?.players ?? NO_ENEMIES}
           goalNumbers={choice.numbers}
@@ -710,74 +712,12 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
           )}
           <div className="tac-foot">
             {steps.length > 1 && <StepCaption steps={steps} />}
-            {step !== null && (
-              <p className="next-key">
-                <span><i className="next-key__them" /> Them</span> <span><i className="next-key__us" /> Us</span>
-                {step.op !== null && <span><i className="next-key__view" /> What the sniper sees</span>}
-                <span className="tac-dim">Numbers match the steps</span>
-              </p>
-            )}
             {steps.length < 2 && step === null && skillsShown && !isGun(rival.filter.show) && (
               <>
                 {choice.ends && <GoalElsewhere rival={rival} onWindow={pickWindow} />}
                 <GoalCaption rival={rival} map={map} reach={reach} />
               </>
             )}
-            <MapKey
-              now={step === null && enemies.length > 0 && <span className="tac-dim">{rival.team?.name ?? 'Enemies'}: {phaseLabel(enemyPhase, side).toLowerCase()}, {fromText(rival.roundsIn(enemyPhase))}</span>}
-            >
-              {showPros && tab !== 'enemies' && (
-                <>
-                  <span>
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-                      <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-solo)" strokeWidth="2.4" />
-                    </svg>
-                    One agent
-                  </span>
-                  <span>
-                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-                      <circle cx="15" cy="9" r="7" fill="none" stroke="var(--tac-combo)" strokeWidth="2.2" />
-                      <circle cx="9" cy="14" r="8" fill="var(--bp-bg)" stroke="var(--tac-combo)" strokeWidth="2.4" />
-                    </svg>
-                    Teammate combo
-                  </span>
-                </>
-              )}
-              <span>
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-                  <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-plan)" strokeWidth="2.4" />
-                </svg>
-                My plan
-              </span>
-              {(enemies.length > 0 || marks.some((m) => m.kind === 'enemy')) && (
-                <span className={rival.mine ? 'tac-mine' : undefined}>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-                    <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-enemy)" strokeWidth="2.4" />
-                  </svg>
-                  {enemies.length === 0 ? 'Enemy' : `${rival.team?.name ?? 'Enemy'}, and how often ${rival.roster === null ? 'one' : 'each agent'} is there`}
-                </span>
-              )}
-              {skillsShown && (choice.heat || choice.numbers) && (
-                <span className="tac-heat-key">
-                  <TeamBadge name={rival.team!.name} size={20} />
-                  <GameIcon name={rival.mine ? 'combo' : 'clutch'} size={14} />
-                  Where {rival.mine ? 'your team' : 'enemies'} {isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'} ({rival.team!.name}, {calm && choice.numbers ? `whole round${choice.heat ? `; heatmap: ${phaseLabel(enemyPhase, side).toLowerCase()}` : ''}` : rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}):
-                  {choice.heat && <HeatLegend color={rival.mine ? 'own' : 'enemy'} />}
-                  {choice.numbers && <span>5/9 = there in 5 of 9 rounds</span>}
-                </span>
-              )}
-              {skillsShown && choice.ends && rival.goals.length > 0 && (
-                <GoalKey goal={rival.goals[0]!} color={rivalColor}>Agent = where they stand. Skill icon = where it goes, our estimate</GoalKey>
-              )}
-              {showPros && tab !== 'enemies' && (
-                <span className="tac-dim">
-                  1:12 = round time · +12 s = after plant · Pre = before round
-                </span>
-              )}
-            </MapKey>
-            <p className="tac-notice">
-              Art and maps belong to Riot Games. Riot Games does not endorse this app.
-            </p>
           </div>
           <div className="canvas-toolbar">
             <LayerMenu
@@ -831,6 +771,76 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
             </button>
           </div>
         </TacticsMap>
+        {/* Under the map, not over it, so it never covers a place. */}
+        <MapStrip
+          chips={step !== null ? (
+            <>
+              <span><i className="map-dot map-dot--them" /> Them</span>
+              <span><i className="map-dot" /> Us</span>
+              {step.op !== null && <span><i className="map-dot map-dot--view" /> What the sniper sees</span>}
+              <span>Numbers match the steps</span>
+            </>
+          ) : (
+            <>
+              <span><i className="map-dot" /> My plan</span>
+              {(enemies.length > 0 || spots.length > 0 || marks.some((m) => m.kind === 'enemy')) && (
+                <span className={rival.mine ? 'tac-mine' : undefined}><i className="map-dot map-dot--them" /> {rival.mine ? 'Cloud9 spot' : 'Enemy spot'}</span>
+              )}
+              {spots.length > 0 && <span>5/9 = 5 of 9 rounds</span>}
+              {enemies.length > 0 && <span>{rival.team?.name ?? 'Enemies'}: {phaseLabel(enemyPhase, side).toLowerCase()}, {fromText(rival.roundsIn(enemyPhase))}</span>}
+            </>
+          )}
+        >
+          {showPros && tab !== 'enemies' && (
+            <>
+              <span>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+                  <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-solo)" strokeWidth="2.4" />
+                </svg>
+                One agent
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+                  <circle cx="15" cy="9" r="7" fill="none" stroke="var(--tac-combo)" strokeWidth="2.2" />
+                  <circle cx="9" cy="14" r="8" fill="var(--bp-bg)" stroke="var(--tac-combo)" strokeWidth="2.4" />
+                </svg>
+                Teammate combo
+              </span>
+            </>
+          )}
+          <span>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+              <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-plan)" strokeWidth="2.4" />
+            </svg>
+            My plan
+          </span>
+          {(enemies.length > 0 || marks.some((m) => m.kind === 'enemy')) && (
+            <span className={rival.mine ? 'tac-mine' : undefined}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+                <circle cx="12" cy="12" r="8" fill="none" stroke="var(--tac-enemy)" strokeWidth="2.4" />
+              </svg>
+              {enemies.length === 0 ? 'Enemy' : `${rival.team?.name ?? 'Enemy'}, and how often ${rival.roster === null ? 'one' : 'each agent'} is there`}
+            </span>
+          )}
+          {skillsShown && (choice.heat || choice.numbers) && (
+            <span className="tac-heat-key">
+              <TeamBadge name={rival.team!.name} size={20} />
+              <GameIcon name={rival.mine ? 'combo' : 'clutch'} size={14} />
+              Where {rival.mine ? 'your team' : 'enemies'} {isGun(rival.filter.show) ? `held the ${gunName(rival.filter.show)}` : 'used skills'} ({rival.team!.name}, {calm && choice.numbers ? `whole round${choice.heat ? `; heatmap: ${phaseLabel(enemyPhase, side).toLowerCase()}` : ''}` : rival.window === null ? 'whole round' : WINDOWS[rival.window]!.toLowerCase()}):
+              {choice.heat && <HeatLegend color={rival.mine ? 'own' : 'enemy'} />}
+              {choice.numbers && <span>5/9 = there in 5 of 9 rounds</span>}
+            </span>
+          )}
+          {skillsShown && choice.ends && rival.goals.length > 0 && (
+            <GoalKey goal={rival.goals[0]!} color={rivalColor}>Agent = where they stand. Skill icon = where it goes, our estimate</GoalKey>
+          )}
+          {showPros && tab !== 'enemies' && (
+            <span className="tac-dim">
+              1:12 = round time · +12 s = after plant · Pre = before round
+            </span>
+          )}
+          <MapCredit />
+        </MapStrip>
       </section>
 
       <aside className="panel" data-guide="lists">
