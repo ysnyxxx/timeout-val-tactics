@@ -36,6 +36,7 @@ This is my list for TIMEOUT. What we do next is in [plan.md](./plan.md).
 | KAY/O flash bounces off walls. Drag it up to about 25 m. | ✅ Built |
 | KAY/O can throw the flash into the sky, but not under a roof. | ✅ Built. Spots with a ? are not sure, so test them in the game. |
 | Breach flash goes through the wall to the other side. | ✅ Built |
+| Neon's walls run over boxes to the back of the site. Only a real wall, black on the map, stops them. | ✅ Built. In the game you must aim over the box. |
 | Phoenix flash bounces off walls. | ✅ Built. Straight on after the bounce is our estimate. |
 | Cypher's camera can go on the floor too, not only on a wall. | ✅ Built. The VALORANT wiki says walls only, so the app asks to test a floor spot in the game. |
 | Recommended skills with only an aim look like placed ones: agent, line, skill icon in its circle. | ✅ Built. Marked "Exact spot not known", and you can drag the icon. |

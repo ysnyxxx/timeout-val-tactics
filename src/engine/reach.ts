@@ -159,6 +159,22 @@ export function firstWall(map: ReachMap, from: Vec2, angle: number): { readonly 
   return best
 }
 
+/**
+ * Straight on over boxes, to the first real wall or the end of `length`. A full-height
+ * line with floor on both sides is a box on the map; a real wall has no floor behind it.
+ */
+export function overBoxes(map: ReachMap, from: Vec2, angle: number, length: number): Vec2 {
+  const dir = { x: Math.cos(angle), y: Math.sin(angle) }
+  const side = 0.2 * map.metre
+  let far = length
+  for (const wall of map.walls) {
+    const d = raySegmentIntersect(from, dir, wall)
+    if (d === null || d <= 0.01 || d >= far) continue
+    if (!onFloor(map, step(from, angle, d - side)) || !onFloor(map, step(from, angle, d + side))) far = d
+  }
+  return step(from, angle, far)
+}
+
 /** Everything in view of a point, as a polygon. A `half` angle gives a cone around `facing`. */
 export function viewFrom(map: ReachMap, from: Vec2, metres: number, facing = 0, half = Math.PI): readonly Vec2[] {
   const range = metres * map.metre

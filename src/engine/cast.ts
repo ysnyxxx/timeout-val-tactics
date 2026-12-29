@@ -11,7 +11,7 @@ import type { ReachMap } from './reach.ts'
 import type { SkyPlace } from './sky.ts'
 import { popHeight, seenFromSky, skyAt } from './sky.ts'
 import {
-  angleTo, BOUNCES, bouncePath, distance, firstWall, onFloor, onOpenFloor, step, straightPath, throughWallPath, viewFrom,
+  angleTo, BOUNCES, bouncePath, distance, firstWall, onFloor, onOpenFloor, overBoxes, step, straightPath, throughWallPath, viewFrom,
   walkCached, walkPath,
 } from './reach.ts'
 
@@ -269,12 +269,13 @@ export function cast(
     }
 
     case 'lane': {
-      const { points } = straightPath(map, from, angle, spec.range * m, 0)
+      // The walls go through a box when the throw passes over it, so only a real wall stops them.
+      const end = overBoxes(map, from, angle, spec.range * m)
       const back = step(from, angle, -1.5 * m)
       const wall = (turn: number): Zone => ({
-        look: 'wall', pieces: [[step(back, angle + turn, spec.size * m), step(points.at(-1)!, angle + turn, spec.size * m)]],
+        look: 'wall', pieces: [[step(back, angle + turn, spec.size * m), step(end, angle + turn, spec.size * m)]],
       })
-      return done(points, [wall(-Math.PI / 2), wall(Math.PI / 2)])
+      return done([from, end], [wall(-Math.PI / 2), wall(Math.PI / 2)])
     }
 
     case 'steer': {

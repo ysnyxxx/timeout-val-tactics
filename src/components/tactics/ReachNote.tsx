@@ -9,7 +9,7 @@ const TRAVEL: Readonly<Record<ReachMode, string>> = {
   throw: 'Bounces off walls and lands on the floor.',
   bolt: 'Flies straight and sticks to the first wall.',
   beam: 'Goes through walls.',
-  lane: 'Stops at the first wall.',
+  lane: 'Aim over a box and the walls go through it. A real wall, black on the map, stops them.',
   steer: 'You can bend it. Walls stop it.',
   walk: 'Goes around corners.',
   run: 'Runs straight and bounces off walls.',

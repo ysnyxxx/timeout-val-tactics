@@ -80,6 +80,16 @@ describe('walls', () => {
     expect(Math.max(...xs(run('fast-lane', next)))).toBeLessThanOrEqual(500)
   })
 
+  it('Neon walls go over a box, to the wall behind it or 45 m', () => {
+    const crate = [[300, 200, 340, 200, 3], [340, 200, 340, 300, 3], [340, 300, 300, 300, 3], [300, 300, 300, 200, 3]]
+    const site = reachMap({ ...rooms, walls: [...rooms.walls, ...crate] })
+    const lane = (x: number, to: number) =>
+      cast(site, 'fast-lane', ABILITY_REACH['fast-lane']!, { from: { x, y: 250 }, to: { x: to, y: 250 }, choice: 0, bend: 0 }).end!.x
+    expect(lane(100, 200)).toBeCloseTo(500)
+    expect(lane(400, 200)).toBeCloseTo(0)
+    expect(lane(20, 100)).toBeCloseTo(470)
+  })
+
   it('stops an area that needs a clear view, but not one that goes through', () => {
     const near = { x: 480, y: 250 }
     expect(Math.max(...xs(run('seize', near)))).toBeLessThanOrEqual(500.01)
