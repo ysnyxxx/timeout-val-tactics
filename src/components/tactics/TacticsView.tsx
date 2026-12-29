@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Crosshair, ArrowLeft, Flame, Hash, Maximize2, MessageCircleQuestion, Minimize2, Minus, Plus, RotateCcw, Shield, SquareDashed, Trash2, X } from 'lucide-react'
+import { Crosshair, ArrowLeft, Flame, Hash, Link2, Maximize2, MessageCircleQuestion, Minimize2, Minus, Plus, RotateCcw, Shield, SquareDashed, Trash2, X } from 'lucide-react'
 
 import type { MapTactics, Phase, Tactic, TacticSite } from '../../data/tactics.ts'
 import {
@@ -536,6 +536,8 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
   })
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      // Keys belong to an open dialog: Backspace in its search must not delete a mark.
+      if (document.querySelector('[aria-modal="true"]') !== null) return
       onKey(event)
       if (event.key === 'Escape') {
         setSelectedId(null)
@@ -633,14 +635,6 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
               </div>
             </section>
           )}
-
-          {showPros && (
-            <section className="panel__section">
-              <button className="tac-toggle" aria-pressed={combosOnly} onClick={() => setCombosOnly((v) => !v)}>
-                <GameIcon name="combo" size={16} /> Combos only
-              </button>
-            </section>
-          )}
         </div>
       </aside>
 
@@ -736,10 +730,19 @@ function LoadedTactics({ map, side, onSide, picker, roster, onRoster, board, onB
                   about: 'Where pros use each skill of your team, and when.',
                   onChange: (on) => {
                     onShowPros(on)
+                    if (!on) setCombosOnly(false)
                     if (on && tab === 'enemies') pickTab('timeline')
                     if (selected !== null) select(null)
                   },
                 },
+                ...(showPros ? [{
+                  name: 'Team combos only', icon: <Link2 size={16} />, on: combosOnly,
+                  about: `Only show pro spots paired with another agent in your team.${tab === 'enemies' ? ' Pro spots show on the Timeline tab, so this opens it.' : ''}`,
+                  onChange: (on: boolean) => {
+                    setCombosOnly(on)
+                    if (tab === 'enemies') pickTab('timeline')
+                  },
+                }] : []),
                 {
                   name: rival.mine ? 'Cloud9' : 'Enemies', icon: <GameIcon name="clutch" size={16} />, on: showEnemies, onChange: onShowEnemies,
                   about: rival.roster === null
