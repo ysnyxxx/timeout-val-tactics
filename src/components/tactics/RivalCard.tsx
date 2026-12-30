@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Printer, Timer, X } from 'lucide-react'
+import { Printer, Presentation, X } from 'lucide-react'
 
 import type { ScoutFilter, ScoutTeam } from '../../data/scout.ts'
 import { gunName, gunReport, isGun } from '../../data/scout.ts'
@@ -120,7 +120,7 @@ export function RivalCard({ rival, map, mapName, reach, onChoice, hovered, onHov
             )}
             {next.plans.length > 0 && (
               <div className="tac-habits__acts" data-guide="call">
-                <button onClick={onCall}><Timer size={15} /> 60-second call</button>
+                <button onClick={onCall}><Presentation size={15} /> Show plan</button>
                 <button onClick={onPrint}><Printer size={15} /> Match plan</button>
               </div>
             )}

@@ -337,6 +337,21 @@ export function routeNames(plan: CounterPlan): Readonly<Record<Route, string>> |
   return plan.other === null ? null : { through: `Break it, hit ${letter(plan.near)}`, around: `Leave it, hit ${letter(plan.other)}` }
 }
 
+/** Which step of the call happens at each mark on the map, so both can show the same number. Null when no step is there. */
+export function stepNumbers(plan: CounterPlan): { readonly smoke: number | null; readonly tools: readonly number[]; readonly habit: number | null; readonly goal: number | null } {
+  if (plan.kind === 'site') return { smoke: null, tools: [], habit: null, goal: 1 }
+  if (plan.route === 'around') return { smoke: null, tools: [], habit: 1, goal: plan.side === 'attack' ? 3 : 2 }
+  const smoke = plan.smoke === null ? 0 : 1
+  const tools = shownTools(plan).map((_, i) => smoke + i + 1)
+  const before = smoke + tools.length
+  return { smoke: smoke === 0 ? null : 1, tools, habit: before === 0 ? 1 : null, goal: Math.max(before, 1) + 1 }
+}
+
+/** The skills with a step of their own. With a smoke there is time for one more. */
+export function shownTools(plan: CounterPlan): readonly PlanTool[] {
+  return plan.route === 'around' ? [] : plan.tools.slice(0, plan.smoke === null ? 2 : 1)
+}
+
 export function planCall(plan: CounterPlan): Call {
   if (plan.kind === 'site') {
     const site = letter(plan.near)

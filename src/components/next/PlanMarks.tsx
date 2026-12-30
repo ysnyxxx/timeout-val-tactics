@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { CounterPlan } from '../../data/counter.ts'
+import { shownTools, stepNumbers } from '../../data/counter.ts'
 import type { MapTactics } from '../../data/tactics.ts'
 import { computePlanarSightline } from '../../engine/raycast.ts'
 import { makeSmoke, sightWalls } from '../../engine/mapSight.ts'
@@ -8,7 +9,7 @@ import type { Vec2 } from '../../types/tactics.ts'
 import { AgentDisc } from '../tactics/AgentPortrait.tsx'
 import { AbilityBadge } from '../tactics/AbilityIcon.tsx'
 import type { PlanBox } from './planBox.ts'
-import { GOAL_FONT, goalLabel, goalOf } from './planBox.ts'
+import { GOAL_FONT, goalLabel, goalOf, PLACE_FONT, placeNames, toolPoints } from './planBox.ts'
 
 const RED = 'var(--tac-enemy)'
 const OURS = 'var(--tac-plan)'
@@ -38,13 +39,9 @@ export function PlanMarks({ plan, map, k = 1, box, grown = 1, compare = false, s
     operator: plan.op, walls: sightWalls(map.geometry),
     smokes: smoke === null || grown <= 0 ? [] : [makeSmoke(plan.op, smoke.center, smoke.radius * grown)],
   })
-  const tools = through ? (plan.smoke === null ? plan.tools : plan.tools.slice(0, 1)) : []
-  const number = (at: Vec2, n: number) => (
-    <g transform={`translate(${at.x} ${at.y}) scale(${k})`}>
-      <circle r="11" fill="#fff" stroke="#0b0f18" strokeWidth="2" />
-      <text y="5" textAnchor="middle" fontSize="14" fontWeight="800" fill="#0b0f18">{n}</text>
-    </g>
-  )
+  const tools = shownTools(plan)
+  const toolsAt = toolPoints(plan, k, box)
+  const steps = stepNumbers(plan)
   return (
     <g className="plan-marks">
       {goal !== null && label !== null && (
@@ -53,6 +50,7 @@ export function PlanMarks({ plan, map, k = 1, box, grown = 1, compare = false, s
           <text x={label.x} y={label.y} textAnchor={label.anchor} fontSize={GOAL_FONT} fontWeight="850" fill={OURS} stroke="var(--bp-bg)" strokeWidth="5" paintOrder="stroke">
             {label.text}
           </text>
+          {steps.goal !== null && <StepNumber x={label.badge.x} y={label.badge.y} n={steps.goal} />}
         </g>
       )}
       {sight !== null && (
@@ -64,11 +62,17 @@ export function PlanMarks({ plan, map, k = 1, box, grown = 1, compare = false, s
       {tools.map((tool, i) => (
         <g key={tool.tacticId}>
           <line className="plan-throw" x1={tool.from.x} y1={tool.from.y} x2={plan.at.x} y2={plan.at.y} strokeWidth={4 * k} strokeDasharray={`${12 * k} ${9 * k}`} />
-          <g transform={`translate(${tool.from.x} ${tool.from.y}) scale(${k})`}>
+          {toolsAt[i] !== tool.from && (
+            <>
+              <line x1={tool.from.x} y1={tool.from.y} x2={toolsAt[i]!.x} y2={toolsAt[i]!.y} stroke={OURS} strokeWidth={2 * k} />
+              <circle cx={tool.from.x} cy={tool.from.y} r={5 * k} fill={OURS} />
+            </>
+          )}
+          <g transform={`translate(${toolsAt[i]!.x} ${toolsAt[i]!.y}) scale(${k})`}>
             <AgentDisc agent={tool.agent} x={0} y={0} r={19} ring={OURS} />
             <AbilityBadge ability={tool.ability} x={17} y={-13} color={OURS} />
+            <StepNumber x={-19} y={16} n={steps.tools[i]!} />
           </g>
-          {number({ x: tool.from.x - 19 * k, y: tool.from.y + 16 * k }, i + (plan.smoke === null ? 1 : 2))}
         </g>
       ))}
       {smoke !== null && grown > 0 && smokeHandle(
@@ -80,7 +84,7 @@ export function PlanMarks({ plan, map, k = 1, box, grown = 1, compare = false, s
           {grown < 1 && (
             <circle cx={smoke.center.x} cy={smoke.center.y} r={smoke.radius * (3.2 - 2.2 * grown)} fill="none" stroke="#fff" strokeWidth={2 * k} opacity={grown} />
           )}
-          {number(smoke.center, 1)}
+          <g transform={`translate(${smoke.center.x} ${smoke.center.y}) scale(${k})`}><StepNumber x={0} y={0} n={1} /></g>
         </g>,
       )}
       <g transform={`translate(${plan.at.x} ${plan.at.y}) scale(${k})`}>
@@ -93,7 +97,26 @@ export function PlanMarks({ plan, map, k = 1, box, grown = 1, compare = false, s
           </text>
         )}
         {!through && <path d="M-26 -26L26 26M26 -26L-26 26" stroke={RED} strokeWidth="7" strokeLinecap="round" />}
+        {steps.habit !== null && <StepNumber x={-19} y={16} n={steps.habit} />}
       </g>
+      {/* On the big map the place names have their own switch. */}
+      {box !== undefined && placeNames(plan, map, k, box).map((p) => (
+        <text
+          key={p.text} x={p.at.x} y={p.at.y} textAnchor="middle" fontSize={PLACE_FONT * k} fontWeight="700"
+          fill={p.ours ? OURS : RED} stroke="var(--bp-bg)" strokeWidth={5 * k} paintOrder="stroke"
+        >
+          {p.text}
+        </text>
+      ))}
+    </g>
+  )
+}
+
+function StepNumber({ x, y, n }: { readonly x: number; readonly y: number; readonly n: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <circle r="11" fill="#fff" stroke="#0b0f18" strokeWidth="2" />
+      <text y="5" textAnchor="middle" fontSize="14" fontWeight="800" fill="#0b0f18">{n}</text>
     </g>
   )
 }

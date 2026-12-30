@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { goalLabel, goalObstacles, goalOf, planBox } from '../../components/next/planBox.ts'
+import { goalLabel, goalObstacles, goalOf, placeNames, planBox, toolPoints } from '../../components/next/planBox.ts'
 import { blockedPct, makeSmoke } from '../../engine/mapSight.ts'
 import { onFloor, reachMap } from '../../engine/reach.ts'
 import type { CounterPlan } from '../counter.ts'
-import { buildCounter, ourAgents, ourFive, ourTeamId, planCall, planText, routeNames, swapFor, topPlans, withSight } from '../counter.ts'
+import { buildCounter, ourAgents, ourFive, ourTeamId, planCall, planText, routeNames, stepNumbers, swapFor, topPlans, withSight } from '../counter.ts'
 import { insights, isOwnTeam, loadScout, SCOUT_TEAMS, sliceOf } from '../scout.ts'
 import type { MapTactics } from '../tactics.ts'
 import { TACTIC_MAPS } from '../tactics.ts'
@@ -150,8 +150,8 @@ describe('moving the smoke', () => {
 })
 
 describe('the words on the goal ring', () => {
-  // The sizes of the marks in the 60-second call and on the match plan.
-  const pictures = plans.flatMap((plan) => (['through', 'around'] as const).flatMap((route) => [1.25, 1.7].flatMap((zoom) => {
+  // The sizes of the marks in Show plan and on the match plan.
+  const pictures = plans.flatMap((plan) => (['through', 'around'] as const).flatMap((route) => [1.8, 1.7].flatMap((zoom) => {
     const p = { ...plan, route: routeNames(plan) === null ? 'through' as const : route }
     const map = maps.get(p.mapId)!
     const goal = goalOf(p, map)
@@ -169,12 +169,51 @@ describe('the words on the goal ring', () => {
   })
 
   it('stay clear of the enemy, our skills and the smoke', () => {
-    const hit = pictures.filter(({ p, goal, k, label: { box: r } }) => goalObstacles(p, goal.at, k)
+    const hit = pictures.filter(({ p, goal, box, k, label: { box: r } }) => goalObstacles(p, goal.at, k, box)
       .some((m) => r.right > m.left && r.left < m.right && r.bottom > m.top && r.top < m.bottom))
     expect(hit.map((h) => h.name)).toEqual([])
   })
 
   it('stay on the side away from the habit on a map that can move', () => {
     for (const { p, goal, k } of pictures) expect(goalLabel(p, goal, k).anchor).toBe(p.at.x > goal.at.x ? 'end' : 'start')
+  })
+
+  it('has the number of the step that names the site', () => {
+    for (const { p, goal, name } of pictures) {
+      const step = planCall(p).steps[stepNumbers(p).goal! - 1]
+      expect(step, name).toBeDefined()
+      if (p.route === 'through' || p.side === 'defense') expect(step, name).toContain(goal.site)
+    }
+  })
+
+  it('gives the skill icons and the habit the number of their own step', () => {
+    for (const { p, name } of pictures) {
+      const { steps } = planCall(p)
+      const n = stepNumbers(p)
+      n.tools.forEach((step, i) => expect(steps[step - 1], name).toContain(p.tools[i]!.place))
+      if (n.smoke !== null) expect(steps[0], name).toContain(p.smoke!.who)
+      if (p.route === 'around') expect(steps[n.habit! - 1], name).toContain(p.place)
+    }
+  })
+
+  it('leaves room for the place names, which never cover each other or get cut off', () => {
+    let wanted = 0
+    let shown = 0
+    for (const { p, box, k, name } of pictures) {
+      const names = placeNames(p, maps.get(p.mapId)!, k, box)
+      wanted += p.kind === 'site' ? 0 : new Set([p.place, ...p.tools.slice(0, stepNumbers(p).tools.length).map((t) => t.place)]).size
+      shown += names.length
+      for (const [i, { box: a }] of names.entries()) {
+        expect(a.left >= box.x && a.right <= box.x + box.size && a.top >= box.y && a.bottom <= box.y + box.size, name).toBe(true)
+        expect(names.slice(i + 1).some(({ box: b }) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom), name).toBe(false)
+      }
+    }
+    expect(shown / wanted).toBeGreaterThan(0.97)
+  })
+
+  it('never draws a skill icon on top of the enemy', () => {
+    for (const { p, box, k, name } of pictures) {
+      for (const at of toolPoints(p, k, box)) expect(Math.hypot(at.x - p.at.x, at.y - p.at.y), name).toBeGreaterThan(40 * k)
+    }
   })
 })

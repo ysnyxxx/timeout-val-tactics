@@ -1,4 +1,4 @@
-/* The next step for a habit: its card, its marks on the map, the 60-second call and the match plan. */
+/* The next step for a habit: its card, its marks on the map, the full-screen plan and the match plan. */
 
 /* ---------- Habits, at the top of the panel ---------- */
 .tac-habits__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
@@ -59,20 +59,13 @@
 .sniper-maps :is(th, td) { padding: 4px 6px 4px 0; border-top: 1px solid var(--line); }
 .sniper-maps tr[data-on='true'] td { color: var(--accent); font-weight: 650; }
 
-/* ---------- 60-second call and match plan are drawn outside the app ---------- */
+/* ---------- The full-screen plan and the match plan are drawn outside the app ---------- */
 .call, .plan-page { --tac-plan: #2dd4bf; --tac-enemy: #ff5c69; position: fixed; inset: 0; z-index: 60; background: var(--bg-0); }
 .call { display: flex; flex-direction: column; gap: 14px; padding: 14px 18px; overflow-y: auto; }
 .call__top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .call__top button, .call__say > button { display: inline-flex; align-items: center; gap: 6px; }
-.call__clock { display: inline-flex; align-items: center; gap: 8px; min-width: 108px; font-size: 26px; font-weight: 800; }
-.call__clock[data-phase='urgent'] { color: var(--sev-urgent); }
-.call__clock:is([data-phase='critical'], [data-phase='ended']) { color: var(--sev-critical); }
 .call__who { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--fg-1); }
-.call__bar { flex-basis: 100%; height: 5px; border-radius: 3px; background: var(--bg-2); overflow: hidden; }
-.call__bar i { display: block; height: 100%; background: var(--accent); transition: width 0.2s linear; }
-.call__bar i[data-phase='urgent'] { background: var(--sev-urgent); }
-.call__bar i[data-phase='critical'] { background: var(--sev-critical); }
-.call__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
+.call__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
 .call__pick { display: grid; gap: 7px; align-content: start; }
 .call__pick .panel__title { margin: 10px 0 0; }
 .call__pick > button { display: grid; gap: 2px; padding: 11px 12px; text-align: left; }

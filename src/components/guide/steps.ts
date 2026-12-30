@@ -32,7 +32,7 @@ const STEPS: readonly GuideStep[] = [
   {
     screen: 'tactics', at: 'call',
     title: '3. Take it to the match',
-    text: 'The 60-second call is for a timeout. The match plan is one page to print.',
+    text: 'Show plan puts one plan on the full screen for the team. The match plan is one page to print.',
   },
   {
     screen: 'sandbox', at: 'lost',

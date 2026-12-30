@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Crosshair, Eye, Play, RefreshCw, ShieldAlert, ShieldCheck, Timer } from 'lucide-react'
+import { Check, Copy, Crosshair, Eye, Play, Presentation, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 
 import totals from '../../data/proof.json'
 import { isStrong } from '../../data/proof.ts'
@@ -46,7 +46,7 @@ export function NextStepCard({ next, compare, onCompare, onSwap, onCall }: NextS
       <p className="next__note next__note--risk"><ShieldAlert size={15} aria-hidden /> <span><b>Watch out:</b> {call.danger}.</span></p>
       <Trust plan={plan} />
       <div className="next__acts">
-        <button className="next__go" onClick={onCall}><Timer size={15} /> 60-second call</button>
+        <button className="next__go" onClick={onCall}><Presentation size={15} /> Show plan</button>
         <CopyButton text={planText(plan)} />
       </div>
     </section>

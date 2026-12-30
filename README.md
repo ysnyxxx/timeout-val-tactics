@@ -63,7 +63,7 @@ does most, how sure it is, and what Cloud9 can do about it. No typing, no chat.
 - **How far to trust it.** We found each team's habits in its older matches, then looked for them in its newer ones (`src/data/proof.ts`).
   **227 of 336 (68%)** were still that player's top place. For strong habits, seen in half the rounds or more, it was **121 of 150 (81%)**.
 - For an Operator, a smoke you can drag, with the share of the sniper's view it blocks. This is an estimate on a flat map.
-- **60-second call**: the same answer on a full screen with a clock, for a timeout.
+- **Show plan**: the same answer on a full screen, to explain it to the team before the match. Each number on the map is a step of the plan.
 - **Match plan**: the top three habits for each side on one page to print.
 
 Two examples from the data:
@@ -192,7 +192,7 @@ in our types, and `validateMatchFile` **rejects any uploaded row** carrying
 ### 2. The LOS solver is a 2D planar approximation — and says so
 
 *The app first had a smoke practice screen on this solver and a 60-second timeout screen, both with example data. They were taken out. The smoke on
-the Next step card and the 60-second call are new, and use the real team data. The smoke estimate reads the walls of the map picture
+the Next step card and Show plan are new, and use the real team data. The smoke estimate reads the walls of the map picture
 (`src/engine/mapSight.ts`), not this solver. GRID has no aim for a held gun, so the first direction is our guess and you can turn it.*
 
 VALORANT is 3D. Ascent has Heaven, Catwalk and a raised Tree platform. Our engine
