@@ -144,8 +144,6 @@
 .map-dot { width: 10px; height: 10px; border: 2px solid var(--tac-plan); border-radius: 50%; }
 .map-dot--them { border-color: var(--tac-enemy); }
 .map-dot--view { border: 0; border-radius: 3px; background: var(--map-sightline); opacity: 0.6; }
-.map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.map-key button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 12px; pointer-events: auto; }
 .tac-legend { display: flex; margin-top: 7px; flex-wrap: wrap; gap: 4px 14px; }
 .tac-legend span { display: inline-flex; align-items: center; gap: 5px; }
 

@@ -169,10 +169,15 @@ export function TacticsView({ side, onSide, start, cloud, guiding, shared, onClo
             setMapId(event.target.value)
           }}
         >
-          {TACTIC_MAPS.map((m) => (
-            <option key={m.id} value={m.id} disabled={m.load === null}>
-              {m.name}{m.load === null ? ' (not enough matches yet)' : m.current ? '' : ' (not in ranked now)'}
-            </option>
+          {/* Groups, so the closed box only has to fit the name of the map. */}
+          {[true, false].map((current) => (
+            <optgroup key={String(current)} label={current ? 'In ranked now' : 'Not in ranked now'}>
+              {TACTIC_MAPS.filter((m) => m.current === current).map((m) => (
+                <option key={m.id} value={m.id} disabled={m.load === null}>
+                  {m.name}{m.load === null ? ' (not enough matches yet)' : ''}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>

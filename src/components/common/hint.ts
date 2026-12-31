@@ -30,9 +30,6 @@ export const useFirstVisit = () => useKept('timeout-first-visit')
 /** Whether hints show on hover. */
 export const useHints = () => useKept('timeout-hints')
 
-/** Whether the list of what the marks mean is open under a map. */
-export const useMapKey = () => useKept('timeout-map-key', false)
-
 /** Whether maps show where each place ends. */
 export const useBorders = () => useKept('timeout-borders')
 

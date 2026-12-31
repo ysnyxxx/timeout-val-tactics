@@ -17,7 +17,7 @@ import type { Side, Vec2 } from '../../types/tactics.ts'
 import { useBorders, useHints } from '../common/hint.ts'
 import { Fold } from '../common/Fold.tsx'
 import { MapCredit } from '../common/MapCredit.tsx'
-import { MapKey } from '../common/MapKey.tsx'
+import { MapStrip } from '../common/MapStrip.tsx'
 import { Hints } from '../common/Hints.tsx'
 import { AgentMarkDetail } from '../tactics/AgentMarkDetail.tsx'
 import type { AgentMark, Board, BoardState, MarkColor } from '../tactics/board.ts'
@@ -458,20 +458,28 @@ export function SandboxView({ sample, onOpenTactics }: SandboxViewProps) {
               <button onClick={view.zoomOut} aria-label="Zoom out" title="Zoom out"><Minus size={14} /></button>
               <button onClick={view.reset} aria-label="Reset view" title="Reset zoom and pan"><RotateCcw size={14} /></button>
             </div>
-            <div className="tac-foot">
-              {round !== null && (
-                <MapKey>
+          </SandboxMap>
+          {/* Under the map, not over it, so it never covers a place. */}
+          {round === null ? (
+            <div className="map-strip"><MapCredit /></div>
+          ) : (
+            <MapStrip
+              chips={
+                <>
                   <span><i className="death-key" data-ours /> Cloud9</span>
                   <span><i className="death-key" /> Enemy</span>
-                  <span><svg viewBox="0 0 26 12" width="26" height="12" aria-hidden><path d="M1 6h24" stroke="var(--tac-enemy)" strokeWidth="4" /></svg> The shot, from the killer to the player who died</span>
-                  <span><svg viewBox="0 0 26 12" width="26" height="12" aria-hidden><path d="M1 6h24" stroke="var(--tac-enemy)" strokeWidth="2.5" strokeDasharray="6 4" /></svg> Helped: did damage before, or got the assist</span>
-                  <span>Dashed ring: used a skill close by just before. It may not have hit</span>
-                  <span>Small cross: another death of this round. Click it</span>
-                </MapKey>
-              )}
+                </>
+              }
+            >
+              <span><i className="death-key" data-ours /> Cloud9</span>
+              <span><i className="death-key" /> Enemy</span>
+              <span><svg viewBox="0 0 26 12" width="26" height="12" aria-hidden><path d="M1 6h24" stroke="var(--tac-enemy)" strokeWidth="4" /></svg> The shot, from the killer to the player who died</span>
+              <span><svg viewBox="0 0 26 12" width="26" height="12" aria-hidden><path d="M1 6h24" stroke="var(--tac-enemy)" strokeWidth="2.5" strokeDasharray="6 4" /></svg> Helped: did damage before, or got the assist</span>
+              <span>Dashed ring: used a skill close by just before. It may not have hit</span>
+              <span>Small cross: another death of this round. Click it</span>
               <MapCredit />
-            </div>
-          </SandboxMap>
+            </MapStrip>
+          )}
         </section>
       )}
       <aside className="panel" data-guide="report">
