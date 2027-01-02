@@ -150,7 +150,10 @@ describe('insights and ideas', () => {
           for (const insight of found) {
             expect(insight.proof).toMatch(/\d/)
             expect(insight.basis).toBeGreaterThan(0)
-            expect(insight.text + insight.proof).not.toMatch(/undefined|NaN|null/)
+            expect(insight.text + insight.proof + insight.short + insight.count).not.toMatch(/undefined|NaN|null/)
+            // The short line must fit the list, and keep the numbers of the long one.
+            expect(insight.short.length, insight.short).toBeLessThanOrEqual(60)
+            for (const pct of insight.short.match(/\d+%/g) ?? []) expect(insight.text).toContain(pct)
             if (insight.spot !== null) {
               expect(share(insight.spot)).toBeLessThanOrEqual(1)
               const at = spotPoint(map, data.all, side, insight.spot)

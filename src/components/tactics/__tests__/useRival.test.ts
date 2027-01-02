@@ -8,7 +8,7 @@ const spot = (key: string): SpotCount => ({
 })
 
 const habit = (id: string, place: SpotCount | null): Insight => ({
-  id, kind: place === null ? 'site' : 'skill', text: id, proof: '', basis: 10, spot: place, show: null,
+  id, kind: place === null ? 'site' : 'skill', text: id, short: id, proof: '', count: '', basis: 10, spot: place, show: null,
 })
 
 describe('habit map spots', () => {
@@ -23,4 +23,4 @@ describe('habit map spots', () => {
   it('drops habits without a spot, and puts no later habit in their place', () => {
     expect(habitSpots([habit('site', null), habit('a', spot('a')), habit('b', spot('b')), habit('c', spot('c'))]).map((place) => place.key)).toEqual(['a', 'b'])
   })
-})
+})

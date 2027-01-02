@@ -1,7 +1,7 @@
 /* The next step for a habit: its card, its marks on the map, the full-screen plan and the match plan. */
 
 /* ---------- Habits, at the top of the panel ---------- */
-.tac-habits__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.tac-habits__acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 8px; }
 .tac-habits__acts button, .next__acts button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; font-weight: 600; }
 
 /* ---------- The card ---------- */
@@ -33,7 +33,6 @@
 /* Bright under the habits too, until an open card brings its own. */
 .next__go, .tac-habits:not(:has(.next__go)) .tac-habits__acts > button:first-child { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .next__go:hover:not(:disabled), .tac-habits:not(:has(.next__go)) .tac-habits__acts > button:first-child:hover { border-color: #fff; background: #6fd0fb; color: var(--accent-ink); }
-.next-more { margin-bottom: 8px; }
 
 /* ---------- On the map ---------- */
 .next-close { position: absolute; top: 11px; left: 92px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-color: var(--tac-plan); border-radius: 999px; background: var(--bg-1); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
@@ -129,3 +128,6 @@
 @media screen and (max-width: 640px) { .plan-cards { grid-template-columns: minmax(0, 1fr); } .plan-paper { padding: 16px; } }
 .scout-insights > li { scroll-margin-top: 10px; }
 @media screen and (max-width: 1100px) { .next-close { top: 58px; left: 11px; } }
+.scout-insights__count { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tac-rival__more > div { display: grid; gap: 12px; }
+.tac-rival__more .panel__title { margin: 0 0 6px; }

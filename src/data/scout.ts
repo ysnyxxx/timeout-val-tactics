@@ -333,8 +333,12 @@ export interface Insight {
   readonly kind: 'skill' | 'gun' | 'site'
   /** The habit in one sentence. */
   readonly text: string
+  /** The same habit in a few words, for the list. */
+  readonly short: string
   /** The numbers behind it. */
   readonly proof: string
+  /** Only the counts, for the list. */
+  readonly count: string
   /** Rounds, or plants, the sentence is counted from. */
   readonly basis: number
   readonly spot: SpotCount | null
@@ -370,6 +374,8 @@ export function insights(data: TeamMapScout, slice: Slice, f: ScoutFilter): read
       out.push({
         id: `skill-${spot.key}`, kind: 'skill', spot, basis: spot.of,
         text: `${data.players[spot.player]!} uses ${agentName(spot.agent)}'s ${abilityName(spot.ability!)} from ${spot.place} in ${pctText(spot.rounds, spot.of)} of rounds`,
+        short: `${data.players[spot.player]!}: ${abilityName(spot.ability!)} from ${spot.place}, ${pctText(spot.rounds, spot.of)}`,
+        count: `${spot.rounds} of ${spot.of} rounds`,
         proof: `${spot.rounds} of ${spot.of} rounds${when === null ? '' : `. Mostly ${WINDOWS[when.window]!.toLowerCase()} (${Math.round(100 * when.pct)}%)`}`,
         show: { show: id, ability: spot.ability, player: spot.player, agent: spot.agent, window: null },
       })
@@ -391,6 +397,12 @@ export function insights(data: TeamMapScout, slice: Slice, f: ScoutFilter): read
         ? `${data.players[top.player]!} (${agentName(top.agent)}) holds the ${name}`
         : `${data.players[top.player]!} (${agentName(top.agent)}) holds the ${name} at ${place} in ${pctText(early.rounds, early.of)} of rounds in the first 20 s`
           + (next.of >= MIN_ROUNDS ? `, then ${pctText(later, next.of)} at 20-40 s` : ''),
+      short: place === null || early.of === 0
+        ? `${data.players[top.player]!}: ${name}`
+        : `${data.players[top.player]!}: ${name} at ${place}, ${pctText(early.rounds, early.of)}${next.of >= MIN_ROUNDS ? `, then ${pctText(later, next.of)}` : ''}`,
+      count: place === null || early.of === 0
+        ? `Holds ${top.rounds} of ${report.held} rounds`
+        : `${early.rounds} of ${early.of} rounds${next.of >= MIN_ROUNDS ? `, then ${later} of ${next.of}` : ''}`,
       proof: `${early.rounds} of ${early.of} rounds${next.of >= MIN_ROUNDS ? `, then ${later} of ${next.of}` : ''}. Holds ${top.rounds} of the team's ${report.held} ${name} rounds`,
       show: { show: id, ability: null, player: top.player, agent: top.agent, window: 1 },
     }]
@@ -401,6 +413,8 @@ export function insights(data: TeamMapScout, slice: Slice, f: ScoutFilter): read
   const siteCard: Insight[] = f.show !== 'all' || f.ability !== null || site === undefined || plants < 10 ? [] : [{
     id: 'site', kind: 'site', spot: null, basis: plants, show: null,
     text: `${f.side === 'attack' ? 'Most plants go to' : 'Attackers plant most at'} ${site.site.toUpperCase()}, ${pctText(site.plants, plants)} of plants`,
+    short: `Most plants at ${site.site.toUpperCase()}, ${pctText(site.plants, plants)}`,
+    count: `${site.plants} of ${plants} plants`,
     proof: sites.map((s) => `${s.site.toUpperCase()}: ${s.plants}`).join(', '),
   }]
   const traps = out.filter((i) => groupOf(i.spot!.ability!) === 'trap')

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Printer, Presentation, X } from 'lucide-react'
 
 import type { ScoutFilter, ScoutTeam } from '../../data/scout.ts'
-import { gunName, gunReport, isGun } from '../../data/scout.ts'
+import { evidence, gunName, gunReport, isGun } from '../../data/scout.ts'
 import type { MapTactics, Tactic } from '../../data/tactics.ts'
 import { LEAGUES, monthText } from '../../data/teams.ts'
 import { MatchFilter, PersonFilter, SkillFilter, TimeFilter } from '../scout/ScoutFilters.tsx'
@@ -57,13 +57,17 @@ export function RivalCard({ rival, map, mapName, reach, onChoice, hovered, onHov
   const [rounds = 0, won = 0] = slice?.rounds[rival.side] ?? []
   // Two maps: saying how many they won would tell how each match ended.
   const winsKnown = slice?.won !== null
+  // Few rounds, or one patch, change how far to trust the habits. Then this stays above them.
+  const loud = ['few', 'low', 'none'].includes(evidence(rounds)) || matches.startsWith('patch-')
+  const record = team !== null && (
+    <p className="tac-dim">
+      {rounds} {rival.side === 'defense' ? 'defense' : 'attack'} rounds{winsKnown && `, won ${won}`}. Last seen {monthText(team.to)}. <FewRounds rounds={rounds} />
+      {matches.startsWith('patch-') && ' Places are from all patches.'}
+    </p>
+  )
   return (
     <section className={`tac-rival${mine ? ' tac-mine' : ''}`} aria-label="Team to look at">
       <h3 className="tac-rival__title">{mine ? 'What others see in us' : 'Beat this team'}</h3>
-      <p className="tac-dim">
-        {mine ? 'What Cloud9 does most. Click Enemy team to see the enemy.'
-          : 'Pick a team, open a habit, and get the next step.'}
-      </p>
       <div className="tac-rival__who">
         <button aria-pressed={!mine} onClick={() => onChoice({ mine: false })}><GameIcon name="kill" size={17} /> Enemy team</button>
         <button
@@ -91,26 +95,16 @@ export function RivalCard({ rival, map, mapName, reach, onChoice, hovered, onHov
       {team !== null && data !== null && slice !== null && (
         <>
           <RosterPicker rival={rival} mapName={mapName} />
-          <p className="tac-dim">
-            {rounds} {rival.side === 'defense' ? 'defense' : 'attack'} rounds{winsKnown && `, won ${won}`}. Last seen {monthText(team.to)}. <FewRounds rounds={rounds} />
-            {matches.startsWith('patch-') && ' Places are from all patches.'}
-          </p>
+          {loud && record}
           <section className="tac-habits" data-guide="habits">
-            <h3 className="panel__title">{mine ? 'What others can read in us' : 'What stands out, and what to do'}</h3>
+            <h3 className="panel__title">{mine ? 'What others can read in us' : 'Click a habit for the next step'}</h3>
             {habits.length === 0 ? <p className="tac-dim">{rival.filtered ? 'No clear habit with this filter.' : 'No clear habit in these rounds.'}</p> : (
               <InsightList
                 insights={habits} picked={rival.insight}
                 onPick={(insight) => (insight === rival.insight ? rival.clearFilter() : rival.openInsight(insight))}
               >
                 <NextStepCard next={next} compare={compare} onCompare={onCompare} onSwap={onSwap} onCall={onCall} />
-                {rival.plan.length > 0 && (next.plan === null
-                  ? <div className="scout-plan"><IdeaList ideas={rival.plan} onOpen={onIdea} /></div>
-                  : (
-                    <details className="next-more">
-                      <summary>More ideas from pro matches</summary>
-                      <IdeaList ideas={rival.plan} onOpen={onIdea} />
-                    </details>
-                  ))}
+                {rival.plan.length > 0 && next.plan === null && <div className="scout-plan"><IdeaList ideas={rival.plan} onOpen={onIdea} /></div>}
               </InsightList>
             )}
             {rival.found.length > HABITS && (
@@ -120,7 +114,8 @@ export function RivalCard({ rival, map, mapName, reach, onChoice, hovered, onHov
             )}
             {next.plans.length > 0 && (
               <div className="tac-habits__acts" data-guide="call">
-                <button onClick={onCall}><Presentation size={15} /> Show plan</button>
+                {/* An opened card has its own. */}
+                {next.plan === null && <button onClick={onCall}><Presentation size={15} /> Show plan</button>}
                 <button onClick={onPrint}><Printer size={15} /> Match plan</button>
               </div>
             )}
@@ -128,25 +123,38 @@ export function RivalCard({ rival, map, mapName, reach, onChoice, hovered, onHov
           {rival.filtered && rival.insight === null && (
             <button className="tac-back" onClick={rival.clearFilter}><X size={13} /> Skills are filtered. Show all</button>
           )}
-          <details>
-            <summary>Filter by skill, gun, time, player or patch</summary>
-            <SkillFilter slice={slice} filter={full} onFilter={change} />
-            <TimeFilter filter={full} onFilter={change} />
-            <PersonFilter data={data} slice={slice} filter={full} onFilter={change} />
-            <MatchFilter data={data} matches={matches} onMatches={rival.setMatches} />
-          </details>
-          {isGun(filter.show) || <GoalPanel rival={rival} map={map} reach={reach} hovered={hovered} onHover={onHover} onWindow={onWindow} />}
-          {isGun(filter.show) && (
-            <details>
-              <summary>{gunName(filter.show)} in numbers</summary>
-              {next.file !== null && <SniperPanel scout={next.file} gun={filter.show} side={rival.side} mapId={map.id} />}
-              <GunPanel report={gunReport(data, slice, filter.show, full)} data={data} allRosters={rival.isOnce} />
-            </details>
-          )}
-          <details>
-            <summary>All {isGun(filter.show) ? 'gun' : 'skill'} spots, and when</summary>
-            {rival.allSpots.length === 0 ? <p className="tac-dim">No place used in 2 or more rounds.</p>
-              : <SpotTable spots={rival.allSpots.slice(0, LISTED)} data={data} filter={full} hovered={hovered} onHover={onHover} />}
+          <details className="tac-rival__more">
+            <summary>More details</summary>
+            <div>
+              {!loud && record}
+              {rival.plan.length > 0 && next.plan !== null && (
+                <section>
+                  <h3 className="panel__title">More ideas from pro matches</h3>
+                  <IdeaList ideas={rival.plan} onOpen={onIdea} />
+                </section>
+              )}
+              <RosterPicker rival={rival} mapName={mapName} others />
+              <details>
+                <summary>Filter by skill, gun, time, player or patch</summary>
+                <SkillFilter slice={slice} filter={full} onFilter={change} />
+                <TimeFilter filter={full} onFilter={change} />
+                <PersonFilter data={data} slice={slice} filter={full} onFilter={change} />
+                <MatchFilter data={data} matches={matches} onMatches={rival.setMatches} />
+              </details>
+              {isGun(filter.show) || <GoalPanel rival={rival} map={map} reach={reach} hovered={hovered} onHover={onHover} onWindow={onWindow} />}
+              {isGun(filter.show) && (
+                <details>
+                  <summary>{gunName(filter.show)} in numbers</summary>
+                  {next.file !== null && <SniperPanel scout={next.file} gun={filter.show} side={rival.side} mapId={map.id} />}
+                  <GunPanel report={gunReport(data, slice, filter.show, full)} data={data} allRosters={rival.isOnce} />
+                </details>
+              )}
+              <details>
+                <summary>All {isGun(filter.show) ? 'gun' : 'skill'} spots, and when</summary>
+                {rival.allSpots.length === 0 ? <p className="tac-dim">No place used in 2 or more rounds.</p>
+                  : <SpotTable spots={rival.allSpots.slice(0, LISTED)} data={data} filter={full} hovered={hovered} onHover={onHover} />}
+              </details>
+            </div>
           </details>
         </>
       )}

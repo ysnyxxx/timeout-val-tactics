@@ -25,7 +25,7 @@ export function FewRounds({ rounds }: { readonly rounds: number }) {
   return ['few', 'low', 'none'].includes(evidence(rounds)) ? <EvidencePill rounds={rounds} /> : null
 }
 
-/** The picked card opens to show what to do about it. */
+/** Each habit in a few words. The picked one also gives the numbers left out, and opens to show what to do about it. */
 export function InsightList({ insights, picked, onPick, children }: {
   readonly insights: readonly Insight[]
   readonly picked: Insight | null
@@ -41,9 +41,9 @@ export function InsightList({ insights, picked, onPick, children }: {
               ? <AbilityIcon ability={insight.spot.ability!} size={30} />
               : <GameIcon name={insight.kind === 'gun' ? 'operator' : 'postplant'} size={24} />}
             <span>
-              <strong>{insight.text}</strong>
-              <span className="tac-dim">{insight.proof}</span>
-              <EvidencePill rounds={insight.basis} />
+              <strong>{insight.short}</strong>
+              <span className="scout-insights__count"><span className="tac-dim">{insight.count}</span> <EvidencePill rounds={insight.basis} /></span>
+              {insight === picked && insight.proof !== insight.count && <span className="tac-dim">{insight.kind === 'skill' ? '' : `${insight.text}. `}{insight.proof}.</span>}
             </span>
           </button>
           {insight === picked && children}
