@@ -344,7 +344,7 @@ Per the hackathon rules, here is exactly which JetBrains tools were used, and ho
 | --- | --- |
 | **WebStorm** | Primary IDE for the whole build: all TypeScript authoring and refactoring, the integrated terminal for `npm test` / `npm run build`, and Git operations. Memory ceiling raised to 4–6 GB for comfortable indexing. Configuration is committed under `.idea/`. |
 | **JetBrains Air** | The AI-assisted coding surface, connected to our own Claude Code subscription. Air drove the contract-first workflow described in [`AI_SHOWCASE.md`](./AI_SHOWCASE.md): strict type contracts and Vitest edge cases written *before* the implementation, then the engine, then the UI. Air's IDE Browser was used for live smoke-testing against the running dev server. |
-| **Junie** | **Not used.** Our JetBrains AI Ultimate licence remained blocked during the build window. Per the official FAQ (points 9 & 16) this is fully permitted with no penalty, so we used WebStorm + Air with our own AI subscription instead. We disclose this rather than imply coverage we did not have. |
+| **Junie** | Used for one change, on 29 December 2026: the first version of the calmer starting view in Agent tactics, with its tests (commit `3b553b1`). Junie stopped working for us after that, so we finished that change with Claude Code. Our JetBrains AI Ultimate licence was blocked earlier in the build, so the rest was made with WebStorm and Air, using our own AI subscription. |
 
 `.idea/` is intentionally **tracked** in this repository as tool evidence.
 

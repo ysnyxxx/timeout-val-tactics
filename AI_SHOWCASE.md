@@ -9,8 +9,9 @@
 > beat if there is time; slot 4 is optional.
 
 **Tooling:** WebStorm (primary IDE) + JetBrains Air (AI surface, connected to our
-own Claude Code subscription). Junie was not used — our AI Ultimate licence stayed
-blocked, which the official FAQ permits. We report what we actually did.
+own Claude Code subscription). Junie wrote the first version of one change, the calmer
+starting view in Agent tactics, and we finished it with Claude Code. Our AI Ultimate
+licence was blocked earlier in the build, so the rest was made without Junie. We report what we actually did.
 
 ---
 
