@@ -399,9 +399,11 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-inspect p { margin: 0; font-size: 12px; }
 .tac-rival__record { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tac-timeline .tac-phase { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-.tac-enemy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-2); font-size: 13px; }
+.tac-enemy-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg-2); font-size: 13px; }
 .tac-enemy-row[data-on='true'] { border-color: var(--tac-enemy); }
 .tac-enemy-row > span > b { color: var(--tac-enemy); }
+/* The name keeps its width, and the numbers wrap beside it. */
+.tac-enemy-row > strong + span { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 3px 6px; }
 .tac-enemy-row__agents { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
 .tac-enemy-row__agents span { display: inline-flex; align-items: center; gap: 4px; }
 
@@ -479,4 +481,4 @@ body:has(.tac-ghost) * { cursor: grabbing; }
 .tac-says { gap: 3px; margin-bottom: 6px; font-size: 13px; }
 .tac-says li { display: flex; gap: 7px; align-items: flex-start; line-height: 1.5; }
 .sandbox.tac-view[data-wide] { grid-template-columns: minmax(0, 1fr); }
-.tac-view[data-wide] > aside { display: none; }
+.tac-view[data-wide] > aside { display: none; }
