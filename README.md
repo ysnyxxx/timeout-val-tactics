@@ -1,6 +1,6 @@
 # TIMEOUT
 
-**Pro match tactics, scouting and a "what-if" sandbox for VALORANT coaches.**
+**Find what the next opponent always does, and leave with a plan to beat it.** For VALORANT coaches.
 
 Built for the **Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026** — Category 1:
 VALORANT & Game Changers Tactical Scouting, Utility Placement & Operator Profiler.
@@ -15,11 +15,26 @@ VALORANT & Game Changers Tactical Scouting, Utility Placement & Operator Profile
 
 ## The problem
 
-A pro VALORANT coach gets **60 seconds** in a tactical timeout. Not 15 spreadsheet
-tabs. Most scouting tools hand you a static dark-mode chart and leave the thinking
-to you — at the exact moment you have no time to think.
+Before a match, a VALORANT coach has hours of recordings and tables full of numbers. They show what the other team did.
+The coach still has to work out what that means: what we say, who does what, and what we do if it goes wrong.
 
-TIMEOUT is a pre-match sandbox and a tactics screen built on real pro match data.
+## What TIMEOUT does
+
+TIMEOUT turns real pro match data into a plan a team can follow. For example:
+
+1. **See the habit.** On Haven defense, Leviatán's most used roster sets a Trapwire from C Garage in **44 of 60 rounds**.
+2. **Get the next step.** One card says what to tell the team, which Cloud9 player does what, a Plan B, and how often the habit did *not* happen.
+3. **Show the team.** **Show plan** puts it on the full screen. The numbers on the map match the steps.
+4. **Learn from a loss.** Open a map Cloud9 lost, go through it round by round, and see what to change. An optional AI coach answers questions about it.
+
+| When | Screen | What it answers |
+| --- | --- | --- |
+| Before a match | [Agent tactics](#2-agent-tactics-scout-one-opponent-read-in-a-minute) | What do they always do, and how do we beat it? |
+| Before a match | [Teams](#3-teams-every-roster-they-used) | Which five players do they use, and on which maps? |
+| Any time | [Sandbox](#1-sandbox-a-playground-for-your-own-plans) | What if we try this? |
+| After a loss | [Lost matches](#4-lost-matches-why-cloud9-lost-and-what-to-change), in Sandbox | Why did we lose, and what do we change? |
+
+Every habit shows how many rounds it comes from. With too little data, the app says so and doesn't guess.
 
 The first visit opens a short guide that lights up each part of the app, one step at a time. It can be skipped, and the **?** button at the
 top plays it again. Its AI steps open a sample lost match, ask the AI nothing, and show only where the AI is turned on.
